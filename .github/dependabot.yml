@@ -5,8 +5,5 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
-  - package-ecosystem: pub
-    directory: /
-    schedule:
-      interval: weekly
-    open-pull-requests-limit: 5
+
+# Add the pub ecosystem after pubspec.yaml is committed with the Flutter app scaffold.
