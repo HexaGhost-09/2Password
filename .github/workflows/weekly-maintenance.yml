@@ -13,7 +13,7 @@ jobs:
     name: Repository health check
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Check project documentation
         run: |
           for file in README.md LICENSE SECURITY.md CONTRIBUTING.md ROADMAP.md CHANGELOG.md; do
