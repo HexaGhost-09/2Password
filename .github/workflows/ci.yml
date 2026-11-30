@@ -1,0 +1,49 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  repository-checks:
+    name: Repository checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check required project files
+        run: |
+          test -s README.md
+          test -s LICENSE
+          test -s SECURITY.md
+          test -s CONTRIBUTING.md
+          test -s ROADMAP.md
+      - name: Check for accidental private-key material
+        run: |
+          if grep -R -n -E --exclude-dir=.git --exclude='*.md' --exclude='*.yml' --exclude='*.yaml' 'BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY' .; then
+            echo "::error::Possible private key found in repository."
+            exit 1
+          fi
+
+  flutter:
+    name: Flutter analyze and tests
+    runs-on: ubuntu-latest
+    if: ${{ hashFiles('pubspec.yaml') != '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Install dependencies
+        run: flutter pub get
+      - name: Verify formatting
+        run: dart format --output=none --set-exit-if-changed .
+      - name: Analyze
+        run: flutter analyze
+      - name: Test
+        run: flutter test --no-pub
