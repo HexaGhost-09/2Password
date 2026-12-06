@@ -2,10 +2,11 @@
 
 **A free and open-source, local-first password manager built with Flutter.**
 
-> **Early access:** v0.0.2 introduces the first encrypted local vault foundation. It has not undergone an independent security audit. Do not use it as the only place for irreplaceable credentials.
+> **Early access:** v0.0.3 introduces the first encrypted local vault foundation. It has not undergone an independent security audit. Do not use it as the only place for irreplaceable credentials.
 
-## v0.0.2
+## v0.0.3
 
+- Transparent Android status and gesture-navigation system bars with edge-to-edge rendering.
 - Master-password vault creation and unlock.
 - Argon2id key derivation (19 MiB memory, 2 iterations, parallelism 1).
 - AES-256-GCM authenticated encryption with a fresh nonce for each save.
