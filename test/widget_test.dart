@@ -5,7 +5,7 @@ import 'package:app/vault_service.dart';
 void main() {
   test('vault encrypts, locks, and restores saved entries', () async {
     final storage = MemoryVaultStorage();
-    final first = VaultService(storage: storage);
+    final first = VaultService(storage: storage, memoryKiB: 1024, iterations: 1);
     await first.initialize();
     expect(first.hasVault, isFalse);
     await first.createVault('correct horse battery staple');
@@ -16,7 +16,7 @@ void main() {
     await first.lock();
     expect(first.isUnlocked, isFalse);
 
-    final second = VaultService(storage: storage);
+    final second = VaultService(storage: storage, memoryKiB: 1024, iterations: 1);
     await second.initialize();
     expect(second.hasVault, isTrue);
     expect(await second.unlock('wrong password'), isFalse);
@@ -28,7 +28,7 @@ void main() {
   });
 
   testWidgets('shows master password setup for a new vault', (tester) async {
-    final service = VaultService(storage: MemoryVaultStorage());
+    final service = VaultService(storage: MemoryVaultStorage(), memoryKiB: 1024, iterations: 1);
     await service.initialize();
     await tester.pumpWidget(TwoPasswordApp(service: service));
     await tester.pumpAndSettle();
@@ -37,7 +37,7 @@ void main() {
   });
 
   testWidgets('opens password generator after unlocking', (tester) async {
-    final service = VaultService(storage: MemoryVaultStorage());
+    final service = VaultService(storage: MemoryVaultStorage(), memoryKiB: 1024, iterations: 1);
     await service.initialize();
     await service.createVault('correct horse battery staple');
     await tester.pumpWidget(TwoPasswordApp(service: service));
