@@ -14,7 +14,6 @@ void main() {
     systemNavigationBarDividerColor: Colors.transparent,
     systemNavigationBarIconBrightness: Brightness.light,
     systemNavigationBarContrastEnforced: false,
-    statusBarContrastEnforced: false,
   ));
   runApp(const TwoPasswordApp());
 }
