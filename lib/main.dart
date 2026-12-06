@@ -1,87 +1,126 @@
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'vault_service.dart';
 
 void main() => runApp(const TwoPasswordApp());
-
 const accent = Color(0xFFB7F36B);
 
 class TwoPasswordApp extends StatefulWidget {
-  const TwoPasswordApp({super.key});
+  const TwoPasswordApp({super.key, this.service});
+  final VaultService? service;
   @override
   State<TwoPasswordApp> createState() => _AppState();
 }
-
 class _AppState extends State<TwoPasswordApp> {
-  ThemeMode mode = ThemeMode.dark;
-  ThemeData theme(Brightness b) {
-    final dark = b == Brightness.dark;
-    return ThemeData(
-      useMaterial3: true,
-      brightness: b,
-      scaffoldBackgroundColor: dark ? const Color(0xFF10120F) : const Color(0xFFF5F6F2),
-      colorScheme: ColorScheme.fromSeed(seedColor: accent, brightness: b,
-        surface: dark ? const Color(0xFF1A1D19) : Colors.white),
-      inputDecorationTheme: InputDecorationTheme(
-        filled: true, fillColor: dark ? const Color(0xFF1A1D19) : Colors.white,
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none)),
-    );
-  }
+  late final VaultService service;
   @override
-  Widget build(BuildContext context) => MaterialApp(
-    title: '2Password', debugShowCheckedModeBanner: false, themeMode: mode,
-    theme: theme(Brightness.light), darkTheme: theme(Brightness.dark),
-    home: VaultScreen(dark: mode == ThemeMode.dark,
-      toggle: () => setState(() => mode = mode == ThemeMode.dark ? ThemeMode.light : ThemeMode.dark)),
+  void initState() { super.initState(); service = widget.service ?? VaultService(); service.initialize(); }
+  @override
+  void dispose() { service.dispose(); super.dispose(); }
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: service,
+    builder: (context, _) => MaterialApp(
+      title: '2Password', debugShowCheckedModeBanner: false,
+      theme: ThemeData(useMaterial3: true, brightness: Brightness.dark,
+        scaffoldBackgroundColor: const Color(0xFF10120F),
+        colorScheme: ColorScheme.fromSeed(seedColor: accent, brightness: Brightness.dark, surface: const Color(0xFF1A1D19)),
+        inputDecorationTheme: InputDecorationTheme(filled: true, fillColor: const Color(0xFF1A1D19),
+          border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none))),
+      home: !service.isReady ? const Scaffold(body: Center(child: CircularProgressIndicator()))
+        : service.isUnlocked ? VaultHome(service: service) : AccessScreen(service: service),
+    ),
   );
 }
 
-enum Kind { login, card, note }
-class Item {
-  Item(this.title, this.user, this.secret, this.kind, this.color, {this.favorite = false, this.site = ''});
-  final String title, user, secret, site;
-  final Kind kind;
-  final Color color;
-  bool favorite;
-}
-
-class VaultScreen extends StatefulWidget {
-  const VaultScreen({required this.dark, required this.toggle, super.key});
-  final bool dark;
-  final VoidCallback toggle;
+class AccessScreen extends StatefulWidget {
+  const AccessScreen({required this.service, super.key});
+  final VaultService service;
   @override
-  State<VaultScreen> createState() => _VaultState();
+  State<AccessScreen> createState() => _AccessState();
+}
+class _AccessState extends State<AccessScreen> {
+  final pass = TextEditingController(), confirm = TextEditingController();
+  bool busy = false, reveal = false;
+  String? error;
+  @override
+  void dispose() { pass.dispose(); confirm.dispose(); super.dispose(); }
+  Future<void> submit() async {
+    FocusScope.of(context).unfocus();
+    setState(() { busy = true; error = null; });
+    try {
+      if (widget.service.hasVault) {
+        if (!await widget.service.unlock(pass.text)) error = 'Incorrect master password.';
+      } else if (pass.text.length < 12) {
+        error = 'Use at least 12 characters.';
+      } else if (pass.text != confirm.text) {
+        error = 'Passwords do not match.';
+      } else {
+        await widget.service.createVault(pass.text);
+      }
+    } catch (_) { error = 'Could not create or unlock the vault.'; }
+    if (mounted) setState(() => busy = false);
+  }
+  @override
+  Widget build(BuildContext context) {
+    final setup = !widget.service.hasVault;
+    return Scaffold(body: SafeArea(child: Center(child: SingleChildScrollView(
+      padding: const EdgeInsets.all(26), child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 440),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Container(width: 54, height: 54, decoration: BoxDecoration(color: accent, borderRadius: BorderRadius.circular(18)),
+          child: const Icon(Icons.key_rounded, color: Color(0xFF17200F), size: 29)),
+        const SizedBox(height: 34),
+        Text(setup ? 'Your vault.\nYour keys.' : 'Welcome\nback.',
+          style: Theme.of(context).textTheme.displaySmall?.copyWith(fontWeight: FontWeight.w800, height: 1.02, letterSpacing: -1.5)),
+        const SizedBox(height: 12),
+        Text(setup ? 'Create a master password to encrypt your private vault on this device.' : 'Unlock your encrypted vault.',
+          style: const TextStyle(color: Colors.white70, height: 1.5)),
+        const SizedBox(height: 28),
+        TextField(controller: pass, obscureText: !reveal, autocorrect: false, enableSuggestions: false,
+          decoration: InputDecoration(labelText: 'Master password', prefixIcon: const Icon(Icons.lock_outline),
+            suffixIcon: IconButton(onPressed: () => setState(() => reveal = !reveal), icon: Icon(reveal ? Icons.visibility_off : Icons.visibility)))),
+        if (setup) ...[
+          const SizedBox(height: 12),
+          TextField(controller: confirm, obscureText: true, autocorrect: false, enableSuggestions: false,
+            decoration: const InputDecoration(labelText: 'Confirm master password', prefixIcon: Icon(Icons.verified_user_outlined))),
+          const SizedBox(height: 8),
+          const Text('At least 12 characters. There is no password reset: losing it means losing access to this vault.',
+            style: TextStyle(color: Colors.orange, fontSize: 12, height: 1.45)),
+        ],
+        if (error != null) ...[const SizedBox(height: 12), Text(error!, style: const TextStyle(color: Colors.redAccent))],
+        const SizedBox(height: 22),
+        SizedBox(width: double.infinity, child: FilledButton(
+          onPressed: busy ? null : submit,
+          style: FilledButton.styleFrom(backgroundColor: accent, foregroundColor: const Color(0xFF17200F), padding: const EdgeInsets.all(16)),
+          child: busy ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
+            : Text(setup ? 'Create encrypted vault' : 'Unlock vault'))),
+        const SizedBox(height: 22),
+        const Center(child: Text('Stored on this device · No account · No cloud sync', style: TextStyle(fontSize: 11, color: Colors.grey))),
+      ]))))));
+  }
 }
 
-class _VaultState extends State<VaultScreen> {
+class VaultHome extends StatefulWidget {
+  const VaultHome({required this.service, super.key});
+  final VaultService service;
+  @override
+  State<VaultHome> createState() => _VaultHomeState();
+}
+class _VaultHomeState extends State<VaultHome> {
   int tab = 0;
-  String filter = 'All items', query = '';
-  bool search = false;
-  final items = <Item>[
-    Item('Google', 'hello@example.com', 'demo-google-password', Kind.login, const Color(0xFF4285F4), favorite: true, site: 'google.com'),
-    Item('GitHub', 'hexaghost-09', 'demo-github-password', Kind.login, const Color(0xFF999999), favorite: true, site: 'github.com'),
-    Item('Netflix', 'viewer@example.com', 'demo-netflix-password', Kind.login, const Color(0xFFE50914), site: 'netflix.com'),
-    Item('Travel card', '••••  ••••  ••••  2048', 'Demo card only', Kind.card, const Color(0xFF9C7BEA)),
-    Item('Recovery notes', 'Personal', 'This is sample content for the demo.', Kind.note, const Color(0xFFE5A84B)),
-  ];
-
-  List<Item> get visible => items.where((e) {
-    final q = e.title.toLowerCase().contains(query) || e.user.toLowerCase().contains(query);
-    final f = switch (filter) {
-      'Favorites' => e.favorite, 'Logins' => e.kind == Kind.login,
-      'Cards' => e.kind == Kind.card, 'Notes' => e.kind == Kind.note, _ => true,
-    };
-    return q && f;
-  }).toList();
+  String query = '';
+  bool favorites = false;
+  List<Map<String,dynamic>> get visible => widget.service.entries.where((e) =>
+    (e['title'].toString() + ' ' + e['username'].toString()).toLowerCase().contains(query.toLowerCase()) &&
+    (!favorites || e['favorite'] == true)).toList();
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    body: SafeArea(child: IndexedStack(index: tab, children: [_vault(), _generator(), _settings()])),
-    floatingActionButton: tab == 0 ? FloatingActionButton(
-      backgroundColor: accent, foregroundColor: const Color(0xFF17200F),
-      onPressed: _add, child: const Icon(Icons.add_rounded, size: 28)) : null,
-    bottomNavigationBar: NavigationBar(
-      selectedIndex: tab, onDestinationSelected: (v) => setState(() => tab = v),
+    body: SafeArea(child: IndexedStack(index: tab, children: [_vault(), const GeneratorPanel(), _settings()])),
+    floatingActionButton: tab == 0 ? FloatingActionButton(backgroundColor: accent, foregroundColor: const Color(0xFF17200F),
+      onPressed: _add, child: const Icon(Icons.add_rounded)) : null,
+    bottomNavigationBar: NavigationBar(selectedIndex: tab, onDestinationSelected: (v) => setState(() => tab = v),
       destinations: const [
         NavigationDestination(icon: Icon(Icons.grid_view_rounded), label: 'Vault'),
         NavigationDestination(icon: Icon(Icons.auto_awesome_rounded), label: 'Generator'),
@@ -89,227 +128,162 @@ class _VaultState extends State<VaultScreen> {
       ]),
   );
 
-  Widget _vault() {
-    final c = Theme.of(context).colorScheme;
-    final list = visible;
-    return CustomScrollView(slivers: [
-      SliverPadding(padding: const EdgeInsets.fromLTRB(22, 18, 22, 100),
-        sliver: SliverList.list(children: [
-          Row(children: [
-            Container(width: 42, height: 42, decoration: BoxDecoration(color: accent, borderRadius: BorderRadius.circular(14)),
-              child: const Icon(Icons.key_rounded, color: Color(0xFF17200F))),
-            const SizedBox(width: 12),
-            Text('2Password', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800, letterSpacing: -.7)),
-            const Spacer(),
-            IconButton(onPressed: () => setState(() => search = !search), icon: Icon(search ? Icons.close : Icons.search_rounded)),
-            IconButton(onPressed: widget.toggle, icon: Icon(widget.dark ? Icons.light_mode_outlined : Icons.dark_mode_outlined)),
-          ]),
-          const SizedBox(height: 28),
-          Text('YOUR PRIVATE SPACE', style: TextStyle(color: c.onSurface.withValues(alpha: .48), fontSize: 11, letterSpacing: 1.8, fontWeight: FontWeight.w700)),
-          const SizedBox(height: 8),
-          Text('Everything,\nunder control.', style: Theme.of(context).textTheme.headlineLarge?.copyWith(fontWeight: FontWeight.w800, height: 1.04, letterSpacing: -1.4)),
-          const SizedBox(height: 20),
-          _notice(),
-          const SizedBox(height: 14),
-          Row(children: [
-            Expanded(child: _stat('TOTAL ITEMS', items.length.toString(), Icons.inventory_2_outlined)),
-            const SizedBox(width: 12),
-            Expanded(child: _stat('FAVORITES', items.where((e) => e.favorite).length.toString(), Icons.star_outline_rounded)),
-          ]),
-          if (search) ...[
-            const SizedBox(height: 16),
-            TextField(autofocus: true, onChanged: (v) => setState(() => query = v.toLowerCase()),
-              decoration: const InputDecoration(hintText: 'Search demo vault', prefixIcon: Icon(Icons.search_rounded))),
-          ],
-          const SizedBox(height: 24),
-          Row(children: [
-            Text('Your vault', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
-            const Spacer(),
-            Text(list.length.toString() + ' ITEMS', style: TextStyle(color: c.onSurface.withValues(alpha: .45), fontSize: 10, letterSpacing: 1.3, fontWeight: FontWeight.w700)),
-          ]),
-          const SizedBox(height: 14),
-          SizedBox(height: 38, child: ListView(scrollDirection: Axis.horizontal, children: [
-            for (final f in ['All items', 'Favorites', 'Logins', 'Cards', 'Notes'])
-              Padding(padding: const EdgeInsets.only(right: 8), child: ChoiceChip(
-                label: Text(f), selected: filter == f, showCheckmark: false,
-                onSelected: (_) => setState(() => filter = f))),
-          ])),
-          const SizedBox(height: 12),
-          if (list.isEmpty) const Padding(padding: EdgeInsets.all(30), child: Center(child: Text('No matching items'))),
-          for (final item in list) Padding(padding: const EdgeInsets.only(bottom: 10), child: _tile(item)),
-        ])),
-    ]);
-  }
-
-  Widget _notice() => Container(
-    padding: const EdgeInsets.all(15),
-    decoration: BoxDecoration(color: widget.dark ? const Color(0xFF252C20) : const Color(0xFFE8EEDC),
-      borderRadius: BorderRadius.circular(18), border: Border.all(color: accent.withValues(alpha: .25))),
-    child: const Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Icon(Icons.science_outlined, color: accent), SizedBox(width: 12),
-      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('Demo vault', style: TextStyle(fontWeight: FontWeight.w800)), SizedBox(height: 3),
-        Text('Sample data only. Nothing here is encrypted or saved. Never enter real passwords.', style: TextStyle(fontSize: 12, height: 1.4)),
-      ])),
-    ]),
-  );
-
-  Widget _stat(String label, String value, IconData icon) => Container(
-    padding: const EdgeInsets.all(15),
-    decoration: BoxDecoration(color: Theme.of(context).colorScheme.surface, borderRadius: BorderRadius.circular(18)),
-    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Icon(icon, size: 18, color: accent), const SizedBox(height: 13),
-      Text(value, style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w800)),
-      const SizedBox(height: 2),
-      Text(label, style: TextStyle(fontSize: 9, letterSpacing: 1.2, color: Theme.of(context).colorScheme.onSurface.withValues(alpha: .48), fontWeight: FontWeight.w700)),
-    ]),
-  );
-
-  Widget _tile(Item e) {
-    final icon = switch (e.kind) { Kind.login => Icons.language_rounded, Kind.card => Icons.credit_card_rounded, Kind.note => Icons.sticky_note_2_outlined };
-    return Material(color: Theme.of(context).colorScheme.surface, borderRadius: BorderRadius.circular(18),
-      child: InkWell(borderRadius: BorderRadius.circular(18), onTap: () => _details(e),
-        child: Padding(padding: const EdgeInsets.all(14), child: Row(children: [
-          Container(width: 44, height: 44, decoration: BoxDecoration(color: e.color.withValues(alpha: .14), borderRadius: BorderRadius.circular(14)), child: Icon(icon, color: e.color)),
-          const SizedBox(width: 13),
-          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(e.title, style: const TextStyle(fontWeight: FontWeight.w700)), const SizedBox(height: 4),
-            Text(e.user, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurface.withValues(alpha: .5))),
-          ])),
-          IconButton(onPressed: () => setState(() => e.favorite = !e.favorite),
-            icon: Icon(e.favorite ? Icons.star_rounded : Icons.star_outline_rounded, color: e.favorite ? accent : null, size: 21)),
-          const Icon(Icons.chevron_right_rounded, size: 19),
-        ]))),
-    );
-  }
-
-  Widget _generator() => const GeneratorPanel();
-
-  Widget _settings() => ListView(padding: const EdgeInsets.fromLTRB(22, 26, 22, 30), children: [
-    Text('Settings', style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w800)),
-    const SizedBox(height: 8), const Text('Make 2Password feel like yours.'),
-    const SizedBox(height: 26),
-    _setting(Icons.palette_outlined, 'Appearance', widget.dark ? 'Dark theme' : 'Light theme', widget.toggle),
-    _setting(Icons.lock_outline_rounded, 'Vault security', 'Not available in this demo'),
-    _setting(Icons.cloud_off_outlined, 'Storage & sync', 'Local demo · No account'),
-    _setting(Icons.info_outline_rounded, 'About 2Password', 'Version 0.0.1 · Demo'),
-    const SizedBox(height: 18), _notice(),
-    const SizedBox(height: 20),
-    const Text('Built for privacy. Security features are not implemented yet.', textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: Colors.grey)),
-  ]);
-
-  Widget _setting(IconData icon, String title, String sub, [VoidCallback? action]) => ListTile(
-    contentPadding: const EdgeInsets.symmetric(vertical: 5),
-    leading: Container(padding: const EdgeInsets.all(10), decoration: BoxDecoration(color: Theme.of(context).colorScheme.surface, borderRadius: BorderRadius.circular(13)), child: Icon(icon, size: 20)),
-    title: Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
-    subtitle: Text(sub, style: const TextStyle(fontSize: 12)), trailing: const Icon(Icons.chevron_right_rounded), onTap: action,
-  );
-
-  void _details(Item item) => showModalBottomSheet<void>(context: context, isScrollControlled: true, showDragHandle: true,
-    builder: (_) => EntryDetails(item: item));
-
-  void _add() {
-    final title = TextEditingController(), user = TextEditingController();
-    showDialog<void>(context: context, builder: (d) => AlertDialog(
-      title: const Text('Add demo item'),
-      content: Column(mainAxisSize: MainAxisSize.min, children: [
-        const Text('This item exists only in memory and disappears when the app closes.', style: TextStyle(fontSize: 12)),
-        const SizedBox(height: 14),
-        TextField(controller: title, decoration: const InputDecoration(labelText: 'Item name')),
-        const SizedBox(height: 10),
-        TextField(controller: user, decoration: const InputDecoration(labelText: 'Username / email')),
+  Widget _vault() => CustomScrollView(slivers: [SliverPadding(padding: const EdgeInsets.fromLTRB(22,18,22,100),
+    sliver: SliverList.list(children: [
+      Row(children: [
+        Container(width: 42,height: 42,decoration: BoxDecoration(color: accent,borderRadius: BorderRadius.circular(14)),
+          child: const Icon(Icons.key_rounded,color: Color(0xFF17200F))),
+        const SizedBox(width: 12), Text('2Password',style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+        const Spacer(), IconButton(onPressed: () => setState(() => tab = 2), icon: const Icon(Icons.tune_rounded)),
       ]),
+      const SizedBox(height: 28), const Text('YOUR PRIVATE SPACE',style: TextStyle(color: Colors.grey,fontSize: 11,letterSpacing: 1.8,fontWeight: FontWeight.w700)),
+      const SizedBox(height: 8), Text('Everything,\nunder control.',style: Theme.of(context).textTheme.headlineLarge?.copyWith(fontWeight: FontWeight.w800,height: 1.04,letterSpacing: -1.4)),
+      const SizedBox(height: 20),
+      Row(children: [
+        Expanded(child: _stat('SAVED ITEMS', widget.service.entries.length.toString(), Icons.inventory_2_outlined)),
+        const SizedBox(width: 12),
+        Expanded(child: _stat('FAVORITES', widget.service.entries.where((e) => e['favorite'] == true).length.toString(), Icons.star_outline)),
+      ]),
+      const SizedBox(height: 22),
+      TextField(onChanged: (v) => setState(() => query = v), decoration: const InputDecoration(hintText: 'Search your vault',prefixIcon: Icon(Icons.search))),
+      const SizedBox(height: 16),
+      Row(children: [
+        Text('Your vault',style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+        const Spacer(), Text(visible.length.toString() + ' ITEMS',style: const TextStyle(color: Colors.grey,fontSize: 10,letterSpacing: 1.2)),
+      ]),
+      const SizedBox(height: 10),
+      Align(alignment: Alignment.centerLeft,child: ChoiceChip(label: const Text('Favorites'),selected: favorites,
+        onSelected: (v) => setState(() => favorites = v))),
+      const SizedBox(height: 12),
+      if (visible.isEmpty) const Padding(padding: EdgeInsets.symmetric(vertical: 40),child: Center(child: Column(children: [
+        Icon(Icons.shield_outlined,size: 42,color: Colors.grey), SizedBox(height: 12), Text('Your vault is empty'),
+        SizedBox(height: 5), Text('Add your first login to get started.',style: TextStyle(color: Colors.grey,fontSize: 12)),
+      ]))),
+      for (final e in visible) Padding(padding: const EdgeInsets.only(bottom: 10),child: _tile(e)),
+    ]))]);
+
+  Widget _stat(String label,String value,IconData icon) => Container(padding: const EdgeInsets.all(15),
+    decoration: BoxDecoration(color: Theme.of(context).colorScheme.surface,borderRadius: BorderRadius.circular(18)),
+    child: Column(crossAxisAlignment: CrossAxisAlignment.start,children: [
+      Icon(icon,color: accent,size: 18),const SizedBox(height: 13),
+      Text(value,style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w800)),
+      Text(label,style: const TextStyle(fontSize: 9,letterSpacing: 1.2,color: Colors.grey,fontWeight: FontWeight.w700)),
+    ]));
+
+  Widget _tile(Map<String,dynamic> e) => Material(color: Theme.of(context).colorScheme.surface,borderRadius: BorderRadius.circular(18),
+    child: InkWell(borderRadius: BorderRadius.circular(18),onTap: () => _details(e),child: Padding(padding: const EdgeInsets.all(14),
+      child: Row(children: [
+        Container(width: 44,height: 44,decoration: BoxDecoration(color: accent.withValues(alpha:.12),borderRadius: BorderRadius.circular(14)),
+          child: const Icon(Icons.key_rounded,color: accent)),
+        const SizedBox(width: 13), Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start,children: [
+          Text(e['title'].toString(),style: const TextStyle(fontWeight: FontWeight.w700)),
+          const SizedBox(height: 4), Text(e['username'].toString(),maxLines: 1,overflow: TextOverflow.ellipsis,style: const TextStyle(fontSize: 12,color: Colors.grey)),
+        ])),
+        IconButton(onPressed: () => widget.service.toggleFavorite(e['id'] as String),
+          icon: Icon(e['favorite'] == true ? Icons.star_rounded : Icons.star_outline_rounded,color: e['favorite'] == true ? accent : null)),
+      ]))));
+
+  Future<void> _add() async {
+    final title = TextEditingController(), user = TextEditingController(), secret = TextEditingController(), notes = TextEditingController();
+    final key = GlobalKey<FormState>();
+    await showDialog<void>(context: context,builder: (d) => AlertDialog(title: const Text('New login'),
+      content: Form(key: key,child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min,children: [
+        TextFormField(controller: title,decoration: const InputDecoration(labelText: 'Name'),validator: (v) => v == null || v.trim().isEmpty ? 'Required' : null),
+        const SizedBox(height: 10), TextField(controller: user,decoration: const InputDecoration(labelText: 'Username / email')),
+        const SizedBox(height: 10), TextField(controller: secret,obscureText: true,decoration: const InputDecoration(labelText: 'Password')),
+        const SizedBox(height: 10), TextField(controller: notes,maxLines: 2,decoration: const InputDecoration(labelText: 'Notes (optional)')),
+      ]))),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(d), child: const Text('Cancel')),
-        FilledButton(onPressed: () {
-          if (title.text.trim().isEmpty) return;
-          setState(() => items.insert(0, Item(title.text.trim(), user.text.trim().isEmpty ? 'Demo item' : user.text.trim(), 'demo-only', Kind.login, const Color(0xFF6CA8A0))));
-          Navigator.pop(d);
-        }, child: const Text('Add item')),
-      ],
-    ));
+        TextButton(onPressed: () => Navigator.pop(d),child: const Text('Cancel')),
+        FilledButton(onPressed: () async {
+          if (!key.currentState!.validate()) return;
+          await widget.service.addEntry(title: title.text.trim(),username: user.text.trim(),password: secret.text,notes: notes.text.trim());
+          if (d.mounted) Navigator.pop(d);
+        },child: const Text('Save securely')),
+      ]));
+    title.dispose(); user.dispose(); secret.dispose(); notes.dispose();
   }
+
+  void _details(Map<String,dynamic> e) => showModalBottomSheet<void>(context: context,isScrollControlled: true,showDragHandle: true,
+    builder: (d) => _Details(entry: e,onDelete: () async {
+      await widget.service.deleteEntry(e['id'] as String);
+      if (d.mounted) Navigator.pop(d);
+    }));
+
+  Widget _settings() => ListView(padding: const EdgeInsets.all(22),children: [
+    Text('Settings',style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w800)),
+    const SizedBox(height: 20),
+    const ListTile(leading: Icon(Icons.enhanced_encryption_outlined),title: Text('Vault encryption'),subtitle: Text('Argon2id + AES-256-GCM')),
+    const ListTile(leading: Icon(Icons.phone_android_rounded),title: Text('Storage'),subtitle: Text('Encrypted local storage · No cloud account')),
+    const ListTile(leading: Icon(Icons.info_outline),title: Text('About 2Password'),subtitle: Text('Version 0.0.2 · Early access')),
+    const SizedBox(height: 16),
+    FilledButton.tonalIcon(onPressed: widget.service.lock,icon: const Icon(Icons.lock_outline),label: const Text('Lock vault')),
+    const SizedBox(height: 18),
+    const Text('Keep your master password safe. It cannot be recovered if lost.',textAlign: TextAlign.center,style: TextStyle(fontSize: 12,color: Colors.grey)),
+  ]);
 }
 
-class EntryDetails extends StatefulWidget {
-  const EntryDetails({required this.item, super.key});
-  final Item item;
-  @override
-  State<EntryDetails> createState() => _EntryDetailsState();
+class _Details extends StatefulWidget {
+  const _Details({required this.entry,required this.onDelete});
+  final Map<String,dynamic> entry; final VoidCallback onDelete;
+  @override State<_Details> createState() => _DetailsState();
 }
-class _EntryDetailsState extends State<EntryDetails> {
+class _DetailsState extends State<_Details> {
   bool reveal = false;
-  @override
-  Widget build(BuildContext context) {
-    final e = widget.item;
-    return Padding(padding: EdgeInsets.fromLTRB(22, 10, 22, MediaQuery.of(context).viewInsets.bottom + 30),
-      child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(e.title, style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
-        const SizedBox(height: 6), Text(e.site.isEmpty ? 'DEMO ITEM' : e.site, style: const TextStyle(fontSize: 10, letterSpacing: 1.4, color: Colors.grey)),
-        const SizedBox(height: 24), _field(context, 'USERNAME', e.user),
-        const SizedBox(height: 16),
+  @override Widget build(BuildContext context) {
+    final e = widget.entry;
+    return Padding(padding: EdgeInsets.fromLTRB(22,10,22,MediaQuery.of(context).viewInsets.bottom+28),
+      child: Column(mainAxisSize: MainAxisSize.min,crossAxisAlignment: CrossAxisAlignment.start,children: [
+        Text(e['title'].toString(),style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
+        const SizedBox(height: 22), _value('USERNAME',e['username'].toString()), const SizedBox(height: 14),
         Row(children: [
-          Expanded(child: _field(context, 'SAMPLE SECRET', reveal ? e.secret : '••••••••••••')),
-          IconButton(onPressed: () => setState(() => reveal = !reveal), icon: Icon(reveal ? Icons.visibility_off_outlined : Icons.visibility_outlined)),
+          Expanded(child: _value('PASSWORD',reveal ? e['password'].toString() : '••••••••••••')),
+          IconButton(onPressed: () => setState(() => reveal = !reveal),icon: Icon(reveal ? Icons.visibility_off : Icons.visibility)),
+          IconButton(onPressed: () { Clipboard.setData(ClipboardData(text: e['password'].toString())); ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Password copied'))); },icon: const Icon(Icons.copy)),
         ]),
-        const SizedBox(height: 18), const Text('Demo content only — this is not a secure vault.', style: TextStyle(fontSize: 12, color: Colors.orange)),
+        if ((e['notes'] as String).isNotEmpty) ...[const SizedBox(height: 14),_value('NOTES',e['notes'].toString())],
+        const SizedBox(height: 18), TextButton.icon(onPressed: widget.onDelete,icon: const Icon(Icons.delete_outline,color: Colors.redAccent),
+          label: const Text('Delete login',style: TextStyle(color: Colors.redAccent))),
       ]));
   }
-  Widget _field(BuildContext context, String label, String value) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-    Text(label, style: const TextStyle(fontSize: 10, letterSpacing: 1.3, color: Colors.grey, fontWeight: FontWeight.w700)),
-    const SizedBox(height: 7),
-    Row(children: [
-      Expanded(child: Text(value, style: const TextStyle(fontWeight: FontWeight.w600))),
-      IconButton(onPressed: () {
-        Clipboard.setData(ClipboardData(text: value));
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Copied demo text')));
-      }, icon: const Icon(Icons.copy_rounded, size: 18)),
-    ]),
+  Widget _value(String label,String value) => Column(crossAxisAlignment: CrossAxisAlignment.start,children: [
+    Text(label,style: const TextStyle(fontSize: 10,letterSpacing: 1.3,color: Colors.grey,fontWeight: FontWeight.w700)),
+    const SizedBox(height: 7),SelectableText(value,style: const TextStyle(fontWeight: FontWeight.w600)),
   ]);
 }
 
 class GeneratorPanel extends StatefulWidget {
   const GeneratorPanel({super.key});
-  @override
-  State<GeneratorPanel> createState() => _GeneratorState();
+  @override State<GeneratorPanel> createState() => _GeneratorState();
 }
 class _GeneratorState extends State<GeneratorPanel> {
-  int length = 20;
-  bool numbers = true, symbols = true;
-  String password = 'Tap generate to create a demo password';
+  int length = 20; bool numbers = true, symbols = true;
+  String password = 'Tap generate to create a password';
   void generate() {
-    const letters = 'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ';
-    const nums = '23456789', syms = r'!@#$%&*_-+=?';
+    const letters = 'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ', nums = '23456789', syms = r'!@#$%&*_-+=?';
     final pool = letters + (numbers ? nums : '') + (symbols ? syms : '');
     final random = Random.secure();
     setState(() => password = List.generate(length, (_) => pool[random.nextInt(pool.length)]).join());
   }
-  @override
-  Widget build(BuildContext context) => ListView(padding: const EdgeInsets.fromLTRB(22, 26, 22, 30), children: [
-    Text('Password\ngenerator', style: Theme.of(context).textTheme.headlineLarge?.copyWith(fontWeight: FontWeight.w800, letterSpacing: -1.2, height: 1.05)),
-    const SizedBox(height: 8), const Text('Create a strong password for your next account.'),
-    const SizedBox(height: 30),
-    Container(padding: const EdgeInsets.all(18), decoration: BoxDecoration(color: Theme.of(context).colorScheme.surface, borderRadius: BorderRadius.circular(20)),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const Text('GENERATED PASSWORD', style: TextStyle(fontSize: 10, letterSpacing: 1.4, color: Colors.grey, fontWeight: FontWeight.w700)),
-        const SizedBox(height: 15),
-        SelectableText(password, style: const TextStyle(fontSize: 17, height: 1.5, fontWeight: FontWeight.w700, letterSpacing: .4)),
-        const SizedBox(height: 15),
-        Row(children: [
-          Expanded(child: FilledButton.icon(onPressed: generate, icon: const Icon(Icons.refresh_rounded), label: const Text('Generate'))),
-          const SizedBox(width: 8),
-          IconButton.filledTonal(onPressed: () {
+  @override Widget build(BuildContext context) => ListView(padding: const EdgeInsets.all(22),children: [
+    Text('Password\ngenerator',style: Theme.of(context).textTheme.headlineLarge?.copyWith(fontWeight: FontWeight.w800,height: 1.05)),
+    const SizedBox(height: 8),const Text('Create a strong password for your next account.'),const SizedBox(height: 28),
+    Container(padding: const EdgeInsets.all(18),decoration: BoxDecoration(color: Theme.of(context).colorScheme.surface,borderRadius: BorderRadius.circular(20)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start,children: [
+        const Text('GENERATED PASSWORD',style: TextStyle(fontSize: 10,letterSpacing: 1.4,color: Colors.grey,fontWeight: FontWeight.w700)),
+        const SizedBox(height: 15),SelectableText(password,style: const TextStyle(fontSize: 17,height: 1.5,fontWeight: FontWeight.w700)),
+        const SizedBox(height: 15),Row(children: [
+          Expanded(child: FilledButton.icon(onPressed: generate,icon: const Icon(Icons.refresh),label: const Text('Generate'))),
+          const SizedBox(width: 8),IconButton.filledTonal(onPressed: () {
             if (password.startsWith('Tap generate')) return;
             Clipboard.setData(ClipboardData(text: password));
-            ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Copied demo password')));
-          }, icon: const Icon(Icons.copy_rounded)),
+            ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Copied password')));
+          },icon: const Icon(Icons.copy)),
         ]),
       ])),
-    const SizedBox(height: 28),
-    Row(children: [const Text('Password length', style: TextStyle(fontWeight: FontWeight.w700)), const Spacer(), Text('$length characters', style: const TextStyle(color: accent))]),
-    Slider(value: length.toDouble(), min: 8, max: 48, divisions: 40, onChanged: (v) => setState(() => length = v.round())),
-    SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('Include numbers'), value: numbers, onChanged: (v) => setState(() => numbers = v)),
-    SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('Include symbols'), value: symbols, onChanged: (v) => setState(() => symbols = v)),
-    const SizedBox(height: 12), const Text('Generator preview only. Generated values are not saved to a vault.', style: TextStyle(fontSize: 12, color: Colors.orange)),
+    const SizedBox(height: 24),Row(children: [const Text('Password length'),const Spacer(),Text(length.toString()+' characters',style: const TextStyle(color: accent))]),
+    Slider(value: length.toDouble(),min: 8,max: 48,divisions: 40,onChanged: (v) => setState(() => length = v.round())),
+    SwitchListTile(contentPadding: EdgeInsets.zero,title: const Text('Include numbers'),value: numbers,onChanged: (v) => setState(() => numbers = v)),
+    SwitchListTile(contentPadding: EdgeInsets.zero,title: const Text('Include symbols'),value: symbols,onChanged: (v) => setState(() => symbols = v)),
   ]);
 }
