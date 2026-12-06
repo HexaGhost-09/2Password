@@ -3,6 +3,19 @@
 All notable project changes will be documented here.
 This project follows [Semantic Versioning](https://semver.org/).
 
+## [0.0.3] - 2026-12-06
+
+### Changed
+- Made Android status bar and gesture-navigation area transparent using edge-to-edge rendering.
+- Made the bottom navigation surface transparent so the app background continues behind the system gesture area.
+- Updated version metadata and release documentation to 0.0.3.
+- Fixed vault locking to safely drop the immutable key reference.
+- Reduced KDF cost only in automated tests; production remains Argon2id at 19 MiB and 2 iterations.
+
+### Fixed
+- Removed the immutable-buffer exception from the vault lock test.
+- Prevented long-running tests from repeatedly executing production-cost Argon2id derivation.
+
 ## [0.0.2] - 2026-12-06
 
 ### Added
