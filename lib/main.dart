@@ -134,7 +134,7 @@ class _VaultHomeState extends State<VaultHome> {
     body: SafeArea(child: IndexedStack(index: tab, children: [_vault(), const GeneratorPanel(), _settings()])),
     floatingActionButton: tab == 0 ? FloatingActionButton(backgroundColor: accent, foregroundColor: const Color(0xFF17200F),
       onPressed: _add, child: const Icon(Icons.add_rounded)) : null,
-    bottomNavigationBar: NavigationBar(selectedIndex: tab, onDestinationSelected: (v) => setState(() => tab = v),
+    bottomNavigationBar: NavigationBar(backgroundColor: Colors.transparent, selectedIndex: tab, onDestinationSelected: (v) => setState(() => tab = v),
       destinations: const [
         NavigationDestination(icon: Icon(Icons.grid_view_rounded), label: 'Vault'),
         NavigationDestination(icon: Icon(Icons.auto_awesome_rounded), label: 'Generator'),
