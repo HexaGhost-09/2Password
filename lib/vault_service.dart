@@ -37,19 +37,27 @@ class MemoryVaultStorage implements VaultStorage {
 }
 
 class VaultService extends ChangeNotifier {
-  VaultService({VaultStorage? storage})
-      : _storage = storage ?? SecureVaultStorage();
+  VaultService({
+    VaultStorage? storage,
+    int memoryKiB = _argonMemory,
+    int iterations = _argonIterations,
+  })  : _storage = storage ?? SecureVaultStorage(),
+        _memoryKiB = memoryKiB,
+        _iterations = iterations,
+        _kdf = Argon2id(
+          memory: memoryKiB,
+          parallelism: 1,
+          iterations: iterations,
+          hashLength: 32,
+        );
 
   final VaultStorage _storage;
   static const _formatVersion = 1;
   static const _argonMemory = 19456;
   static const _argonIterations = 2;
-  final _kdf = Argon2id(
-    memory: _argonMemory,
-    parallelism: 1,
-    iterations: _argonIterations,
-    hashLength: 32,
-  );
+  final int _memoryKiB;
+  final int _iterations;
+  final Argon2id _kdf;
   final _cipher = AesGcm.with256bits();
 
   bool isReady = false;
@@ -134,8 +142,8 @@ class VaultService extends ChangeNotifier {
     final envelope = {
       'version': _formatVersion,
       'kdf': 'argon2id',
-      'memory_kib': _argonMemory,
-      'iterations': _argonIterations,
+      'memory_kib': _memoryKiB,
+      'iterations': _iterations,
       'parallelism': 1,
       'salt': base64Encode(salt),
       'cipher': 'aes-256-gcm',
@@ -181,7 +189,8 @@ class VaultService extends ChangeNotifier {
   }
 
   Future<void> lock() async {
-    _key?.fillRange(0, _key!.length, 0);
+    // The cryptography package exposes an immutable sensitive-byte view.
+    // Drop the reference rather than attempting to mutate that view.
     _key = null;
     entries = [];
     isUnlocked = false;
