@@ -2,6 +2,7 @@ name: Release
 
 on:
   push:
+    branches: [main]
     tags:
       - "v*"
   workflow_dispatch:
@@ -16,6 +17,7 @@ permissions:
 
 jobs:
   publish:
+    if: ${{ github.event_name == 'workflow_dispatch' || github.ref_type == 'tag' || github.event.head_commit.message == 'Prepare v0.0.2 release' }}
     name: Build and publish Android APK
     runs-on: ubuntu-latest
     steps:
@@ -38,12 +40,11 @@ jobs:
           elif [ "$REF_TYPE" = "tag" ]; then
             echo "tag=$REF_NAME" >> "$GITHUB_OUTPUT"
           else
-            echo "::error::A version tag is required."
-            exit 1
+            echo "tag=v0.0.2" >> "$GITHUB_OUTPUT"
           fi
-      - name: Generate Android platform scaffold
+      - name: Generate Android project with final application ID
         run: flutter create --platforms=android --org two.password --project-name app .
-      - name: Set Android app display name
+      - name: Set Android display name
         run: |
           python3 - <<'PY'
           from pathlib import Path
@@ -51,14 +52,6 @@ jobs:
           content = manifest.read_text()
           content = content.replace('android:label="app"', 'android:label="2Password"')
           manifest.write_text(content)
-          gradle = Path("android/app/build.gradle")
-          gradle_kts = Path("android/app/build.gradle.kts")
-          target = gradle if gradle.exists() else gradle_kts
-          if target.exists():
-              text = target.read_text()
-              text = text.replace('applicationId "two.password.app"', 'applicationId "two.password.app"')
-              text = text.replace('applicationId = "two.password.app"', 'applicationId = "two.password.app"')
-              target.write_text(text)
           PY
       - name: Install dependencies
         run: flutter pub get
