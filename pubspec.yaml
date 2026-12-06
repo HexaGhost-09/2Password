@@ -1,4 +1,4 @@
-name: two_password
+name: app
 description: A local-first password manager built with Flutter.
 publish_to: none
 version: 0.0.2+2
