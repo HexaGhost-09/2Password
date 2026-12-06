@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Release tag (for example v0.0.2)
+        description: Release tag (for example v0.0.3)
         required: true
         type: string
 
@@ -17,7 +17,7 @@ permissions:
 
 jobs:
   publish:
-    if: ${{ github.event_name == 'workflow_dispatch' || github.ref_type == 'tag' || github.event.head_commit.message == 'Prepare v0.0.2 release' }}
+    if: ${{ github.event_name == 'workflow_dispatch' || github.ref_type == 'tag' || github.event.head_commit.message == 'Prepare v0.0.3 release' }}
     name: Build and publish Android APK
     runs-on: ubuntu-latest
     steps:
@@ -40,7 +40,7 @@ jobs:
           elif [ "$REF_TYPE" = "tag" ]; then
             echo "tag=$REF_NAME" >> "$GITHUB_OUTPUT"
           else
-            echo "tag=v0.0.2" >> "$GITHUB_OUTPUT"
+            echo "tag=v0.0.3" >> "$GITHUB_OUTPUT"
           fi
       - name: Generate Android project with final application ID
         run: flutter create --platforms=android --org two.password --project-name app .
