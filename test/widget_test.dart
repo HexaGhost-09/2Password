@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:two_password/main.dart';
-import 'package:two_password/vault_service.dart';
+import 'package:app/main.dart';
+import 'package:app/vault_service.dart';
 
 void main() {
   test('vault encrypts, locks, and restores saved entries', () async {
@@ -8,17 +8,11 @@ void main() {
     final first = VaultService(storage: storage);
     await first.initialize();
     expect(first.hasVault, isFalse);
-
     await first.createVault('correct horse battery staple');
-    await first.addEntry(
-      title: 'Example',
-      username: 'user@example.com',
-      password: 'not-a-real-password',
-      notes: 'test record',
-    );
+    await first.addEntry(title: 'Example', username: 'user@example.com',
+      password: 'not-a-real-password', notes: 'test record');
     expect(first.entries, hasLength(1));
     expect(storage.value, isNot(contains('not-a-real-password')));
-
     await first.lock();
     expect(first.isUnlocked, isFalse);
 
@@ -29,7 +23,6 @@ void main() {
     expect(await second.unlock('correct horse battery staple'), isTrue);
     expect(second.entries.single['title'], 'Example');
     expect(second.entries.single['password'], 'not-a-real-password');
-
     first.dispose();
     second.dispose();
   });
@@ -43,7 +36,7 @@ void main() {
     expect(find.text('Master password'), findsOneWidget);
   });
 
-  testWidgets('opens the password generator after vault unlock', (tester) async {
+  testWidgets('opens password generator after unlocking', (tester) async {
     final service = VaultService(storage: MemoryVaultStorage());
     await service.initialize();
     await service.createVault('correct horse battery staple');
