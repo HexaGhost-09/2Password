@@ -2,13 +2,12 @@ name: Release
 
 on:
   push:
-    branches: [main]
     tags:
       - "v*"
   workflow_dispatch:
     inputs:
       tag:
-        description: Existing tag to release
+        description: Release tag (for example v0.0.2)
         required: true
         type: string
 
@@ -17,8 +16,7 @@ permissions:
 
 jobs:
   publish:
-    if: ${{ github.event_name == 'workflow_dispatch' || github.ref_type == 'tag' || github.event.head_commit.message == 'Prepare v0.0.1 demo release' }}
-    name: Build and publish Android demo
+    name: Build and publish Android APK
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -40,10 +38,28 @@ jobs:
           elif [ "$REF_TYPE" = "tag" ]; then
             echo "tag=$REF_NAME" >> "$GITHUB_OUTPUT"
           else
-            echo "tag=v0.0.1" >> "$GITHUB_OUTPUT"
+            echo "::error::A version tag is required."
+            exit 1
           fi
       - name: Generate Android platform scaffold
-        run: flutter create --platforms=android --org dev.hexaghost --project-name two_password .
+        run: flutter create --platforms=android --org two.password --project-name app .
+      - name: Set Android app display name
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          manifest = Path("android/app/src/main/AndroidManifest.xml")
+          content = manifest.read_text()
+          content = content.replace('android:label="app"', 'android:label="2Password"')
+          manifest.write_text(content)
+          gradle = Path("android/app/build.gradle")
+          gradle_kts = Path("android/app/build.gradle.kts")
+          target = gradle if gradle.exists() else gradle_kts
+          if target.exists():
+              text = target.read_text()
+              text = text.replace('applicationId "two.password.app"', 'applicationId "two.password.app"')
+              text = text.replace('applicationId = "two.password.app"', 'applicationId = "two.password.app"')
+              target.write_text(text)
+          PY
       - name: Install dependencies
         run: flutter pub get
       - name: Format Dart source
@@ -56,7 +72,7 @@ jobs:
         run: flutter build apk --release
       - name: Rename APK
         run: cp build/app/outputs/flutter-apk/app-release.apk 2Password-${{ steps.release.outputs.tag }}-android.apk
-      - name: Create release with generated notes and APK
+      - name: Create release with APK
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ steps.release.outputs.tag }}
