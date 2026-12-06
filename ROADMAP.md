@@ -10,10 +10,10 @@ This roadmap is directional. Milestones may change as design and security review
 - [ ] Finalize threat model and cryptographic design
 
 ## Phase 1 — Application foundation
-- [ ] Flutter application scaffold and design system
-- [ ] Navigation, onboarding, and accessible dark/light themes
-- [ ] Local persistence layer and migration strategy
-- [ ] Automated unit, widget, and integration tests
+- [x] Flutter application scaffold and design system (demo foundation)
+- [x] Navigation and dark/light themes
+- [ ] Production local persistence layer and migration strategy
+- [x] Initial widget tests and CI analysis
 
 ## Phase 2 — Secure vault
 - [ ] Master password setup and unlock flow
@@ -23,7 +23,7 @@ This roadmap is directional. Milestones may change as design and security review
 - [ ] Security-focused tests and threat-model review
 
 ## Phase 3 — Password manager essentials
-- [ ] Create, edit, view, and delete vault items
+- [ ] Create, edit, view, and delete encrypted vault items
 - [ ] Logins, secure notes, identities, and payment cards
 - [ ] Search, tags, favorites, and password generator
 - [ ] Password history and strength feedback
@@ -43,7 +43,7 @@ This roadmap is directional. Milestones may change as design and security review
 - [ ] Stable 1.0 release only after security and recovery criteria are met
 
 ## Version direction
-
+- `0.0.1` — first UI demo
 - `0.1.0` — application foundation
 - `0.2.0` — vault unlock and encryption foundation
 - `0.3.0` — vault item management
