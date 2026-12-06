@@ -1,7 +1,7 @@
 name: two_password
-description: A local-first password manager demo by 2Password.
+description: A local-first password manager built with Flutter.
 publish_to: none
-version: 0.0.1+1
+version: 0.0.2+2
 
 environment:
   sdk: ">=3.4.0 <4.0.0"
@@ -9,6 +9,8 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  cryptography: ^2.9.0
+  flutter_secure_storage: ^9.2.4
 
 dev_dependencies:
   flutter_test:
