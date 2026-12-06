@@ -2,9 +2,28 @@
 
 **A free and open-source, local-first password manager.**
 
-2Password is an independent project exploring a privacy-first password manager with a polished experience across devices. The goal is to keep your vault under your control: encrypted locally, usable offline, and never dependent on a mandatory account or hosted service.
+> **Early development:** v0.0.1 is a UI demo only. It uses sample data held in memory and has no encrypted vault, secure persistence, or production security implementation. Do not enter real passwords or rely on this app to protect secrets.
 
-> **Early development:** This repository currently contains project documentation and GitHub infrastructure. The application, cryptographic implementation, and security review have not been completed. Do not store real credentials in this project or rely on it to protect secrets yet.
+## v0.0.1 Demo
+
+- Flutter + Dart application foundation.
+- Dark and light appearance.
+- Sample vault with login, card, and note entries.
+- Search, category filters, and favorites.
+- Demo item details and temporary in-memory item creation.
+- Password generator preview.
+- No account, backend, cloud sync, or external service.
+
+### Run locally
+
+Install Flutter stable, then:
+
+```sh
+flutter pub get
+flutter run
+```
+
+The Android release APK is published with GitHub Releases when the `v*` release workflow completes.
 
 ## Project goals
 
@@ -24,35 +43,24 @@
 - Use authenticated encryption and a memory-hard password KDF with reviewed parameters.
 - Generate salts, keys, and nonces using the operating system's cryptographically secure random source.
 - Lock the vault after inactivity and clear sensitive clipboard contents where supported.
-- Document threat assumptions, recovery limitations, and security changes.
 
-Security details and vulnerability reporting: [SECURITY.md](SECURITY.md).
-
-## Planned technology
-
-The initial application direction is **Flutter + Dart** to share UI and core application logic across supported platforms. Platform-specific secure storage and autofill integrations will use native APIs where required. Final platform scope and cryptographic dependencies will be confirmed before implementation.
+See [SECURITY.md](SECURITY.md), [ROADMAP.md](ROADMAP.md), and [CHANGELOG.md](CHANGELOG.md).
 
 ## Development status
 
 | Area | Status |
 |---|---|
-| Project and security documentation | In progress |
-| UI and design system | Planned |
+| Flutter demo UI | v0.0.1 |
 | Encrypted vault core | Not implemented |
-| Password entry management | Not implemented |
+| Secure persistence | Not implemented |
+| Password entry management | Demo-only, in-memory |
 | Import/export and recovery | Not implemented |
 | Autofill integrations | Not implemented |
 | Independent security review | Not started |
 
-See [ROADMAP.md](ROADMAP.md) for milestones.
-
-## Contributing
-
-Contributions, bug reports, and thoughtful security feedback are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request. Please do not submit real passwords, private keys, recovery codes, or other secrets in issues.
-
 ## License
 
-This project is licensed under the GNU General Public License v3.0. See [LICENSE](LICENSE).
+GNU General Public License v3.0. See [LICENSE](LICENSE).
 
 ## Project links
 
