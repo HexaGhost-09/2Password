@@ -1,20 +1,23 @@
 # 2Password
 
-**A free and open-source, local-first password manager.**
+**A free and open-source, local-first password manager built with Flutter.**
 
-> **Early development:** v0.0.1 is a UI demo only. It uses sample data held in memory and has no encrypted vault, secure persistence, or production security implementation. Do not enter real passwords or rely on this app to protect secrets.
+> **Early access:** v0.0.2 introduces the first encrypted local vault foundation. It has not undergone an independent security audit. Do not use it as the only place for irreplaceable credentials.
 
-## v0.0.1 Demo
+## v0.0.2
 
-- Flutter + Dart application foundation.
-- Dark and light appearance.
-- Sample vault with login, card, and note entries.
-- Search, category filters, and favorites.
-- Demo item details and temporary in-memory item creation.
-- Password generator preview.
-- No account, backend, cloud sync, or external service.
+- Master-password vault creation and unlock.
+- Argon2id key derivation (19 MiB memory, 2 iterations, parallelism 1).
+- AES-256-GCM authenticated encryption with a fresh nonce for each save.
+- Encrypted vault envelope stored locally through Android Keystore-backed secure storage.
+- Create, view, search, favorite, and delete login entries.
+- Password generator with configurable length, numbers, and symbols.
+- Manual vault lock; no account, cloud sync, or network backend.
+- Android application ID: `two.password.app`; launcher name: **2Password**.
 
-### Run locally
+The master password is never stored. Losing it means the vault cannot be unlocked. There is no recovery or export feature yet.
+
+## Run locally
 
 Install Flutter stable, then:
 
@@ -23,39 +26,32 @@ flutter pub get
 flutter run
 ```
 
-The Android release APK is published with GitHub Releases when the `v*` release workflow completes.
+## Security status
 
-## Project goals
+The cryptographic operations use the maintained `cryptography` package. The encrypted envelope is stored using `flutter_secure_storage`, which uses platform secure-storage facilities on Android. This is an early implementation, not a completed password manager security design.
 
-- Local-first vault with strong encryption at rest.
-- Offline access without an account.
-- Master-password-based key derivation and secure key handling.
-- Optional device authentication where supported.
-- Password generator, search, tags, secure notes, and password health checks.
-- Encrypted export and restore controlled by the user.
-- Accessible, modern interface with dark and light themes.
-- Transparent development, reproducible releases, and community review.
+- No independent security audit has been performed.
+- No encrypted backup or recovery exists.
+- Clipboard clearing and inactivity auto-lock are not implemented yet.
+- Android Autofill, biometrics, TOTP, and cloud sync are not implemented.
+- Do not reuse a weak master password.
 
-## Security principles
-
-- Use established, maintained cryptographic libraries; never invent cryptography.
-- Keep plaintext credentials out of logs, crash reports, analytics, and backups.
-- Use authenticated encryption and a memory-hard password KDF with reviewed parameters.
-- Generate salts, keys, and nonces using the operating system's cryptographically secure random source.
-- Lock the vault after inactivity and clear sensitive clipboard contents where supported.
-
-See [SECURITY.md](SECURITY.md), [ROADMAP.md](ROADMAP.md), and [CHANGELOG.md](CHANGELOG.md).
+Report security issues privately using the instructions in [SECURITY.md](SECURITY.md).
 
 ## Development status
 
 | Area | Status |
 |---|---|
-| Flutter demo UI | v0.0.1 |
-| Encrypted vault core | Not implemented |
-| Secure persistence | Not implemented |
-| Password entry management | Demo-only, in-memory |
-| Import/export and recovery | Not implemented |
-| Autofill integrations | Not implemented |
+| Master password setup and unlock | Implemented |
+| Argon2id + AES-256-GCM vault core | Initial implementation |
+| Encrypted local persistence | Implemented |
+| Login entry create/view/delete | Implemented |
+| Search and favorites | Implemented |
+| Password generator | Implemented |
+| Edit entries and categories | Planned |
+| Auto-lock and clipboard clearing | Planned |
+| Encrypted backup and recovery | Planned |
+| Biometrics and Android Autofill | Planned |
 | Independent security review | Not started |
 
 ## License
