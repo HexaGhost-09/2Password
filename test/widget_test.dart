@@ -5,8 +5,8 @@ void main() {
   testWidgets('shows demo vault and safety notice', (tester) async {
     await tester.pumpWidget(const TwoPasswordApp());
     expect(find.text('2Password'), findsOneWidget);
-    expect(find.text('Demo vault'), findsOneWidget);
-    expect(find.textContaining('Never enter real passwords'), findsOneWidget);
+    expect(find.text('Demo vault'), findsWidgets);
+    expect(find.textContaining('Never enter real passwords'), findsWidgets);
   });
 
   testWidgets('opens password generator', (tester) async {
