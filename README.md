@@ -23,14 +23,14 @@ A free and open-source, local-first password manager built with Flutter.
   <img src="https://img.shields.io/badge/VIEW-SOURCE-10150C?style=for-the-badge&logo=github&logoColor=white&labelColor=30382A&color=10150C" alt="View source code" />
 </a>
 
-**Latest version: [v0.1.2](https://github.com/HexaGhost-09/2Password/releases/tag/v0.1.2)** · Android APK
+**Latest stable release: [v0.1.1](https://github.com/HexaGhost-09/2Password/releases/tag/v0.1.1)** · Android APK
 
 </div>
 
 ---
 
 > [!IMPORTANT]
-> **Early access software.** v0.1.2 adds encrypted backup and recovery to the encrypted-vault core. The 19-item device checklist covered earlier vault functionality; the QR scanner, APK updater, and backup/restore flows still require physical-device verification. The project has not received an independent security audit. Do not use it as the only storage location for irreplaceable credentials. Read the [security status](#security-status) before use.
+> **Early access software.** v0.1.1 includes encrypted backup and recovery. v0.1.2 adds new vault item types and settings controls; these changes are awaiting release verification. The 19-item device checklist covered earlier vault functionality; the QR scanner, APK updater, and backup/restore flows still require physical-device verification. The project has not received an independent security audit. Do not use it as the only storage location for irreplaceable credentials. Read the [security status](#security-status) before use.
 
 ## ✦ What is 2Password?
 
@@ -42,12 +42,9 @@ The app uses a clean, dark interface with a lime-green identity and focuses on k
 
 This release focuses on the next unfinished password-manager essentials:
 
-- [ ] Structured Settings with nested sections and clearer navigation
-- [ ] User-selectable inactivity auto-lock timeout
-- [ ] Secure notes stored inside the encrypted vault
-- [ ] Identity records stored inside the encrypted vault
-- [ ] Payment cards stored inside the encrypted vault, with sensitive fields masked by default
-- [ ] Physical-device verification of the new item forms and timeout behavior
+- [ ] Verify Settings navigation and saved timeout choices on a physical Android device
+- [ ] Verify secure note, identity, and payment card create/edit/delete flows on-device
+- [ ] Verify card-number and security-code masking on-device
 
 ## Remaining roadmap
 
@@ -65,12 +62,9 @@ Only unfinished work is listed here. Completed foundation and platform features 
 
 ### Milestone 06 — Vault organization and item types · v0.1.2
 
-- [ ] Structured Settings with nested sections
-- [ ] Configurable inactivity auto-lock timeout
-- [ ] Secure notes
-- [ ] Identity records
-- [ ] Payment cards with masked sensitive values
-- [ ] Regression tests and Android device verification
+- [ ] Physical-device verification of nested Settings navigation and persisted auto-lock choices
+- [ ] Physical-device verification of secure notes, identities, and payment cards
+- [ ] Confirm sensitive card fields remain masked in all relevant UI states
 
 ### Later milestones
 
@@ -94,7 +88,7 @@ If you find 2Password useful, consider giving the project a star. It helps other
 <div align="center">
 
 <a href="https://github.com/HexaGhost-09/2Password/releases/latest">
-  <img src="https://img.shields.io/badge/⬇%20DOWNLOAD%20ANDROID%20APK-v0.1.2-B7F36B?style=for-the-badge&labelColor=10150C" alt="Download 2Password for Android" />
+  <img src="https://img.shields.io/badge/⬇%20DOWNLOAD%20ANDROID%20APK-v0.1.1-B7F36B?style=for-the-badge&labelColor=10150C" alt="Download 2Password for Android" />
 </a>
 
 **[Open all releases](https://github.com/HexaGhost-09/2Password/releases)** · **[View release notes](CHANGELOG.md)**
@@ -126,7 +120,7 @@ Important limitations:
 
 - No independent security audit has been performed.
 - The master password is not stored. Recovery is available through an encrypted backup and its separate backup password.
-- Encrypted backup and recovery are available in v0.1.2. Keep the backup file and its separate password in trusted locations; losing either prevents recovery.
+- Encrypted backup and recovery are available from v0.1.1. Keep the backup file and its separate password in trusted locations; losing either prevents recovery.
 - Clipboard clearing is best-effort: some Android versions or clipboard providers may restrict clipboard reads, so clearing cannot be guaranteed. Expiry is checked again when the app resumes; a force-stopped process cannot execute a timer while stopped.
 - Android biometric unlock requires a fresh system biometric challenge before reading the derived vault key from Android Keystore-backed encrypted storage. The master password is never stored.
 - Android Autofill returns saved login datasets only after the vault is unlocked. The user must enable 2Password in Android Autofill settings. Saving new credentials from other apps is not included in this release.
@@ -148,7 +142,7 @@ Issues, bug reports and thoughtful contributions are welcome.
 | | |
 |---|---|
 | App name | 2Password |
-| Current release | [v0.1.2](https://github.com/HexaGhost-09/2Password/releases/tag/v0.1.2) |
+| Current release | [v0.1.1](https://github.com/HexaGhost-09/2Password/releases/tag/v0.1.1) |
 | Platform | Android |
 | Application ID | `com.two.password.app` |
 | License | [GNU GPL v3.0](LICENSE) |
