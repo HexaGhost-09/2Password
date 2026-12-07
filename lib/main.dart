@@ -36,7 +36,16 @@ class _AppState extends State<TwoPasswordApp> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     service = widget.service ?? VaultService();
+    service.addListener(_handleServiceChange);
     service.initialize();
+  }
+  void _handleServiceChange() {
+    if (service.isUnlocked) {
+      _resetIdleTimer();
+    } else {
+      _idleTimer?.cancel();
+      _backgroundTimer?.cancel();
+    }
   }
   void _resetIdleTimer() {
     _idleTimer?.cancel();
@@ -65,6 +74,7 @@ class _AppState extends State<TwoPasswordApp> with WidgetsBindingObserver {
     WidgetsBinding.instance.removeObserver(this);
     _idleTimer?.cancel();
     _backgroundTimer?.cancel();
+    service.removeListener(_handleServiceChange);
     service.dispose();
     super.dispose();
   }
@@ -165,10 +175,14 @@ class _VaultHomeState extends State<VaultHome> {
   String query = '';
   bool favorites = false;
   String selectedCategory = 'All';
-  List<String> get categories => ['All', ...{
-    for (final entry in widget.service.entries)
-      (entry['category'] as String?) ?? 'Uncategorized'
-  }.toList()..sort()];
+  List<String> get categories {
+    final values = widget.service.entries
+        .map((entry) => (entry['category'] as String?) ?? 'Uncategorized')
+        .toSet()
+        .toList()
+      ..sort();
+    return ['All', ...values];
+  }
   List<Map<String,dynamic>> get visible => widget.service.entries.where((e) =>
     (e['title'].toString() + ' ' + e['username'].toString() + ' ' + (e['category'] ?? 'Uncategorized').toString()).toLowerCase().contains(query.toLowerCase()) &&
     (!favorites || e['favorite'] == true) &&
@@ -245,7 +259,7 @@ class _VaultHomeState extends State<VaultHome> {
           Text(e['title'].toString(),style: const TextStyle(fontWeight: FontWeight.w700)),
           const SizedBox(height: 4), Text(e['username'].toString(),maxLines: 1,overflow: TextOverflow.ellipsis,style: const TextStyle(fontSize: 12,color: Colors.grey)),
         ])),
-        IconButton(onPressed: () => widget.service.toggleFavorite(e['id'] as String),
+        IconButton(tooltip: e['favorite'] == true ? 'Remove favorite' : 'Add favorite', onPressed: () => widget.service.toggleFavorite(e['id'] as String),
           icon: Icon(e['favorite'] == true ? Icons.star_rounded : Icons.star_outline_rounded,color: e['favorite'] == true ? accent : null)),
       ]))));
 
@@ -315,6 +329,8 @@ class _VaultHomeState extends State<VaultHome> {
     const SizedBox(height: 20),
     const ListTile(leading: Icon(Icons.enhanced_encryption_outlined),title: Text('Vault encryption'),subtitle: Text('Argon2id + AES-256-GCM')),
     const ListTile(leading: Icon(Icons.phone_android_rounded),title: Text('Storage'),subtitle: Text('Encrypted local storage · No cloud account')),
+    const ListTile(leading: Icon(Icons.timer_outlined),title: Text('Inactivity lock'),subtitle: Text('Locks after 5 minutes without interaction or in background')),
+    const ListTile(leading: Icon(Icons.content_paste_off_outlined),title: Text('Clipboard protection'),subtitle: Text('Copied passwords clear after 30 seconds when supported')),
     const ListTile(leading: Icon(Icons.info_outline),title: Text('About 2Password'),subtitle: Text('Version 0.0.5 · Early access')),
     const SizedBox(height: 16),
     FilledButton.tonalIcon(onPressed: widget.service.lock,icon: const Icon(Icons.lock_outline),label: const Text('Lock vault')),
