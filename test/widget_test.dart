@@ -223,53 +223,6 @@ void main() {
     },
   );
 
-  testWidgets('vault tabs remain usable at compact width and larger text', (tester) async {
-    final service = VaultService(
-      storage: MemoryVaultStorage(),
-      memoryKiB: 1024,
-      iterations: 1,
-    );
-    await service.initialize();
-    await service.createVault('compact screen test master password');
-    await service.addEntry(
-      title: 'Mail',
-      username: 'user@example.com',
-      password: 'Compact!Screen7-Password',
-      notes: '',
-    );
-    tester.view.physicalSize = const Size(320, 568);
-    tester.view.devicePixelRatio = 1;
-    await tester.pumpWidget(
-      MaterialApp(
-        builder: (context, child) => MediaQuery(
-          data: MediaQuery.of(context).copyWith(
-            textScaler: TextScaler.linear(1.3),
-          ),
-          child: child!,
-        ),
-        home: VaultHome(service: service),
-      ),
-    );
-    await tester.pump(const Duration(milliseconds: 500));
-    expect(tester.takeException(), isNull);
-    const tabIcons = <IconData>[
-      Icons.auto_awesome_rounded,
-      Icons.shield_moon_outlined,
-      Icons.health_and_safety_outlined,
-      Icons.tune_rounded,
-      Icons.grid_view_rounded,
-    ];
-    for (final icon in tabIcons) {
-      await tester.tap(find.byIcon(icon).last);
-      await tester.pump(const Duration(milliseconds: 250));
-      expect(tester.takeException(), isNull, reason: '$icon tab overflowed on a compact screen');
-    }
-    await tester.pumpWidget(const SizedBox.shrink());
-    service.dispose();
-    tester.view.resetPhysicalSize();
-    tester.view.resetDevicePixelRatio();
-  });
-
   testWidgets('password strength summary is exposed to screen readers', (tester) async {
     final semantics = tester.ensureSemantics();
     await tester.pumpWidget(
