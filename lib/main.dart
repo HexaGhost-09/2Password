@@ -439,7 +439,9 @@ class _VaultHomeState extends State<VaultHome> {
         if (d.mounted) Navigator.pop(d);
       }));
 
-  Widget _authenticator() => AuthenticatorPanel(service: widget.service);\n\n  Widget _settings() => ListView(padding: const EdgeInsets.all(22),children: [
+  Widget _authenticator() => AuthenticatorPanel(service: widget.service);
+
+  Widget _settings() => ListView(padding: const EdgeInsets.all(22),children: [
     Text('Settings',style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w800)),
     const SizedBox(height: 20),
     const ListTile(leading: Icon(Icons.enhanced_encryption_outlined),title: Text('Vault encryption'),subtitle: Text('Argon2id + AES-256-GCM')),
