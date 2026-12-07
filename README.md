@@ -23,14 +23,14 @@ A free and open-source, local-first password manager built with Flutter.
   <img src="https://img.shields.io/badge/VIEW-SOURCE-10150C?style=for-the-badge&logo=github&logoColor=white&labelColor=30382A&color=10150C" alt="View source code" />
 </a>
 
-**Latest version: [v0.0.9](https://github.com/HexaGhost-09/2Password/releases/tag/v0.0.9)** · Android APK
+**Latest version: [v0.1.0](https://github.com/HexaGhost-09/2Password/releases/tag/v0.1.0)** · Android APK
 
 </div>
 
 ---
 
 > [!IMPORTANT]
-> **Early access software.** v0.0.9 is an early-access build with the encrypted-vault essentials verified by a 19-item device test. It hardens save-failure handling and encrypted-vault metadata validation. Backup and recovery remain planned. Biometric unlock, Android Autofill, and TOTP are now included; physical-device verification is still required. The project has not received an independent security audit. Do not use it as the only storage location for irreplaceable credentials. Read the [security status](#security-status) before use.
+> **Early access software.** v0.1.0 is an early-access build with the encrypted-vault essentials verified by a 19-item device test. It hardens save-failure handling and encrypted-vault metadata validation. Backup and recovery remain planned. Biometric unlock, Android Autofill, and TOTP are now included; physical-device verification is still required. The project has not received an independent security audit. Do not use it as the only storage location for irreplaceable credentials. Read the [security status](#security-status) before use.
 
 ## ✦ What is 2Password?
 
@@ -55,10 +55,11 @@ The app uses a clean, dark interface with a lime-green identity and focuses on k
 | Save-failure rollback and vault metadata validation | <img src="https://img.shields.io/badge/IMPLEMENTED-B7F36B?style=flat-square&labelColor=10150C" alt="Implemented" /> |
 | Android biometric unlock with Keystore-encrypted key storage | <img src="https://img.shields.io/badge/IMPLEMENTED-B7F36B?style=flat-square&labelColor=10150C" alt="Implemented" /> |
 | Android Autofill after vault authentication | <img src="https://img.shields.io/badge/IMPLEMENTED-B7F36B?style=flat-square&labelColor=10150C" alt="Implemented" /> |
-| RFC 6238 TOTP codes with encrypted secret storage | <img src="https://img.shields.io/badge/IMPLEMENTED-B7F36B?style=flat-square&labelColor=10150C" alt="Implemented" /> |
+| Standalone TOTP authenticator with encrypted storage and QR scanning | <img src="https://img.shields.io/badge/IMPLEMENTED-B7F36B?style=flat-square&labelColor=10150C" alt="Implemented" /> |
+| In-app GitHub release checker and APK download/install flow | <img src="https://img.shields.io/badge/IMPLEMENTED-B7F36B?style=flat-square&labelColor=10150C" alt="Implemented" /> |
 | Manual vault lock | <img src="https://img.shields.io/badge/READY-B7F36B?style=flat-square&labelColor=10150C" alt="Ready" /> |
 
-The v0.0.7 device checklist passed all 19 tested items. v0.0.8 hardened vault write reliability and metadata validation. v0.0.9 adds Android Keystore-backed biometric unlock, authenticated Android Autofill filling, and RFC 6238 TOTP support. The new platform flows still need physical-device verification.
+The v0.0.7 device checklist passed all 19 tested items. v0.0.8 hardened vault write reliability and metadata validation. v0.0.9 added biometric unlock, Autofill filling, and TOTP support. v0.1.0 adds an in-app GitHub release checker with APK installation and a separate QR-scannable authenticator vault. These platform flows still require physical-device verification.
 
 ## Release roadmap
 
@@ -88,7 +89,7 @@ A lightweight sprint-style view of the project. These are feature milestones, no
 </details>
 
 <details>
-<summary><strong>Milestone 03 — Platform integration</strong> · v0.0.9</summary>
+<summary><strong>Milestone 03 — Platform integration</strong> · v0.1.0</summary>
 
 - [x] Android Keystore-backed biometric unlock (device verification pending)
 - [x] Android Autofill with vault authentication (device verification pending)
@@ -96,7 +97,16 @@ A lightweight sprint-style view of the project. These are feature milestones, no
 </details>
 
 <details>
-<summary><strong>Milestone 04 — Backup and review</strong> · Planned</summary>
+<summary><strong>Milestone 04 — Updates and authenticator</strong> · v0.1.0</summary>
+
+- [x] Check GitHub Releases from Settings
+- [x] Download and launch the Android APK installer
+- [x] Store authenticator accounts separately from login entries
+- [x] Scan standard otpauth TOTP QR codes
+</details>
+
+<details>
+<summary><strong>Milestone 05 — Backup and review</strong> · Planned</summary>
 
 - [ ] Encrypted backup and restore
 - [ ] Recovery workflow
@@ -118,7 +128,7 @@ If you find 2Password useful, consider giving the project a star. It helps other
 <div align="center">
 
 <a href="https://github.com/HexaGhost-09/2Password/releases/latest">
-  <img src="https://img.shields.io/badge/⬇%20DOWNLOAD%20ANDROID%20APK-v0.0.9-B7F36B?style=for-the-badge&labelColor=10150C" alt="Download 2Password for Android" />
+  <img src="https://img.shields.io/badge/⬇%20DOWNLOAD%20ANDROID%20APK-v0.1.0-B7F36B?style=for-the-badge&labelColor=10150C" alt="Download 2Password for Android" />
 </a>
 
 **[Open all releases](https://github.com/HexaGhost-09/2Password/releases)** · **[View release notes](CHANGELOG.md)**
@@ -154,7 +164,8 @@ Important limitations:
 - Clipboard clearing is best-effort: some Android versions or clipboard providers may restrict clipboard reads, so clearing cannot be guaranteed. Expiry is checked again when the app resumes; a force-stopped process cannot execute a timer while stopped.
 - Android biometric unlock requires a fresh system biometric challenge before reading the derived vault key from Android Keystore-backed encrypted storage. The master password is never stored.
 - Android Autofill returns saved login datasets only after the vault is unlocked. The user must enable 2Password in Android Autofill settings. Saving new credentials from other apps is not included in this release.
-- TOTP secrets are stored as part of the encrypted vault. The authenticator uses RFC 6238 with SHA-1, six digits, and a 30-second period by default.
+- TOTP secrets are stored as part of the encrypted vault. The authenticator uses RFC 6238 with SHA-1, six digits, and a 30-second period by default. Authenticator seeds are stored in a dedicated collection inside the encrypted vault, separate from login records. QR scanning accepts standard `otpauth://totp/` provisioning URIs.
+- The in-app updater checks the latest stable GitHub Release and installs the published Android APK through Android's package installer. Android may require the user to allow 2Password to install unknown apps.
 
 Please read [SECURITY.md](SECURITY.md) before reporting or relying on security claims. Never reuse a weak master password.
 
@@ -171,7 +182,7 @@ Issues, bug reports and thoughtful contributions are welcome.
 | | |
 |---|---|
 | App name | 2Password |
-| Current release | [v0.0.9](https://github.com/HexaGhost-09/2Password/releases/tag/v0.0.9) |
+| Current release | [v0.1.0](https://github.com/HexaGhost-09/2Password/releases/tag/v0.1.0) |
 | Platform | Android |
 | Application ID | `com.two.password.app` |
 | License | [GNU GPL v3.0](LICENSE) |
