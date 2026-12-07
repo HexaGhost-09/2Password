@@ -1,24 +1,27 @@
 # Roadmap
 
-This roadmap is directional. Security milestones require review before stable release.
+This roadmap is directional. Security milestones require independent review before a stable 1.0 release.
 
 ## Phase 0 — Project foundation
 - [x] Public repository, documentation, and security policy
 - [x] Flutter application scaffold and CI
 
 ## Phase 1 — Local encrypted vault foundation
-- [x] Master password setup and unlock
+- [x] Master-password setup and unlock
 - [x] Argon2id key derivation and AES-256-GCM authenticated encryption
 - [x] Encrypted local persistence
-- [x] Basic login create, view, delete, search, and favorites
-- [ ] Vault format migration and key hierarchy review
+- [x] Login create, view, edit, delete, search, favorites, and categories
+- [x] Vault locking and inactivity auto-lock
+- [x] Timed clipboard clearing (best-effort on Android)
+- [x] Roll back in-memory changes when encrypted storage writes fail
+- [x] Validate encrypted vault format and cryptographic metadata
 - [ ] Independent cryptographic and threat-model review
 
 ## Phase 2 — Password manager essentials
-- [ ] Edit entries and add categories
 - [ ] Secure notes, identities, and payment cards
 - [ ] Password history and strength feedback
-- [ ] Clipboard clearing and inactivity auto-lock
+- [ ] Import/export with a documented, safe format
+- [ ] Accessibility and broader device-size testing
 
 ## Phase 3 — Recovery and platform integration
 - [ ] Encrypted backup and restore
@@ -36,8 +39,10 @@ This roadmap is directional. Security milestones require review before stable re
 ## Version direction
 - `0.0.1` — first UI demo
 - `0.0.2` — encrypted local vault foundation
-- `0.1.0` — complete local vault item management
-- `0.2.0` — auto-lock, clipboard handling, and security hardening
-- `0.3.0` — encrypted backup and recovery
-- `0.4.0` — biometrics and Android Autofill
+- `0.0.5` — everyday vault usability
+- `0.0.7` — verified core app behavior
+- `0.0.8` — vault write reliability and envelope validation
+- `0.1.0` — expanded local vault item types and import/export
+- `0.2.0` — encrypted backup and recovery
+- `0.3.0` — biometrics, Android Autofill, and TOTP
 - `1.0.0` — stable release after independent security review
