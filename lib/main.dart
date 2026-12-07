@@ -510,6 +510,132 @@ class _DetailsState extends State<_Details> {
   ]);
 }
 
+class AuthenticatorPanel extends StatefulWidget {
+  const AuthenticatorPanel({required this.service, super.key});
+  final VaultService service;
+
+  @override
+  State<AuthenticatorPanel> createState() => _AuthenticatorPanelState();
+}
+
+class _AuthenticatorPanelState extends State<AuthenticatorPanel> {
+  Timer? _ticker;
+
+  @override
+  void initState() {
+    super.initState();
+    _ticker = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted) setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    _ticker?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final accounts = widget.service.entries
+        .where((entry) => (entry['totpSecret'] as String?)?.isNotEmpty == true)
+        .toList();
+    return ListView(
+      padding: const EdgeInsets.all(22),
+      children: [
+        Text('Authenticator',
+            style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                  fontWeight: FontWeight.w800,
+                )),
+        const SizedBox(height: 8),
+        const Text('Time-based one-time codes stored in your encrypted vault.'),
+        const SizedBox(height: 22),
+        if (accounts.isEmpty)
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 44),
+            child: Column(
+              children: [
+                Icon(Icons.shield_moon_outlined, size: 44, color: Colors.grey),
+                SizedBox(height: 12),
+                Text('No authenticator codes yet'),
+                SizedBox(height: 6),
+                Text(
+                  'Add a Base32 authenticator secret to a login entry.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: Colors.grey, fontSize: 12),
+                ),
+              ],
+            ),
+          ),
+        for (final entry in accounts) _codeCard(entry),
+      ],
+    );
+  }
+
+  Widget _codeCard(Map<String, dynamic> entry) {
+    final secret = entry['totpSecret'] as String;
+    String code;
+    try {
+      code = TotpService.generate(secret);
+    } on FormatException {
+      code = 'Invalid secret';
+    }
+    final remaining = TotpService.secondsRemaining();
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surface,
+        borderRadius: BorderRadius.circular(18),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(entry['title']?.toString() ?? 'Authenticator',
+              style: const TextStyle(fontWeight: FontWeight.w700)),
+          if ((entry['username'] as String?)?.isNotEmpty == true) ...[
+            const SizedBox(height: 4),
+            Text(entry['username'].toString(),
+                style: const TextStyle(color: Colors.grey, fontSize: 12)),
+          ],
+          const SizedBox(height: 18),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  code,
+                  style: const TextStyle(
+                    fontSize: 30,
+                    letterSpacing: 5,
+                    fontWeight: FontWeight.w800,
+                    fontFeatures: [],
+                  ),
+                ),
+              ),
+              IconButton.filledTonal(
+                tooltip: 'Copy one-time code',
+                onPressed: code.length == 6 || code.length == 8
+                    ? () => copySensitiveText(context, code)
+                    : null,
+                icon: const Icon(Icons.copy),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          LinearProgressIndicator(
+            value: remaining / 30,
+            color: accent,
+            backgroundColor: Colors.white12,
+          ),
+          const SizedBox(height: 5),
+          Text('Refreshes in $remaining seconds',
+              style: const TextStyle(color: Colors.grey, fontSize: 11)),
+        ],
+      ),
+    );
+  }
+}
+
 class GeneratorPanel extends StatefulWidget {
   const GeneratorPanel({super.key});
   @override State<GeneratorPanel> createState() => _GeneratorState();
