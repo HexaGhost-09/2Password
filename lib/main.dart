@@ -1134,7 +1134,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
   String? updateMessage;
   bool? updateAvailable;
   List<Map<String,String>> findings = [];
-  @override void initState() { super.initState(); _refreshSecurity(); }
+  @override void initState() { super.initState(); findings = widget.service.passwordMonitorFindings(); }
   void _refreshSecurity() {
     setState(() => findings = widget.service.passwordMonitorFindings());
   }
