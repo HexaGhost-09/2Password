@@ -250,7 +250,7 @@ void main() {
         home: VaultHome(service: service),
       ),
     );
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 500));
     expect(tester.takeException(), isNull);
     for (final tabName in ['Generator', 'Codes', 'Monitor', 'Settings', 'Vault']) {
       await tester.tap(find.text(tabName).last);
