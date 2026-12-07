@@ -329,7 +329,7 @@ class VaultService extends ChangeNotifier {
   }
 
   Future<void> addAuthenticatorCode({required String issuer, required String account, required String secret, int digits = 6, int period = 30}) => _commitMutation(() {
-    final normalized = secret.replaceAll(RegExp(r'[\\s=-]'), '').toUpperCase();
+    final normalized = secret.replaceAll(RegExp(r'[\s=-]'), '').toUpperCase();
     if (normalized.length < 16 || !RegExp(r'^[A-Z2-7]+
     required String title,
     required String username,
