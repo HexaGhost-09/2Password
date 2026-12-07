@@ -40,6 +40,9 @@ void main() {
     final service = VaultService(storage: MemoryVaultStorage(), memoryKiB: 1024, iterations: 1);
     await service.initialize();
     await service.createVault('correct horse battery staple');
+    // Initialize before mounting so the app does not start on its indeterminate
+    // loading indicator while the widget test waits for animations to settle.
+    await service.initialize();
     await tester.pumpWidget(TwoPasswordApp(service: service));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Generator'));
