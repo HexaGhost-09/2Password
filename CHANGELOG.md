@@ -13,6 +13,7 @@
 - Android version metadata: `0.0.9+9`.
 
 ### Improved
+- Normalize whitespace and padding in Base32 TOTP secrets before generating codes.
 - Upgraded flutter_secure_storage through its v10 migration path so existing v9 secure-storage data can migrate.
 - Added release-time Android manifest and Autofill activity configuration.
 
