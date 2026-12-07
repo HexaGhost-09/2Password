@@ -23,13 +23,16 @@ This roadmap is directional. Security milestones require independent review befo
 - [ ] Import/export with a documented, safe format
 - [ ] Accessibility and broader device-size testing
 
-## Phase 3 — Recovery and platform integration
-- [ ] Encrypted backup and restore
-- [ ] Biometric unlock backed by platform secure storage
-- [ ] Android Autofill integration
-- [ ] TOTP support
+## Phase 3 — Platform integration (v0.0.9)
+- [ ] Android biometric unlock backed by platform-protected secure storage
+- [ ] Android Autofill service with explicit user authentication before credential disclosure
+- [ ] TOTP authenticator support with encrypted secret storage and RFC 6238-compatible codes
 
-## Phase 4 — Release readiness
+## Phase 4 — Backup and recovery
+- [ ] Encrypted backup and restore
+- [ ] Recovery workflow
+
+## Phase 5 — Release readiness
 - [ ] Dependency and license audit
 - [ ] External security assessment
 - [ ] Reproducible, signed release builds
