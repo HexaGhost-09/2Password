@@ -77,6 +77,21 @@ jobs:
           if gradle is None:
               raise SystemExit("Android app Gradle file was not generated.")
           gradle_text = gradle.read_text()
+          # flutter_autofill_service requires Android API 29 or newer.
+          gradle_text, min_sdk_changes = re.subn(
+              r"minSdk\\s*=\\s*flutter\\.minSdkVersion",
+              "minSdk = 29",
+              gradle_text,
+          )
+          if min_sdk_changes == 0:
+              gradle_text, min_sdk_changes = re.subn(
+                  r"minSdkVersion\\s+flutter\\.minSdkVersion",
+                  "minSdkVersion 29",
+                  gradle_text,
+              )
+          if min_sdk_changes == 0 and "minSdk = 29" not in gradle_text and "minSdkVersion 29" not in gradle_text:
+              raise SystemExit("Could not set Android minSdk to 29 for Autofill support.")
+          gradle.write_text(gradle_text)
           if not re.search(r'applicationId\s*(?:=\s*)?["\']com\.two\.password\.app["\']', gradle_text):
               raise SystemExit("Android applicationId is not com.two.password.app.")
           if 'android:label="2Password"' not in manifest.read_text():
