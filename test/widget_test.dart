@@ -320,4 +320,105 @@ void main() {
       isTrue,
     );
   });
+
+  test('encrypted backup restores logins and authenticator codes', () async {
+    final sourceStorage = MemoryVaultStorage();
+    final source = VaultService(storage: sourceStorage, memoryKiB: 1024, iterations: 1);
+    await source.initialize();
+    await source.createVault('source master password 123');
+    await source.addEntry(
+      title: 'Mail',
+      username: 'user@example.com',
+      password: 'private-password-value',
+      notes: 'private note',
+      category: 'Personal',
+    );
+    await source.addAuthenticatorCode(
+      issuer: 'Example',
+      account: 'user@example.com',
+      secret: 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ',
+    );
+    final backup = await source.exportEncryptedBackup('separate backup password 123');
+    expect(backup, isNot(contains('private-password-value')));
+    expect(backup, isNot(contains('GEZDGNBVGY3TQOJQ')));
+
+    final target = VaultService(
+      storage: MemoryVaultStorage(),
+      memoryKiB: 1024,
+      iterations: 1,
+    );
+    await target.initialize();
+    await target.createVault('target master password 123');
+    await target.restoreEncryptedBackup(backup, 'separate backup password 123');
+    expect(target.entries.single['password'], 'private-password-value');
+    expect(target.authenticatorCodes.single['secret'], 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ');
+
+    await expectLater(
+      target.restoreEncryptedBackup(backup, 'incorrect backup password'),
+      throwsA(anything),
+    );
+    expect(target.entries.single['password'], 'private-password-value');
+    source.dispose();
+    target.dispose();
+  });
+
+  test('backup recovery replaces the lost master password safely', () async {
+    final backupSource = VaultService(
+      storage: MemoryVaultStorage(),
+      memoryKiB: 1024,
+      iterations: 1,
+    );
+    await backupSource.initialize();
+    await backupSource.createVault('original master password 123');
+    await backupSource.addEntry(
+      title: 'Recovered login',
+      username: 'recovery@example.com',
+      password: 'recovered-secret',
+      notes: '',
+    );
+    final backup = await backupSource.exportEncryptedBackup('backup recovery password 123');
+
+    final local = VaultService(
+      storage: MemoryVaultStorage(),
+      memoryKiB: 1024,
+      iterations: 1,
+    );
+    await local.initialize();
+    await local.createVault('forgotten master password 123');
+    await local.addEntry(
+      title: 'Old local item',
+      username: 'old@example.com',
+      password: 'old-secret',
+      notes: '',
+    );
+    await local.lock();
+
+    await local.recoverEncryptedBackup(
+      backup: backup,
+      backupPassword: 'backup recovery password 123',
+      newMasterPassword: 'new master password 456',
+    );
+    expect(local.isUnlocked, isTrue);
+    expect(local.entries.single['password'], 'recovered-secret');
+    await local.lock();
+    expect(await local.unlock('forgotten master password 123'), isFalse);
+    expect(await local.unlock('new master password 456'), isTrue);
+    expect(local.entries.single['password'], 'recovered-secret');
+    backupSource.dispose();
+    local.dispose();
+  });
+
+  testWidgets('home screen has only the bottom Settings destination', (tester) async {
+    final service = VaultService(
+      storage: MemoryVaultStorage(),
+      memoryKiB: 1024,
+      iterations: 1,
+    );
+    await service.initialize();
+    await service.createVault('test master password 123');
+    await tester.pumpWidget(MaterialApp(home: VaultHome(service: service)));
+    expect(find.byIcon(Icons.tune_rounded), findsOneWidget);
+    expect(find.text('Settings'), findsOneWidget);
+    service.dispose();
+  });
 }
