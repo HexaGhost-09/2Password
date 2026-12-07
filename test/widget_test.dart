@@ -252,10 +252,17 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 500));
     expect(tester.takeException(), isNull);
-    for (final tabName in ['Generator', 'Codes', 'Monitor', 'Settings', 'Vault']) {
-      await tester.tap(find.text(tabName).last);
+    const tabIcons = <IconData>[
+      Icons.auto_awesome_rounded,
+      Icons.shield_moon_outlined,
+      Icons.health_and_safety_outlined,
+      Icons.tune_rounded,
+      Icons.grid_view_rounded,
+    ];
+    for (final icon in tabIcons) {
+      await tester.tap(find.byIcon(icon).last);
       await tester.pump(const Duration(milliseconds: 250));
-      expect(tester.takeException(), isNull, reason: '$tabName tab overflowed on a compact screen');
+      expect(tester.takeException(), isNull, reason: '$icon tab overflowed on a compact screen');
     }
     await tester.pumpWidget(const SizedBox.shrink());
     service.dispose();
