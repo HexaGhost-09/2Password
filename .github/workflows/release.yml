@@ -27,6 +27,8 @@ jobs:
         with:
           channel: stable
           cache: true
+      - name: Cache Gradle dependencies
+        uses: gradle/actions/setup-gradle@v4
       - name: Resolve release tag
         id: release
         env:
@@ -70,7 +72,23 @@ jobs:
           rsvg-convert -w 1024 -h 1024 assets/branding/2password-icon.svg > assets/branding/2password-icon.png
           dart run flutter_launcher_icons
       - name: Build release APK
-        run: flutter build apk --release
+        shell: bash
+        run: |
+          # Maven Central can temporarily rate-limit GitHub-hosted runners (HTTP 429).
+          # Retry with backoff instead of failing the release on a transient outage.
+          for attempt in 1 2 3 4; do
+            echo "APK build attempt $attempt/4"
+            if flutter build apk --release --no-pub --verbose; then
+              exit 0
+            fi
+            if [ "$attempt" -lt 4 ]; then
+              delay=$((attempt * 30))
+              echo "Gradle dependency/build attempt failed; retrying in $delay seconds."
+              sleep "$delay"
+            fi
+          done
+          echo "::error::APK build failed after 4 attempts."
+          exit 1
       - name: Publish APK
         env:
           GH_TOKEN: ${{ github.token }}
