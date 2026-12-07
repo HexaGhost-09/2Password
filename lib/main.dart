@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -25,14 +26,53 @@ class TwoPasswordApp extends StatefulWidget {
   @override
   State<TwoPasswordApp> createState() => _AppState();
 }
-class _AppState extends State<TwoPasswordApp> {
+class _AppState extends State<TwoPasswordApp> with WidgetsBindingObserver {
   late final VaultService service;
+  Timer? _idleTimer;
+  Timer? _backgroundTimer;
+  static const _idleLimit = Duration(minutes: 5);
   @override
-  void initState() { super.initState(); service = widget.service ?? VaultService(); service.initialize(); }
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    service = widget.service ?? VaultService();
+    service.initialize();
+  }
+  void _resetIdleTimer() {
+    _idleTimer?.cancel();
+    if (!service.isUnlocked) return;
+    _idleTimer = Timer(_idleLimit, () {
+      if (service.isUnlocked) service.lock();
+    });
+  }
   @override
-  void dispose() { service.dispose(); super.dispose(); }
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _backgroundTimer?.cancel();
+      _resetIdleTimer();
+    } else if (state == AppLifecycleState.inactive || state == AppLifecycleState.paused) {
+      _idleTimer?.cancel();
+      _backgroundTimer?.cancel();
+      if (service.isUnlocked) {
+        _backgroundTimer = Timer(_idleLimit, () {
+          if (service.isUnlocked) service.lock();
+        });
+      }
+    }
+  }
   @override
-  Widget build(BuildContext context) => AnimatedBuilder(
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _idleTimer?.cancel();
+    _backgroundTimer?.cancel();
+    service.dispose();
+    super.dispose();
+  }
+  @override
+  Widget build(BuildContext context) => Listener(
+    behavior: HitTestBehavior.translucent,
+    onPointerDown: (_) => _resetIdleTimer(),
+    child: AnimatedBuilder(
     animation: service,
     builder: (context, _) => MaterialApp(
       title: '2Password', debugShowCheckedModeBanner: false,
@@ -44,7 +84,7 @@ class _AppState extends State<TwoPasswordApp> {
       home: !service.isReady ? const Scaffold(body: Center(child: CircularProgressIndicator()))
         : service.isUnlocked ? VaultHome(service: service) : AccessScreen(service: service),
     ),
-  );
+  ));
 }
 
 class AccessScreen extends StatefulWidget {
@@ -124,9 +164,15 @@ class _VaultHomeState extends State<VaultHome> {
   int tab = 0;
   String query = '';
   bool favorites = false;
+  String selectedCategory = 'All';
+  List<String> get categories => ['All', ...{
+    for (final entry in widget.service.entries)
+      (entry['category'] as String?) ?? 'Uncategorized'
+  }.toList()..sort()];
   List<Map<String,dynamic>> get visible => widget.service.entries.where((e) =>
-    (e['title'].toString() + ' ' + e['username'].toString()).toLowerCase().contains(query.toLowerCase()) &&
-    (!favorites || e['favorite'] == true)).toList();
+    (e['title'].toString() + ' ' + e['username'].toString() + ' ' + (e['category'] ?? 'Uncategorized').toString()).toLowerCase().contains(query.toLowerCase()) &&
+    (!favorites || e['favorite'] == true) &&
+    (selectedCategory == 'All' || (e['category'] ?? 'Uncategorized') == selectedCategory)).toList();
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -168,6 +214,13 @@ class _VaultHomeState extends State<VaultHome> {
       Align(alignment: Alignment.centerLeft,child: ChoiceChip(label: const Text('Favorites'),selected: favorites,
         onSelected: (v) => setState(() => favorites = v))),
       const SizedBox(height: 12),
+      SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
+        for (final category in categories)
+          Padding(padding: const EdgeInsets.only(right: 8), child: ChoiceChip(
+            label: Text(category), selected: selectedCategory == category,
+            onSelected: (_) => setState(() => selectedCategory = category))),
+      ])),
+      const SizedBox(height: 12),
       if (visible.isEmpty) const Padding(padding: EdgeInsets.symmetric(vertical: 40),child: Center(child: Column(children: [
         Icon(Icons.shield_outlined,size: 42,color: Colors.grey), SizedBox(height: 12), Text('Your vault is empty'),
         SizedBox(height: 5), Text('Add your first login to get started.',style: TextStyle(color: Colors.grey,fontSize: 12)),
@@ -196,39 +249,73 @@ class _VaultHomeState extends State<VaultHome> {
           icon: Icon(e['favorite'] == true ? Icons.star_rounded : Icons.star_outline_rounded,color: e['favorite'] == true ? accent : null)),
       ]))));
 
-  Future<void> _add() async {
-    final title = TextEditingController(), user = TextEditingController(), secret = TextEditingController(), notes = TextEditingController();
+  Future<void> _add() => _editEntry();
+
+  Future<void> _editEntry([Map<String, dynamic>? entry]) async {
+    final title = TextEditingController(text: entry?['title']?.toString() ?? '');
+    final user = TextEditingController(text: entry?['username']?.toString() ?? '');
+    final secret = TextEditingController(text: entry?['password']?.toString() ?? '');
+    final notes = TextEditingController(text: entry?['notes']?.toString() ?? '');
+    final category = TextEditingController(text: entry?['category']?.toString() ?? 'Uncategorized');
     final key = GlobalKey<FormState>();
-    await showDialog<void>(context: context,builder: (d) => AlertDialog(title: const Text('New login'),
-      content: Form(key: key,child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min,children: [
-        TextFormField(controller: title,decoration: const InputDecoration(labelText: 'Name'),validator: (v) => v == null || v.trim().isEmpty ? 'Required' : null),
-        const SizedBox(height: 10), TextField(controller: user,decoration: const InputDecoration(labelText: 'Username / email')),
-        const SizedBox(height: 10), TextField(controller: secret,obscureText: true,decoration: const InputDecoration(labelText: 'Password')),
-        const SizedBox(height: 10), TextField(controller: notes,maxLines: 2,decoration: const InputDecoration(labelText: 'Notes (optional)')),
+    await showDialog<void>(context: context, builder: (d) => AlertDialog(
+      title: Text(entry == null ? 'New login' : 'Edit login'),
+      content: Form(key: key, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
+        TextFormField(controller: title, textInputAction: TextInputAction.next,
+          decoration: const InputDecoration(labelText: 'Name'), validator: (v) => v == null || v.trim().isEmpty ? 'Enter a name' : null),
+        const SizedBox(height: 10),
+        TextField(controller: user, textInputAction: TextInputAction.next, decoration: const InputDecoration(labelText: 'Username / email')),
+        const SizedBox(height: 10),
+        TextField(controller: secret, obscureText: true, enableSuggestions: false, autocorrect: false,
+          decoration: const InputDecoration(labelText: 'Password')),
+        const SizedBox(height: 10),
+        TextField(controller: category, textCapitalization: TextCapitalization.words,
+          decoration: const InputDecoration(labelText: 'Category', hintText: 'Personal, Work, Finance…')),
+        const SizedBox(height: 10),
+        TextField(controller: notes, maxLines: 2, decoration: const InputDecoration(labelText: 'Notes (optional)')),
       ]))),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(d),child: const Text('Cancel')),
+        TextButton(onPressed: () => Navigator.pop(d), child: const Text('Cancel')),
         FilledButton(onPressed: () async {
           if (!key.currentState!.validate()) return;
-          await widget.service.addEntry(title: title.text.trim(),username: user.text.trim(),password: secret.text,notes: notes.text.trim());
-          if (d.mounted) Navigator.pop(d);
-        },child: const Text('Save securely')),
-      ]));
-    title.dispose(); user.dispose(); secret.dispose(); notes.dispose();
+          try {
+            if (entry == null) {
+              await widget.service.addEntry(title: title.text.trim(), username: user.text.trim(),
+                password: secret.text, notes: notes.text.trim(), category: category.text.trim());
+            } else {
+              await widget.service.updateEntry(id: entry['id'] as String, title: title.text.trim(),
+                username: user.text.trim(), password: secret.text, notes: notes.text.trim(),
+                category: category.text.trim());
+            }
+            if (d.mounted) Navigator.pop(d);
+          } catch (_) {
+            if (d.mounted) ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('Could not save this login. Please try again.')));
+          }
+        }, child: Text(entry == null ? 'Save securely' : 'Save changes')),
+      ],
+    ));
+    title.dispose(); user.dispose(); secret.dispose(); notes.dispose(); category.dispose();
   }
 
-  void _details(Map<String,dynamic> e) => showModalBottomSheet<void>(context: context,isScrollControlled: true,showDragHandle: true,
-    builder: (d) => _Details(entry: e,onDelete: () async {
-      await widget.service.deleteEntry(e['id'] as String);
-      if (d.mounted) Navigator.pop(d);
-    }));
+  void _details(Map<String,dynamic> e) => showModalBottomSheet<void>(
+    context: context, isScrollControlled: true, showDragHandle: true,
+    builder: (d) => _Details(entry: e,
+      onEdit: () async {
+        Navigator.pop(d);
+        await _editEntry(e);
+      },
+      onDelete: () async {
+        await widget.service.deleteEntry(e['id'] as String);
+        if (d.mounted) Navigator.pop(d);
+      }));
 
   Widget _settings() => ListView(padding: const EdgeInsets.all(22),children: [
     Text('Settings',style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w800)),
     const SizedBox(height: 20),
     const ListTile(leading: Icon(Icons.enhanced_encryption_outlined),title: Text('Vault encryption'),subtitle: Text('Argon2id + AES-256-GCM')),
     const ListTile(leading: Icon(Icons.phone_android_rounded),title: Text('Storage'),subtitle: Text('Encrypted local storage · No cloud account')),
-    const ListTile(leading: Icon(Icons.info_outline),title: Text('About 2Password'),subtitle: Text('Version 0.0.3 · Early access')),
+    const ListTile(leading: Icon(Icons.info_outline),title: Text('About 2Password'),subtitle: Text('Version 0.0.5 · Early access')),
     const SizedBox(height: 16),
     FilledButton.tonalIcon(onPressed: widget.service.lock,icon: const Icon(Icons.lock_outline),label: const Text('Lock vault')),
     const SizedBox(height: 18),
@@ -237,8 +324,8 @@ class _VaultHomeState extends State<VaultHome> {
 }
 
 class _Details extends StatefulWidget {
-  const _Details({required this.entry,required this.onDelete});
-  final Map<String,dynamic> entry; final VoidCallback onDelete;
+  const _Details({required this.entry,required this.onDelete,required this.onEdit});
+  final Map<String,dynamic> entry; final VoidCallback onDelete; final VoidCallback onEdit;
   @override State<_Details> createState() => _DetailsState();
 }
 class _DetailsState extends State<_Details> {
@@ -248,15 +335,16 @@ class _DetailsState extends State<_Details> {
     return Padding(padding: EdgeInsets.fromLTRB(22,10,22,MediaQuery.of(context).viewInsets.bottom+28),
       child: Column(mainAxisSize: MainAxisSize.min,crossAxisAlignment: CrossAxisAlignment.start,children: [
         Text(e['title'].toString(),style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
+        const SizedBox(height: 8), Text((e['category'] ?? 'Uncategorized').toString(), style: const TextStyle(color: accent)),
         const SizedBox(height: 22), _value('USERNAME',e['username'].toString()), const SizedBox(height: 14),
         Row(children: [
           Expanded(child: _value('PASSWORD',reveal ? e['password'].toString() : '••••••••••••')),
           IconButton(onPressed: () => setState(() => reveal = !reveal),icon: Icon(reveal ? Icons.visibility_off : Icons.visibility)),
-          IconButton(onPressed: () { Clipboard.setData(ClipboardData(text: e['password'].toString())); ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Password copied'))); },icon: const Icon(Icons.copy)),
+          IconButton(tooltip: 'Copy password (clears in 30 seconds)', onPressed: () => copySensitiveText(context, e['password'].toString()), icon: const Icon(Icons.copy)),
         ]),
         if ((e['notes'] as String).isNotEmpty) ...[const SizedBox(height: 14),_value('NOTES',e['notes'].toString())],
-        const SizedBox(height: 18), TextButton.icon(onPressed: widget.onDelete,icon: const Icon(Icons.delete_outline,color: Colors.redAccent),
-          label: const Text('Delete login',style: TextStyle(color: Colors.redAccent))),
+        const SizedBox(height: 18), Row(children: [TextButton.icon(onPressed: widget.onEdit, icon: const Icon(Icons.edit_outlined), label: const Text('Edit login')), const Spacer(), TextButton.icon(onPressed: widget.onDelete,icon: const Icon(Icons.delete_outline,color: Colors.redAccent),
+          label: const Text('Delete',style: TextStyle(color: Colors.redAccent)))]),
       ]));
   }
   Widget _value(String label,String value) => Column(crossAxisAlignment: CrossAxisAlignment.start,children: [
@@ -289,8 +377,7 @@ class _GeneratorState extends State<GeneratorPanel> {
           Expanded(child: FilledButton.icon(onPressed: generate,icon: const Icon(Icons.refresh),label: const Text('Generate'))),
           const SizedBox(width: 8),IconButton.filledTonal(onPressed: () {
             if (password.startsWith('Tap generate')) return;
-            Clipboard.setData(ClipboardData(text: password));
-            ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Copied password')));
+            copySensitiveText(context, password);
           },icon: const Icon(Icons.copy)),
         ]),
       ])),
@@ -299,4 +386,23 @@ class _GeneratorState extends State<GeneratorPanel> {
     SwitchListTile(contentPadding: EdgeInsets.zero,title: const Text('Include numbers'),value: numbers,onChanged: (v) => setState(() => numbers = v)),
     SwitchListTile(contentPadding: EdgeInsets.zero,title: const Text('Include symbols'),value: symbols,onChanged: (v) => setState(() => symbols = v)),
   ]);
+}
+
+final Map<String, Timer> _clipboardTimers = {};
+
+Future<void> copySensitiveText(BuildContext context, String value) async {
+  await Clipboard.setData(ClipboardData(text: value));
+  _clipboardTimers['sensitive']?.cancel();
+  _clipboardTimers['sensitive'] = Timer(const Duration(seconds: 30), () async {
+    try {
+      final current = await Clipboard.getData(Clipboard.kTextPlain);
+      if (current?.text == value) await Clipboard.setData(const ClipboardData(text: ''));
+    } catch (_) {
+      // Some platforms restrict clipboard reads; the clipboard may remain populated.
+    }
+  });
+  if (context.mounted) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Copied · clipboard clears in 30 seconds')));
+  }
 }
