@@ -347,14 +347,12 @@ class _AccessState extends State<AccessScreen> {
                 : const SizedBox.shrink(),
           ),
         ],
-        if (!setup) ...[
-          const SizedBox(height: 10),
-          Center(child: TextButton.icon(
-            onPressed: busy ? null : recoverFromBackup,
-            icon: const Icon(Icons.restore),
-            label: const Text('Recover from encrypted backup'),
-          )),
-        ],
+        const SizedBox(height: 10),
+        Center(child: TextButton.icon(
+          onPressed: busy ? null : recoverFromBackup,
+          icon: const Icon(Icons.restore),
+          label: const Text('Restore from encrypted backup'),
+        )),
         const SizedBox(height: 22),
         const Center(child: Text('Stored on this device · No account · No cloud sync', style: TextStyle(fontSize: 11, color: Colors.grey))),
       ]))))));
@@ -440,7 +438,25 @@ class _VaultHomeState extends State<VaultHome> {
         const SizedBox(width: 12), Text('2Password',style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
         IconButton(tooltip: 'Notifications', onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => NotificationsPage(service: widget.service))), icon: const Icon(Icons.notifications_none_rounded)),
       ]),
-      const SizedBox(height: 28), const Text('YOUR PRIVATE SPACE',style: TextStyle(color: Colors.grey,fontSize: 11,letterSpacing: 1.8,fontWeight: FontWeight.w700)),
+      const SizedBox(height: 14),
+      Material(color: Theme.of(context).colorScheme.surface, borderRadius: BorderRadius.circular(16),
+        child: InkWell(borderRadius: BorderRadius.circular(16),
+          onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => TrashPage(service: widget.service))),
+          child: Padding(padding: const EdgeInsets.all(14), child: Row(children: [
+            const Icon(Icons.delete_outline_rounded, color: accent),
+            const SizedBox(width: 12),
+            const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('Trash', style: TextStyle(fontWeight: FontWeight.w700)),
+              SizedBox(height: 3),
+              Text('Restore or permanently delete items', style: TextStyle(color: Colors.grey, fontSize: 12)),
+            ])),
+            Text('${widget.service.deletedEntries.length}', style: const TextStyle(fontWeight: FontWeight.w800)),
+            const SizedBox(width: 6),
+            const Icon(Icons.chevron_right, color: Colors.grey),
+          ])))),
+      const SizedBox(height: 14),
+      _recentNotifications(),
+      const SizedBox(height: 18), const Text('YOUR PRIVATE SPACE',style: TextStyle(color: Colors.grey,fontSize: 11,letterSpacing: 1.8,fontWeight: FontWeight.w700)),
       const SizedBox(height: 8), Text('Everything,\nunder control.',style: Theme.of(context).textTheme.headlineLarge?.copyWith(fontWeight: FontWeight.w800,height: 1.04,letterSpacing: -1.4)),
       const SizedBox(height: 20),
       Row(children: [
@@ -472,6 +488,34 @@ class _VaultHomeState extends State<VaultHome> {
       ]))),
       for (final e in visible) Padding(padding: const EdgeInsets.only(bottom: 10),child: _tile(e)),
     ]))]);
+
+
+  Widget _recentNotifications() {
+    final recent = widget.service.passwordMonitorFindings().take(3).toList();
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(color: Theme.of(context).colorScheme.surface, borderRadius: BorderRadius.circular(16)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          const Icon(Icons.notifications_active_outlined, color: accent, size: 19),
+          const SizedBox(width: 9),
+          const Expanded(child: Text('Recent notifications', style: TextStyle(fontWeight: FontWeight.w800))),
+          TextButton(onPressed: () => Navigator.of(context).push(MaterialPageRoute(
+            builder: (_) => NotificationsPage(service: widget.service))), child: const Text('View all')),
+        ]),
+        if (recent.isEmpty)
+          const Padding(padding: EdgeInsets.symmetric(vertical: 8),
+            child: Text('No recent security alerts.', style: TextStyle(color: Colors.grey, fontSize: 12)))
+        else
+          for (final alert in recent)
+            ListTile(dense: true, contentPadding: EdgeInsets.zero,
+              leading: Icon(alert['kind'] == 'Common password' ? Icons.error_outline : Icons.warning_amber_rounded,
+                color: alert['kind'] == 'Common password' ? Colors.redAccent : Colors.orangeAccent),
+              title: Text(alert['title'] ?? 'Password alert', maxLines: 1, overflow: TextOverflow.ellipsis),
+              subtitle: Text(alert['kind'] ?? 'Security alert')),
+      ]),
+    );
+  }
 
   Widget _stat(String label,String value,IconData icon) => Container(padding: const EdgeInsets.all(15),
     decoration: BoxDecoration(color: Theme.of(context).colorScheme.surface,borderRadius: BorderRadius.circular(18)),
@@ -684,6 +728,16 @@ class _VaultHomeState extends State<VaultHome> {
         _settingsSubgroup('Backup & recovery', Icons.backup_outlined, [
           ListTile(
             contentPadding: const EdgeInsets.symmetric(horizontal: 12),
+            leading: const Icon(Icons.import_export_rounded),
+            title: const Text('Import & export'),
+            subtitle: const Text('CSV, JSON, and ZIP portable formats'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => Navigator.of(context).push(MaterialPageRoute(
+              builder: (_) => DataTransferPage(service: widget.service),
+            )),
+          ),
+          ListTile(
+            contentPadding: const EdgeInsets.symmetric(horizontal: 12),
             leading: const Icon(Icons.backup_outlined),
             title: const Text('Encrypted backup'),
             subtitle: const Text('Create or restore a protected vault backup'),
@@ -701,7 +755,7 @@ class _VaultHomeState extends State<VaultHome> {
             contentPadding: EdgeInsets.symmetric(horizontal: 12),
             leading: Icon(Icons.info_outline),
             title: Text('About 2Password'),
-            subtitle: Text('Version 0.1.4 · Early access'),
+            subtitle: Text('Version 0.1.5 · Early access'),
           ),
         ]),
       ]),
@@ -1458,4 +1512,86 @@ Future<void> copySensitiveText(BuildContext context, String value) async {
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(content: Text('Copied · clipboard clears in 30 seconds')));
   }
+}
+
+
+class DataTransferPage extends StatefulWidget {
+  const DataTransferPage({required this.service, super.key});
+  final VaultService service;
+  @override
+  State<DataTransferPage> createState() => _DataTransferPageState();
+}
+class _DataTransferPageState extends State<DataTransferPage> {
+  bool _busy = false;
+  Future<void> _export(String format) async {
+    setState(() => _busy = true);
+    try {
+      final bytes = switch (format) {
+        'csv' => Uint8List.fromList(utf8.encode(widget.service.exportPortableCsv())),
+        'json' => Uint8List.fromList(utf8.encode(widget.service.exportPortableJson())),
+        'zip' => await widget.service.exportPortableZip(),
+        _ => throw ArgumentError('Unsupported export format.'),
+      };
+      final path = await FilePicker.platform.saveFile(
+        dialogTitle: 'Export 2Password vault', fileName: '2password-export.$format',
+        type: FileType.custom, allowedExtensions: [format], bytes: bytes,
+      );
+      if (mounted && path != null) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('\${format.toUpperCase()} export saved. Keep it private.')));
+    } catch (_) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Export failed. No file was saved.')));
+    } finally { if (mounted) setState(() => _busy = false); }
+  }
+  Future<void> _import() async {
+    final picked = await FilePicker.platform.pickFiles(
+      type: FileType.custom, allowedExtensions: ['csv','json','zip'], withData: true);
+    if (picked == null || !mounted) return;
+    final file = picked.files.single, bytes = picked.files.single.bytes;
+    if (bytes == null) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Could not read the selected file.')));
+      return;
+    }
+    final confirmed = await showDialog<bool>(context: context, builder: (dialog) => AlertDialog(
+      title: const Text('Import vault items?'),
+      content: const Text('Imported items will be added to your current vault. Existing items will not be replaced. Only import files you trust.'),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(dialog,false), child: const Text('Cancel')),
+        FilledButton(onPressed: () => Navigator.pop(dialog,true), child: const Text('Import items')),
+      ]));
+    if (confirmed != true || !mounted) return;
+    setState(() => _busy = true);
+    try {
+      await widget.service.importPortableData(file.extension ?? '', bytes);
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Items imported into your encrypted vault.')));
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Import failed: \${error is FormatException ? error.message : 'invalid or unsupported file'}')));
+    } finally { if (mounted) setState(() => _busy = false); }
+  }
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('Import & export')),
+    body: ListView(padding: const EdgeInsets.all(20), children: [
+      Text('Portable vault data', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
+      const SizedBox(height: 8),
+      const Text('Import common CSV and JSON exports, or a ZIP containing a 2Password JSON or CSV export. Imported items are added to this vault.', style: TextStyle(color: Colors.grey, height: 1.45)),
+      const SizedBox(height: 18),
+      ListTile(leading: const Icon(Icons.file_upload_outlined), title: const Text('Import CSV, JSON, or ZIP'),
+        subtitle: const Text('Adds records without replacing existing items'), onTap: _busy ? null : _import),
+      const Divider(),
+      ListTile(leading: const Icon(Icons.table_chart_outlined), title: const Text('Export CSV'),
+        subtitle: const Text('Compatible tabular format · plaintext'), onTap: _busy ? null : () => _export('csv')),
+      ListTile(leading: const Icon(Icons.data_object_outlined), title: const Text('Export JSON'),
+        subtitle: const Text('Structured portable format · plaintext'), onTap: _busy ? null : () => _export('json')),
+      ListTile(leading: const Icon(Icons.folder_zip_outlined), title: const Text('Export ZIP'),
+        subtitle: const Text('Contains JSON and CSV exports · plaintext'), onTap: _busy ? null : () => _export('zip')),
+      if (_busy) const LinearProgressIndicator(),
+      const SizedBox(height: 18),
+      const Text('Security warning', style: TextStyle(color: Colors.orange, fontWeight: FontWeight.w800)),
+      const SizedBox(height: 6),
+      const Text('CSV, JSON, and ZIP exports are not encrypted. They include sensitive credentials and authenticator secrets. Store them securely, do not share them, and delete temporary copies when finished. For a protected recovery copy, use Encrypted backup (.2pvault) instead.', style: TextStyle(color: Colors.grey, height: 1.5)),
+    ]),
+  );
 }
