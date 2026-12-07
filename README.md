@@ -30,7 +30,7 @@ A free and open-source, local-first password manager built with Flutter.
 ---
 
 > [!IMPORTANT]
-> **Early access software.** v0.1.0 is an early-access build with the encrypted-vault essentials verified by a 19-item device test. It hardens save-failure handling and encrypted-vault metadata validation. Backup and recovery remain planned. Biometric unlock, Android Autofill, and TOTP are now included; physical-device verification is still required. The project has not received an independent security audit. Do not use it as the only storage location for irreplaceable credentials. Read the [security status](#security-status) before use.
+> **Early access software.** v0.1.0 builds on the encrypted-vault core. The 19-item device checklist covered earlier vault functionality; the new QR scanner and APK updater still require physical-device verification. The project has not received an independent security audit. Do not use it as the only storage location for irreplaceable credentials. Read the [security status](#security-status) before use.
 
 ## ✦ What is 2Password?
 
@@ -59,7 +59,7 @@ The app uses a clean, dark interface with a lime-green identity and focuses on k
 | In-app GitHub release checker and APK download/install flow | <img src="https://img.shields.io/badge/IMPLEMENTED-B7F36B?style=flat-square&labelColor=10150C" alt="Implemented" /> |
 | Manual vault lock | <img src="https://img.shields.io/badge/READY-B7F36B?style=flat-square&labelColor=10150C" alt="Ready" /> |
 
-The v0.0.7 device checklist passed all 19 tested items. v0.0.8 hardened vault write reliability and metadata validation. v0.0.9 added biometric unlock, Autofill filling, and TOTP support. v0.1.0 adds an in-app GitHub release checker with APK installation and a separate QR-scannable authenticator vault. These platform flows still require physical-device verification.
+The v0.0.7 device checklist passed all 19 tested items. v0.0.8 hardened vault write reliability and metadata validation. v0.0.9 added biometric unlock, Autofill filling, and TOTP support. v0.1.0 adds an in-app GitHub release checker with APK installation and a separate QR-scannable authenticator vault. The new flows still require physical-device verification.
 
 ## Release roadmap
 
@@ -89,7 +89,7 @@ A lightweight sprint-style view of the project. These are feature milestones, no
 </details>
 
 <details>
-<summary><strong>Milestone 03 — Platform integration</strong> · v0.1.0</summary>
+<summary><strong>Milestone 03 — Platform integration</strong> · v0.0.9</summary>
 
 - [x] Android Keystore-backed biometric unlock (device verification pending)
 - [x] Android Autofill with vault authentication (device verification pending)
