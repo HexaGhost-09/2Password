@@ -1,6 +1,5 @@
 import 'dart:convert';
 import 'dart:math';
-import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
 
@@ -850,7 +849,6 @@ class VaultService extends ChangeNotifier {
       ..addFile(ArchiveFile('2password.csv', csvBytes.length, csvBytes))
       ..addFile(ArchiveFile('README.txt', note.length, note));
     final encoded = ZipEncoder().encode(archive);
-    if (encoded == null) throw StateError('Could not encode portable ZIP.');
     return Uint8List.fromList(encoded);
   }
 
