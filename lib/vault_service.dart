@@ -570,20 +570,40 @@ class VaultService extends ChangeNotifier {
   }
   Map<String,dynamic> _portableEntry(Map raw,int index) {
     final item=Map<String,dynamic>.from(raw);
-    final type=(item['type']??'login').toString();
-    if(!const ['login','secureNote','identity','paymentCard'].contains(type)) throw FormatException('Unsupported imported item type: $type');
-    final fields=<String,String>{}; final rawFields=item['fields'];
-    if(rawFields is Map) {for(final field in rawFields.entries) {if(field.key is String&&field.value!=null) fields[field.key as String]=field.value.toString();}}
-    final website=(item['website']??item['login_uri']??item['url']??'').toString();
-    if(website.isNotEmpty) fields['website']=website;
+    final login=item['login'] is Map ? Map<String,dynamic>.from(item['login'] as Map) : <String,dynamic>{};
+    final rawType=item['type'];
+    final type=switch(rawType) {
+      2=>'secureNote', 3=>'paymentCard', 4=>'identity',
+      _=>switch(rawType?.toString().toLowerCase()) {
+        'securenote'=>'secureNote','identity'=>'identity','paymentcard'=>'paymentCard',_=>'login'
+      }
+    };
+    final fields=<String,String>{};
+    final rawFields=item['fields'];
+    if(rawFields is Map) {
+      for(final field in rawFields.entries) {
+        if(field.key is String&&field.value!=null) fields[field.key as String]=field.value.toString();
+      }
+    }
+    String website=(item['website']??item['login_uri']??item['url']??'').toString();
+    final uris=login['uris'];
+    if(website.isEmpty&&uris is List&&uris.isNotEmpty&&uris.first is Map) {
+      website=(uris.first as Map)['uri']?.toString()??'';
+    }
+    if(website.isNotEmpty)fields['website']=website;
     final title=(item['title']??item['name']??'Imported item').toString().trim();
-    if(title.isEmpty) throw const FormatException('An imported item has no title.');
-    return {'id':'import-\${DateTime.now().microsecondsSinceEpoch}-$index','type':type,'fields':fields,
-      'title':title,'username':(item['username']??item['login_username']??'').toString(),
-      'password':(item['password']??item['login_password']??'').toString(),
-      'notes':(item['notes']??'').toString(),'category':(item['category']??item['folder']??'Uncategorized').toString(),
-      'favorite':item['favorite']==true||item['favorite']=='true'};
+    if(title.isEmpty)throw const FormatException('An imported item has no title.');
+    return {
+      'id':'import-\${DateTime.now().microsecondsSinceEpoch}-$index',
+      'type':type,'fields':fields,'title':title,
+      'username':(item['username']??item['login_username']??login['username']??'').toString(),
+      'password':(item['password']??item['login_password']??login['password']??'').toString(),
+      'notes':(item['notes']??item['notesPlain']??'').toString(),
+      'category':(item['category']??item['folder']??'Uncategorized').toString(),
+      'favorite':item['favorite']==true||item['favorite']=='true',
+    };
   }
+
   Map<String,dynamic> _portableAuthenticator(Map raw,int index) {
     final code=Map<String,dynamic>.from(raw);
     final secret=(code['secret']??code['totp']??'').toString().replaceAll(RegExp(r'[\s=-]'),'').toUpperCase();

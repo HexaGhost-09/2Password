@@ -137,6 +137,7 @@ The current implementation uses:
 
 Important limitations:
 
+- CSV, JSON, and ZIP import/export files are plaintext and include credentials and authenticator secrets. Use encrypted `.2pvault` backups for protected recovery.
 - No independent security audit has been performed.
 - The master password is not stored. Recovery is available through an encrypted backup and its separate backup password.
 - Encrypted backup and recovery are available from v0.1.1. Keep the backup file and its separate password in trusted locations; losing either prevents recovery.

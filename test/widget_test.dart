@@ -276,6 +276,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Create encrypted vault'), findsOneWidget);
     expect(find.text('Master password'), findsOneWidget);
+    expect(find.text('Restore from encrypted backup'), findsOneWidget);
   });
 
   testWidgets('generator exposes all character groups and generates selected types', (tester) async {
