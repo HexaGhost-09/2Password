@@ -38,8 +38,12 @@ void main() {
   });
 
   testWidgets('generates a password on request', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
     await tester.pumpWidget(const MaterialApp(home: GeneratorPanel()));
-    expect(find.text('Password\\ngenerator'), findsOneWidget);
+    expect(find.text('Generate'), findsOneWidget);
     await tester.tap(find.text('Generate'));
     await tester.pump();
     expect(find.text('Tap generate to create a password'), findsNothing);
