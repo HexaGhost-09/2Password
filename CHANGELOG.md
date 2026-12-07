@@ -1,6 +1,6 @@
 # Changelog
 
-## [0.1.2] - Unreleased
+## [0.1.2] - 2026-12-07
 
 ### Added
 - Add secure notes, identity records, and payment cards to the encrypted vault.
@@ -14,7 +14,8 @@
 - Keep all new item data inside the existing encrypted vault and encrypted backup format.
 
 ### Verification
-- Automated regression tests and Android physical-device checks are required before marking this release complete.
+- CI formatting, static analysis, and the full automated test suite passed.
+- Physical-device verification of the new Android flows remains outstanding.
 - Independent security review remains outstanding.
 
 
