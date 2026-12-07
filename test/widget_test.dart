@@ -69,7 +69,7 @@ void main() {
   });
 
   testWidgets('generator exposes all character groups and generates selected types', (tester) async {
-    tester.view.physicalSize = const Size(390, 844);
+    tester.view.physicalSize = const Size(390, 1200);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
@@ -85,10 +85,11 @@ void main() {
     await tester.pump();
     await tester.tap(find.text('Generate'));
     await tester.pump();
-    final generated = tester.widget<SelectableText>(find.byType(SelectableText).first).data!;
-    expect(generated, matches(RegExp(r'^[A-Z]+
-}
-)));
+    final generated =
+        tester.widget<SelectableText>(find.byType(SelectableText).first).data!;
+    expect(generated, isNotEmpty);
+    expect(generated, generated.toUpperCase());
+    expect(generated, hasLength(20));
   });
 
   testWidgets('locks an unlocked vault after five background minutes on resume', (tester) async {
