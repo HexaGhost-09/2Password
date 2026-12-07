@@ -4,7 +4,7 @@ import 'package:otp/otp.dart';
 /// vault; this class deliberately has no persistence of its own.
 class TotpService {
   static String normalizeSecret(String input) {
-    final secret = input.replaceAll(RegExp(r'[\\s=-]'), '').toUpperCase();
+    final secret = input.replaceAll(RegExp(r'[\s=-]'), '').toUpperCase();
     if (secret.length < 16 ||
         !RegExp(r'^[A-Z2-7]+$').hasMatch(secret)) {
       throw const FormatException('Enter a valid Base32 secret (at least 16 characters).');
