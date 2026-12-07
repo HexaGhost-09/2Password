@@ -23,14 +23,14 @@ A free and open-source, local-first password manager built with Flutter.
   <img src="https://img.shields.io/badge/VIEW-SOURCE-10150C?style=for-the-badge&logo=github&logoColor=white&labelColor=30382A&color=10150C" alt="View source code" />
 </a>
 
-**Latest version: [v0.1.1](https://github.com/HexaGhost-09/2Password/releases/tag/v0.1.1)** · Android APK
+**Latest version: [v0.1.2](https://github.com/HexaGhost-09/2Password/releases/tag/v0.1.2)** · Android APK
 
 </div>
 
 ---
 
 > [!IMPORTANT]
-> **Early access software.** v0.1.1 adds encrypted backup and recovery to the encrypted-vault core. The 19-item device checklist covered earlier vault functionality; the QR scanner, APK updater, and backup/restore flows still require physical-device verification. The project has not received an independent security audit. Do not use it as the only storage location for irreplaceable credentials. Read the [security status](#security-status) before use.
+> **Early access software.** v0.1.2 adds encrypted backup and recovery to the encrypted-vault core. The 19-item device checklist covered earlier vault functionality; the QR scanner, APK updater, and backup/restore flows still require physical-device verification. The project has not received an independent security audit. Do not use it as the only storage location for irreplaceable credentials. Read the [security status](#security-status) before use.
 
 ## ✦ What is 2Password?
 
@@ -38,84 +38,46 @@ A free and open-source, local-first password manager built with Flutter.
 
 The app uses a clean, dark interface with a lime-green identity and focuses on keeping the core experience simple. Settings includes a GitHub release checker that can download and hand the official Android APK to the system installer.
 
-## Features
+## Current development — v0.1.2
 
-| Feature | Status |
-|---|---|
-| Master-password setup and unlock | <img src="https://img.shields.io/badge/READY-B7F36B?style=flat-square&labelColor=10150C" alt="Ready" /> |
-| Argon2id key derivation | <img src="https://img.shields.io/badge/READY-B7F36B?style=flat-square&labelColor=10150C" alt="Ready" /> |
-| AES-256-GCM authenticated encryption | <img src="https://img.shields.io/badge/READY-B7F36B?style=flat-square&labelColor=10150C" alt="Ready" /> |
-| Encrypted local vault persistence | <img src="https://img.shields.io/badge/READY-B7F36B?style=flat-square&labelColor=10150C" alt="Ready" /> |
-| Create, view, edit, search and delete logins | <img src="https://img.shields.io/badge/READY-B7F36B?style=flat-square&labelColor=10150C" alt="Ready" /> |
-| Categories and category filters | <img src="https://img.shields.io/badge/READY-B7F36B?style=flat-square&labelColor=10150C" alt="Ready" /> |
-| Inactivity auto-lock | <img src="https://img.shields.io/badge/READY-B7F36B?style=flat-square&labelColor=10150C" alt="Ready" /> |
-| Timed clipboard clearing | <img src="https://img.shields.io/badge/READY-B7F36B?style=flat-square&labelColor=10150C" alt="Ready" /> |
-| Favorites | <img src="https://img.shields.io/badge/READY-B7F36B?style=flat-square&labelColor=10150C" alt="Ready" /> |
-| Password generator with four independent character groups | <img src="https://img.shields.io/badge/READY-B7F36B?style=flat-square&labelColor=10150C" alt="Ready" /> |
-| Save-failure rollback and vault metadata validation | <img src="https://img.shields.io/badge/IMPLEMENTED-B7F36B?style=flat-square&labelColor=10150C" alt="Implemented" /> |
-| Android biometric unlock with Keystore-encrypted key storage | <img src="https://img.shields.io/badge/IMPLEMENTED-B7F36B?style=flat-square&labelColor=10150C" alt="Implemented" /> |
-| Android Autofill after vault authentication | <img src="https://img.shields.io/badge/IMPLEMENTED-B7F36B?style=flat-square&labelColor=10150C" alt="Implemented" /> |
-| Standalone TOTP authenticator with encrypted storage and QR scanning | <img src="https://img.shields.io/badge/IMPLEMENTED-B7F36B?style=flat-square&labelColor=10150C" alt="Implemented" /> |
-| In-app GitHub release checker and APK download/install flow | <img src="https://img.shields.io/badge/IMPLEMENTED-B7F36B?style=flat-square&labelColor=10150C" alt="Implemented" /> |
-| Encrypted backup and restore with a separate backup password | <img src="https://img.shields.io/badge/IMPLEMENTED-B7F36B?style=flat-square&labelColor=10150C" alt="Implemented" /> |
-| Unlock-screen recovery with a new master password | <img src="https://img.shields.io/badge/IMPLEMENTED-B7F36B?style=flat-square&labelColor=10150C" alt="Implemented" /> |
-| Independent security review | <img src="https://img.shields.io/badge/PENDING-FFB86B?style=flat-square&labelColor=10150C" alt="Pending external review" /> |
-| Manual vault lock | <img src="https://img.shields.io/badge/READY-B7F36B?style=flat-square&labelColor=10150C" alt="Ready" /> |
+This release focuses on the next unfinished password-manager essentials:
 
-The v0.0.7 device checklist passed all 19 tested items. v0.0.8 hardened vault write reliability and metadata validation. v0.0.9 added biometric unlock, Autofill filling, and TOTP support. v0.1.0 added the in-app GitHub release checker and separate QR-scannable authenticator. v0.1.1 adds encrypted backup, restore, and a recovery path for a lost master password. The new flows still require physical-device verification.
+- [ ] Structured Settings with nested sections and clearer navigation
+- [ ] User-selectable inactivity auto-lock timeout
+- [ ] Secure notes stored inside the encrypted vault
+- [ ] Identity records stored inside the encrypted vault
+- [ ] Payment cards stored inside the encrypted vault, with sensitive fields masked by default
+- [ ] Physical-device verification of the new item forms and timeout behavior
+
+## Remaining roadmap
+
+Only unfinished work is listed here. Completed foundation and platform features are intentionally omitted.
+
+- [ ] Password history and strength feedback
+- [ ] Safe import/export from documented formats
+- [ ] Password-manager Autofill save flow
+- [ ] Accessibility and compact-screen verification
+- [ ] Independent cryptographic and threat-model review
+- [ ] Dependency and license audit
+- [ ] Reproducible, signed release builds
 
 ## Release roadmap
 
-A lightweight sprint-style view of the project. These are feature milestones, not dated delivery promises.
+### Milestone 06 — Vault organization and item types · v0.1.2
 
-<details open>
-<summary><strong>Milestone 01 — Encrypted vault foundation</strong> · v0.0.2–v0.0.4</summary>
+- [ ] Structured Settings with nested sections
+- [ ] Configurable inactivity auto-lock timeout
+- [ ] Secure notes
+- [ ] Identity records
+- [ ] Payment cards with masked sensitive values
+- [ ] Regression tests and Android device verification
 
-- [x] Master-password setup and unlock
-- [x] Argon2id key derivation
-- [x] AES-256-GCM encryption
-- [x] Encrypted local persistence
-- [x] Login entry creation, viewing and deletion
-- [x] Search and favorites
-- [x] Password generator
-- [x] Official 2Password launcher branding
-</details>
+### Later milestones
 
-<details>
-<summary><strong>Milestone 02 — Everyday usability</strong> · v0.0.5</summary>
-
-- [x] Edit existing login entries
-- [x] Create custom categories and filter the vault by category
-- [x] Auto-lock after 5 minutes of inactivity, including elapsed background time checked on resume
-- [x] Clear copied passwords after 30 seconds when supported by the platform
-- [x] Improve accessibility labels and editing UI
-</details>
-
-<details>
-<summary><strong>Milestone 03 — Platform integration</strong> · v0.0.9</summary>
-
-- [x] Android Keystore-backed biometric unlock (device verification pending)
-- [x] Android Autofill with vault authentication (device verification pending)
-- [x] TOTP authenticator with encrypted Base32 secrets and RFC 6238 codes
-</details>
-
-<details>
-<summary><strong>Milestone 04 — Updates and authenticator</strong> · v0.1.0</summary>
-
-- [x] Check GitHub Releases from Settings
-- [x] Download and launch the Android APK installer
-- [x] Store authenticator accounts separately from login entries
-- [x] Scan standard otpauth TOTP QR codes
-</details>
-
-<details>
-<summary><strong>Milestone 05 — Backup and review</strong> · v0.1.1</summary>
-
-- [x] Encrypted backup and restore with a separate backup password
-- [x] Restore into an unlocked vault
-- [x] Recover from the unlock screen using a backup and new master password
-- [ ] Independent security review by an external reviewer
-</details>
+- [ ] Password history and strength feedback
+- [ ] Safe import/export
+- [ ] Autofill save flow
+- [ ] Independent security review and release hardening
 
 ## ⭐ Star history
 
@@ -132,7 +94,7 @@ If you find 2Password useful, consider giving the project a star. It helps other
 <div align="center">
 
 <a href="https://github.com/HexaGhost-09/2Password/releases/latest">
-  <img src="https://img.shields.io/badge/⬇%20DOWNLOAD%20ANDROID%20APK-v0.1.1-B7F36B?style=for-the-badge&labelColor=10150C" alt="Download 2Password for Android" />
+  <img src="https://img.shields.io/badge/⬇%20DOWNLOAD%20ANDROID%20APK-v0.1.2-B7F36B?style=for-the-badge&labelColor=10150C" alt="Download 2Password for Android" />
 </a>
 
 **[Open all releases](https://github.com/HexaGhost-09/2Password/releases)** · **[View release notes](CHANGELOG.md)**
@@ -163,8 +125,8 @@ The current implementation uses:
 Important limitations:
 
 - No independent security audit has been performed.
-- The master password is not stored. If it is lost, the vault cannot currently be recovered.
-- Encrypted backup and recovery are available in v0.1.1. Keep the backup file and its separate password in trusted locations; losing either prevents recovery.
+- The master password is not stored. Recovery is available through an encrypted backup and its separate backup password.
+- Encrypted backup and recovery are available in v0.1.2. Keep the backup file and its separate password in trusted locations; losing either prevents recovery.
 - Clipboard clearing is best-effort: some Android versions or clipboard providers may restrict clipboard reads, so clearing cannot be guaranteed. Expiry is checked again when the app resumes; a force-stopped process cannot execute a timer while stopped.
 - Android biometric unlock requires a fresh system biometric challenge before reading the derived vault key from Android Keystore-backed encrypted storage. The master password is never stored.
 - Android Autofill returns saved login datasets only after the vault is unlocked. The user must enable 2Password in Android Autofill settings. Saving new credentials from other apps is not included in this release.
@@ -186,7 +148,7 @@ Issues, bug reports and thoughtful contributions are welcome.
 | | |
 |---|---|
 | App name | 2Password |
-| Current release | [v0.1.1](https://github.com/HexaGhost-09/2Password/releases/tag/v0.1.1) |
+| Current release | [v0.1.2](https://github.com/HexaGhost-09/2Password/releases/tag/v0.1.2) |
 | Platform | Android |
 | Application ID | `com.two.password.app` |
 | License | [GNU GPL v3.0](LICENSE) |
