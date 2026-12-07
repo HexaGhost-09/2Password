@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.0.5] - 2026-12-07
+
+### Added
+- Edit existing login entries without deleting and recreating them.
+- Organize logins with custom categories and filter the vault by category.
+- Automatically lock the vault after 5 minutes of inactivity or 5 minutes in the background.
+- Clear copied passwords and generated passwords from the clipboard after 30 seconds when the platform permits clipboard inspection.
+- Added category migration defaults for existing entries created before v0.0.5.
+- Added regression coverage for editing, encrypted persistence, and category retention after relocking.
+
+### Improved
+- Added category-aware vault search and clearer editing controls.
+- Added settings information for inactivity lock and clipboard protection.
+- Improved accessibility labels for favorite and password-copy actions.
+
+
 All notable project changes will be documented here.
 This project follows [Semantic Versioning](https://semver.org/).
 
