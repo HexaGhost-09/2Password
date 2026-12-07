@@ -1,38 +1,52 @@
-# Independent Security Review — Preparation Checklist
+# Security Review
 
-**Status: Not yet independently reviewed.**
+**Status: Pending independent review**
 
-This document defines the scope for an external security assessment. It is not an audit report, certification, penetration-test result, or claim that the listed areas are secure.
+This document tracks the external security assessment of 2Password. It is not an audit report, certification, penetration-test result, or declaration that the application is vulnerability-free.
 
-## Review scope
+## Implemented security controls
 
-- [ ] Threat model and security boundaries, including local-only storage assumptions
-- [ ] Argon2id parameters, salt handling, key lifetime, and master-password handling
-- [ ] AES-256-GCM nonce generation, authenticated envelope validation, and error handling
-- [ ] Encrypted backup format, password-based key derivation, restore validation, and tamper rejection
-- [ ] Recovery behavior, replacement semantics, and biometric-key invalidation
-- [ ] Android Keystore integration and biometric authentication lifecycle
-- [ ] Android Autofill credential disclosure and authentication gating
-- [ ] TOTP secret storage, provisioning URI parsing, and QR scanning
-- [ ] Clipboard handling, inactivity locking, and app lifecycle transitions
-- [ ] Dependency, build workflow, release artifact, and supply-chain review
-- [ ] Android device testing across supported OS versions and backup/restore edge cases
+The application currently includes:
 
-## Required evidence before calling the review complete
+- Argon2id-based master-password key derivation.
+- AES-256-GCM authenticated encryption for vault data.
+- Android secure storage for protected vault key material.
+- Biometric-gated access to the protected vault key.
+- Encrypted backup and restore using a separate backup password.
+- TOTP secret storage inside the encrypted vault.
+- Autofill access gated by vault unlock.
+- Automated regression coverage for core vault and backup flows.
 
-1. A named independent reviewer or security firm with relevant application-cryptography experience.
-2. A written threat model and review methodology.
-3. Reproducible test steps and findings with severity, impact, and affected versions.
-4. A remediation record for every accepted finding.
-5. A follow-up verification of fixes and a dated final report.
+These controls describe implemented functionality; their presence alone does not establish that the implementation is free from vulnerabilities.
 
-## Current known limitations
+## External review scope
 
-- 2Password has not received an independent security audit.
-- Backup and recovery have automated tests, but physical-device testing is still required.
-- The app is early-access software; do not rely on it as the only copy of irreplaceable credentials.
-- A lost master password can only be recovered when a valid encrypted backup and its separate backup password are available. 2Password cannot recover a lost backup password.
+An independent reviewer should assess the actual implementation, including:
 
-## Review status
+- Cryptographic design, Argon2id parameters, salt and nonce handling, and key lifecycle.
+- Vault encryption, envelope validation, tamper rejection, and failure handling.
+- Backup encryption, restore validation, and recovery behavior.
+- Android Keystore and biometric authentication lifecycle.
+- Autofill disclosure boundaries and authentication gating.
+- TOTP provisioning URI parsing and QR scanning.
+- Clipboard handling, inactivity locking, and Android lifecycle transitions.
+- Dependencies, build workflow, release artifacts, and supply-chain risks.
 
-**Pending external reviewer.** Do not change this status to complete based only on automated tests, code review by the project maintainer, or AI-assisted review.
+## Completion criteria
+
+Mark this review complete only after all of the following are available:
+
+1. A named independent reviewer or security firm with relevant application-security and cryptography experience.
+2. A written assessment with methodology, scope, date, and affected version or commit.
+3. Findings documented with severity, impact, and reproduction details.
+4. Remediation decisions and fixes recorded for accepted findings.
+5. Follow-up verification and a final report.
+
+## Known limitations
+
+- No independent security audit or external cryptographic review has been completed.
+- Clipboard clearing is best-effort and depends on Android behavior.
+- Losing the master password is recoverable only with a valid encrypted backup and its separate backup password.
+- Automated tests do not replace physical-device testing or independent review.
+
+**Review remains pending until an independent assessment and follow-up verification are completed.**
