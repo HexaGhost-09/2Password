@@ -1,5 +1,25 @@
 # Changelog
 
+## [0.1.4] - 2026-12-07
+
+### Added
+- Add a Website URL field to login entries, including create, edit, search, and detail views. The URL is stored inside the encrypted vault and existing vaults remain compatible.
+- Promote Password Monitor into the main navigation with an explicit Scan passwords action.
+- Add an in-app Notifications centre for local password warnings and manually requested GitHub release checks.
+- Highlight common weak passwords as critical alerts and surface reused and short passwords as security warnings.
+- Add an encrypted-vault regression test for website URL persistence across lock and unlock.
+
+### Scope and limitations
+- Passkeys are deferred in this local-only release. Interoperable website passkeys require WebAuthn relying-party challenge verification and a verified domain association; device biometrics alone are not website passkeys.
+- Notifications are in-app only. Security findings are generated locally; update checks contact GitHub only when requested. Android push notifications are not included.
+- Password Monitor does not query breach databases and cannot confirm leaked credentials.
+- No independent security audit has been performed.
+
+### Verification
+- CI formatting, static analysis, and automated tests must pass before publishing the APK.
+- Website, navigation, and notification flows still require physical-device verification.
+
+
 ## [0.1.3] - 2026-12-07
 
 ### Fixed
