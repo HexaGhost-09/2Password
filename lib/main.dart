@@ -575,7 +575,7 @@ class _VaultHomeState extends State<VaultHome> {
       )),
     ),
     const _AppUpdateTile(),
-    const ListTile(leading: Icon(Icons.info_outline),title: Text('About 2Password'),subtitle: Text('Version 0.1.0 · Early access')),
+    const ListTile(leading: Icon(Icons.info_outline),title: Text('About 2Password'),subtitle: Text('Version 0.1.1 · Early access')),
     const SizedBox(height: 16),
     FilledButton.tonalIcon(onPressed: widget.service.lock,icon: const Icon(Icons.lock_outline),label: const Text('Lock vault')),
     const SizedBox(height: 18),
