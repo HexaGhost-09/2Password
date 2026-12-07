@@ -39,6 +39,7 @@ class SecureBiometricKeyStorage implements BiometricKeyStorage {
           aOptions: AndroidOptions.biometric(
             enforceBiometrics: true,
             requireBiometricConfirmation: true,
+            storageNamespace: '2password_biometric',
             biometricPromptTitle: 'Unlock 2Password',
             biometricPromptSubtitle: 'Authenticate to access your vault key',
           ),
