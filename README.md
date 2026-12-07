@@ -52,13 +52,13 @@ The app uses a clean, dark interface with a lime-green identity and focuses on k
 | Timed clipboard clearing | <img src="https://img.shields.io/badge/READY-B7F36B?style=flat-square&labelColor=10150C" alt="Ready" /> |
 | Favorites | <img src="https://img.shields.io/badge/READY-B7F36B?style=flat-square&labelColor=10150C" alt="Ready" /> |
 | Password generator with four independent character groups | <img src="https://img.shields.io/badge/READY-B7F36B?style=flat-square&labelColor=10150C" alt="Ready" /> |
-| Save-failure rollback and vault metadata validation | <img src="https://img.shields.io/badge/IMPLEMENTED-B7F36B?style=flat-square&labelColor=10150C" alt="Implemented" />
+| Save-failure rollback and vault metadata validation | <img src="https://img.shields.io/badge/IMPLEMENTED-B7F36B?style=flat-square&labelColor=10150C" alt="Implemented" /> |
 | Android Keystore-backed biometric unlock | <img src="https://img.shields.io/badge/IMPLEMENTED-B7F36B?style=flat-square&labelColor=10150C" alt="Implemented" /> |
 | Android Autofill after vault authentication | <img src="https://img.shields.io/badge/IMPLEMENTED-B7F36B?style=flat-square&labelColor=10150C" alt="Implemented" /> |
 | RFC 6238 TOTP codes with encrypted secret storage | <img src="https://img.shields.io/badge/IMPLEMENTED-B7F36B?style=flat-square&labelColor=10150C" alt="Implemented" /> |
 | Manual vault lock | <img src="https://img.shields.io/badge/READY-B7F36B?style=flat-square&labelColor=10150C" alt="Ready" /> |
 
-The v0.0.7 device checklist passed all 19 tested items. v0.0.9 adds storage-failure rollback and stricter vault-envelope checks, with automated regression coverage. The next target is v0.0.9, focused on Android biometric unlock, Android Autofill, and TOTP. These platform features remain planned until implemented and verified.
+The v0.0.7 device checklist passed all 19 tested items. v0.0.8 hardened vault write reliability and metadata validation. v0.0.9 adds Android Keystore-backed biometric unlock, authenticated Android Autofill filling, and RFC 6238 TOTP support. The new platform flows still need physical-device verification.
 
 ## Release roadmap
 
