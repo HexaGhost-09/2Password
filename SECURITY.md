@@ -2,7 +2,11 @@
 
 ## Current security status
 
-2Password is in early development. There is no production-ready vault implementation and no independent security audit. **Do not use this project to store real credentials until a stable release explicitly states that it is ready.**
+2Password is early-access software. The Android app has a working local encrypted vault using Argon2id key derivation and AES-256-GCM authenticated encryption. Core vault flows and storage-failure behavior have automated regression coverage, and the v0.0.7 device checklist was reported as passing.
+
+**There has been no independent security audit or external cryptographic review.** Do not use 2Password as the only copy of irreplaceable credentials. The master password is not stored; if it is lost, the vault cannot currently be recovered. Encrypted backup and restore are not available.
+
+Clipboard clearing is best-effort. Android versions and clipboard providers may restrict clipboard inspection, and a force-stopped process cannot run a timer until the app is opened again.
 
 ## Reporting a vulnerability
 
