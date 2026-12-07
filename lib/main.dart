@@ -1368,6 +1368,10 @@ class _DetailsState extends State<_Details> {
       values.addAll(fields);
     }
     final protectedFields = {'password', 'cardNumber', 'securityCode'};
+    final history = (e['passwordHistory'] as List?)
+        ?.whereType<Map>()
+        .map((item) => Map<String, dynamic>.from(item))
+        .toList() ?? const <Map<String, dynamic>>[];
     return Padding(padding: EdgeInsets.fromLTRB(22,10,22,MediaQuery.of(context).viewInsets.bottom+28),
       child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min,crossAxisAlignment: CrossAxisAlignment.start,children: [
         Text(e['title'].toString(),style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
@@ -1381,8 +1385,6 @@ class _DetailsState extends State<_Details> {
           ]),
           const SizedBox(height: 12),
         ],
-        final history = (e['passwordHistory'] as List?)
-            ?.whereType<Map>().map((item) => Map<String, dynamic>.from(item)).toList() ?? const <Map<String, dynamic>>[],
         if (type == 'login' && history.isNotEmpty)
           Align(
             alignment: Alignment.centerLeft,
