@@ -53,9 +53,7 @@ abstract interface class BiometricKeyStorage {
 class SecureBiometricKeyStorage implements BiometricKeyStorage {
   SecureBiometricKeyStorage()
       : _protected = FlutterSecureStorage(
-          aOptions: AndroidOptions(
-            storageNamespace: '2password_biometric',
-          ),
+          aOptions: AndroidOptions(storageNamespace: '2password_biometric'),
         ),
         _settings = const FlutterSecureStorage();
 
@@ -103,7 +101,8 @@ class VaultService extends ChangeNotifier {
     int iterations = _argonIterations,
   })  : _storage = storage ?? SecureVaultStorage(),
         _biometricStorage = biometricStorage ?? SecureBiometricKeyStorage(),
-        _biometricAuthenticator = biometricAuthenticator ?? LocalBiometricAuthenticator(),
+        _biometricAuthenticator =
+            biometricAuthenticator ?? LocalBiometricAuthenticator(),
         _memoryKiB = memoryKiB,
         _iterations = iterations,
         _kdf = Argon2id(
@@ -139,12 +138,12 @@ class VaultService extends ChangeNotifier {
 
   Future<void> createVault(String password) async {
     if (password.length < 12) {
-      throw ArgumentError('Use at least 12 characters for your master password.');
+      throw ArgumentError(
+          'Use at least 12 characters for your master password.');
     }
     if (await _storage.read() != null) {
       throw StateError('A vault already exists on this device.');
     }
-
     final salt = _randomBytes(16);
     final key = await _derive(password, salt);
     _key = key;
@@ -240,18 +239,28 @@ class VaultService extends ChangeNotifier {
         secretKey: SecretKey(key),
       );
       final decoded = jsonDecode(utf8.decode(clear));
-      // v0.0.9 and earlier stored a bare entries array. Read it unchanged and
-      // migrate to the structured payload on the next successful save.
-      final rawEntries = decoded is List ? decoded : (decoded as Map)['entries'] as List<dynamic>;
+      // Older vaults stored a bare entries array. Read it unchanged and migrate
+      // on the next successful save.
+      final rawEntries =
+          decoded is List ? decoded : (decoded as Map)['entries'] as List;
       final restoredCodes = decoded is Map
-          ? ((decoded['authenticatorCodes'] as List<dynamic>? ?? []).map((item) => Map<String, dynamic>.from(item as Map)).toList())
+          ? ((decoded['authenticatorCodes'] as List<dynamic>? ?? [])
+              .map((item) => Map<String, dynamic>.from(item as Map))
+              .toList())
           : <Map<String, dynamic>>[];
       final restoredEntries = rawEntries.map((item) {
         final entry = Map<String, dynamic>.from(item as Map);
         entry['category'] = (entry['category'] as String?) ?? 'Uncategorized';
         final legacySecret = entry.remove('totpSecret') as String?;
         if (legacySecret != null && legacySecret.isNotEmpty) {
-          restoredCodes.add({'id': 'migrated-${entry['id']}', 'issuer': entry['title'] ?? 'Authenticator', 'account': entry['username'] ?? '', 'secret': legacySecret, 'digits': 6, 'period': 30});
+          restoredCodes.add({
+            'id': 'migrated-${entry['id']}',
+            'issuer': entry['title'] ?? 'Authenticator',
+            'account': entry['username'] ?? '',
+            'secret': legacySecret,
+            'digits': 6,
+            'period': 30,
+          });
         }
         return entry;
       }).toList();
@@ -292,10 +301,12 @@ class VaultService extends ChangeNotifier {
     if (salt.length != 16) {
       throw const FormatException('Invalid vault salt.');
     }
-
     final nonce = _cipher.newNonce();
     final box = await _cipher.encrypt(
-      utf8.encode(jsonEncode({'entries': entries, 'authenticatorCodes': authenticatorCodes})),
+      utf8.encode(jsonEncode({
+        'entries': entries,
+        'authenticatorCodes': authenticatorCodes,
+      })),
       secretKey: SecretKey(key),
       nonce: nonce,
     );
@@ -315,8 +326,11 @@ class VaultService extends ChangeNotifier {
 
   Future<void> _commitMutation(void Function() mutation) async {
     _requireUnlocked();
-    final previousEntries = entries.map((entry) => Map<String, dynamic>.from(entry)).toList();
-    final previousCodes = authenticatorCodes.map((code) => Map<String, dynamic>.from(code)).toList();
+    final previousEntries =
+        entries.map((entry) => Map<String, dynamic>.from(entry)).toList();
+    final previousCodes = authenticatorCodes
+        .map((code) => Map<String, dynamic>.from(code))
+        .toList();
     mutation();
     try {
       await _persist();
@@ -328,9 +342,42 @@ class VaultService extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> addAuthenticatorCode({required String issuer, required String account, required String secret, int digits = 6, int period = 30}) => _commitMutation(() {
-    final normalized = secret.replaceAll(RegExp(r'[\s=-]'), '').toUpperCase();
-    if (normalized.length < 16 || !RegExp(r'^[A-Z2-7]+
+  Future<void> addAuthenticatorCode({
+    required String issuer,
+    required String account,
+    required String secret,
+    int digits = 6,
+    int period = 30,
+  }) =>
+      _commitMutation(() {
+        final normalized =
+            secret.replaceAll(RegExp(r'[\s=-]'), '').toUpperCase();
+        if (normalized.length < 16 ||
+            !RegExp(r'^[A-Z2-7]+$').hasMatch(normalized)) {
+          throw const FormatException('Invalid Base32 secret.');
+        }
+        if (digits < 6 || digits > 8 || period < 15 || period > 120) {
+          throw ArgumentError('Unsupported TOTP settings.');
+        }
+        authenticatorCodes.removeWhere(
+            (code) => code['secret'] == normalized);
+        authenticatorCodes.insert(0, {
+          'id': DateTime.now().microsecondsSinceEpoch.toString(),
+          'issuer':
+              issuer.trim().isEmpty ? 'Authenticator' : issuer.trim(),
+          'account': account.trim(),
+          'secret': normalized,
+          'digits': digits,
+          'period': period,
+        });
+      });
+
+  Future<void> deleteAuthenticatorCode(String id) =>
+      _commitMutation(() {
+        authenticatorCodes.removeWhere((code) => code['id'] == id);
+      });
+
+  Future<void> addEntry({
     required String title,
     required String username,
     required String password,
@@ -385,85 +432,6 @@ class VaultService extends ChangeNotifier {
     _key = null;
     entries = [];
     authenticatorCodes = [];
-    isUnlocked = false;
-    notifyListeners();
-  }
-
-  void _requireUnlocked() {
-    if (!isUnlocked || _key == null) {
-      throw StateError('Unlock the vault first.');
-    }
-  }
-}
-).hasMatch(normalized)) throw const FormatException('Invalid Base32 secret.');
-    authenticatorCodes.removeWhere((code) => code['secret'] == normalized);
-    authenticatorCodes.insert(0, {'id': DateTime.now().microsecondsSinceEpoch.toString(), 'issuer': issuer.trim().isEmpty ? 'Authenticator' : issuer.trim(), 'account': account.trim(), 'secret': normalized, 'digits': digits, 'period': period});
-  });
-
-  Future<void> deleteAuthenticatorCode(String id) => _commitMutation(() { authenticatorCodes.removeWhere((code) => code['id'] == id); });
-
-  Future<void> addEntry({
-    required String title,
-    required String username,
-    required String password,
-    required String notes,
-    String category = 'Uncategorized',
-    String? totpSecret,
-  }) =>
-      _commitMutation(() {
-        entries.insert(0, {
-          'id': DateTime.now().microsecondsSinceEpoch.toString(),
-          'title': title,
-          'username': username,
-          'password': password,
-          'notes': notes,
-          'category':
-              category.trim().isEmpty ? 'Uncategorized' : category.trim(),
-          'favorite': false,
-          if (totpSecret != null && totpSecret.trim().isNotEmpty)
-            'totpSecret': totpSecret.replaceAll(' ', '').toUpperCase(),
-        });
-      });
-
-  Future<void> updateEntry({
-    required String id,
-    required String title,
-    required String username,
-    required String password,
-    required String notes,
-    required String category,
-    String? totpSecret,
-  }) =>
-      _commitMutation(() {
-        final index = entries.indexWhere((entry) => entry['id'] == id);
-        if (index < 0) throw StateError('Login entry no longer exists.');
-        entries[index] = {
-          ...entries[index],
-          'title': title,
-          'username': username,
-          'password': password,
-          'notes': notes,
-          'category':
-              category.trim().isEmpty ? 'Uncategorized' : category.trim(),
-          if (totpSecret != null && totpSecret.trim().isNotEmpty)
-            'totpSecret': totpSecret.replaceAll(' ', '').toUpperCase(),
-          if (totpSecret != null && totpSecret.trim().isEmpty)
-            'totpSecret': null,
-        };
-      });
-
-  Future<void> toggleFavorite(String id) => _commitMutation(() {
-        final item = entries.firstWhere((entry) => entry['id'] == id);
-        item['favorite'] = !(item['favorite'] as bool? ?? false);
-      });
-
-  Future<void> deleteEntry(String id) => _commitMutation(() {
-        entries.removeWhere((entry) => entry['id'] == id);
-      });
-
-  Future<void> lock() async {
-    _key = null;
-    entries = [];
     isUnlocked = false;
     notifyListeners();
   }
