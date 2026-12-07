@@ -1,40 +1,33 @@
 name: Release
-
 on:
   push:
     branches: [main]
-    tags:
-      - "v*"
+    tags: ["v*"]
   workflow_dispatch:
     inputs:
       tag:
-        description: Release tag (for example v0.0.3)
+        description: Release tag (for example v0.0.4)
         required: false
         type: string
-
 permissions:
   contents: write
-
 concurrency:
   group: release-${{ github.ref }}
   cancel-in-progress: true
-
 jobs:
   publish:
     if: ${{ github.event_name == 'workflow_dispatch' || github.ref_type == 'tag' || startsWith(github.event.head_commit.message, 'Release v') }}
-    name: Validate, build, and publish Android APK
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - name: Set up Flutter
-        uses: subosito/flutter-action@v2
+      - uses: subosito/flutter-action@v2
         with:
           channel: stable
           cache: true
-      - name: Resolve and validate release tag
+      - name: Resolve release tag
         id: release
         env:
           INPUT_TAG: ${{ inputs.tag }}
@@ -44,20 +37,10 @@ jobs:
         run: |
           version="$(sed -n 's/^version: \([0-9][^+ ]*\).*/\1/p' pubspec.yaml)"
           test -n "$version"
-          if [ -n "$INPUT_TAG" ]; then
-            tag="$INPUT_TAG"
-          elif [ "$REF_TYPE" = "tag" ]; then
-            tag="$REF_NAME"
-          else
-            tag="v$version"
-            if [ "$COMMIT_MESSAGE" != "Release $tag" ]; then
-              echo "::error::Release commits must be named exactly 'Release $tag'."
-              exit 1
-            fi
-          fi
-          if [ "$tag" != "v$version" ]; then
-            echo "::error::Tag $tag does not match pubspec version $version."
-            exit 1
+          if [ -n "$INPUT_TAG" ]; then tag="$INPUT_TAG"; elif [ "$REF_TYPE" = "tag" ]; then tag="$REF_NAME"; else tag="v$version"; fi
+          if [ "$tag" != "v$version" ]; then echo "::error::Tag $tag does not match pubspec version $version."; exit 1; fi
+          if [ "$REF_TYPE" != "tag" ] && [ "$COMMIT_MESSAGE" != "Release $tag" ] && [ -z "$INPUT_TAG" ]; then
+            echo "::error::Release commits must be named exactly 'Release $tag'."; exit 1
           fi
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
       - name: Install dependencies
@@ -80,6 +63,12 @@ jobs:
               raise SystemExit("Expected generated Android app label was not found.")
           manifest.write_text(content.replace('android:label="app"', 'android:label="2Password"'))
           PY
+      - name: Generate and install launcher icon
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y librsvg2-bin
+          rsvg-convert -w 1024 -h 1024 assets/branding/2password-icon.svg > assets/branding/2password-icon.png
+          dart run flutter_launcher_icons
       - name: Build release APK
         run: flutter build apk --release
       - name: Publish APK

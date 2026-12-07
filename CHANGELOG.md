@@ -3,6 +3,16 @@
 All notable project changes will be documented here.
 This project follows [Semantic Versioning](https://semver.org/).
 
+## [0.0.4] - 2026-12-07
+
+### Added
+- Introduced the official 2Password lime-green key logo as a vector SVG brand asset.
+- Generated Android launcher icons, including adaptive launcher icon resources, from the official logo.
+
+### Changed
+- Updated the release workflow to generate and install the launcher icon during Android builds.
+- Updated app version metadata and release documentation to 0.0.4.
+
 ## [0.0.3] - 2026-12-06
 
 ### Changed

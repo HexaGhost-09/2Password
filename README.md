@@ -2,10 +2,15 @@
 
 **A free and open-source, local-first password manager built with Flutter.**
 
-> **Early access:** v0.0.3 introduces the first encrypted local vault foundation. It has not undergone an independent security audit. Do not use it as the only place for irreplaceable credentials.
+> **Early access:** v0.0.4 includes the official app branding and Android launcher icon, alongside the first encrypted local vault foundation. It has not undergone an independent security audit. Do not use it as the only place for irreplaceable credentials.
 
-## v0.0.3
+## Branding
 
+The official 2Password identity is the lime-green key mark on a black background. Its vector source is [assets/branding/2password-icon.svg](assets/branding/2password-icon.svg). Android launcher icon assets are generated from this source during release builds.
+
+## v0.0.4
+
+- Official 2Password key logo and generated Android adaptive launcher icon.
 - Transparent Android status and gesture-navigation system bars with edge-to-edge rendering.
 - Master-password vault creation and unlock.
 - Argon2id key derivation (19 MiB memory, 2 iterations, parallelism 1).
