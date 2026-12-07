@@ -9,6 +9,9 @@
 - TOTP secrets are persisted inside the existing AES-256-GCM encrypted vault.
 - Automated tests for biometric-key restore, encrypted TOTP persistence, RFC 6238 test vectors, and secret validation.
 
+### Build
+- Android version metadata: `0.0.9+9`.
+
 ### Improved
 - Upgraded flutter_secure_storage through its v10 migration path so existing v9 secure-storage data can migrate.
 - Added release-time Android manifest and Autofill activity configuration.
