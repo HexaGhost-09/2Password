@@ -10,7 +10,7 @@
 - Updated the in-app version and README feature statuses using the completed v0.0.7 device checklist.
 
 ### Notes
-- Existing v0.0.7 vaults retain the same version-1 encrypted format and remain compatible.
+- No vault data migration is required for existing v0.0.7 installations; the version-1 encrypted format is unchanged.
 - No independent security audit has been performed.
 
 # Changelog
