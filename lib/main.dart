@@ -775,9 +775,10 @@ class _VaultHomeState extends State<VaultHome> with WidgetsBindingObserver {
                     enableSuggestions: false,
                     decoration: const InputDecoration(labelText: 'Password'),
                     validator: (value) =>
-                        (value == null || value.isEmpty) && username.text.trim().isEmpty
-                            ? 'Enter a username or password'
-                            : null,
+                        (value == null || value.isEmpty) &&
+                            username.text.trim().isEmpty
+                        ? 'Enter a username or password'
+                        : null,
                   ),
                   AnimatedBuilder(
                     animation: password,
@@ -942,7 +943,11 @@ class _VaultHomeState extends State<VaultHome> with WidgetsBindingObserver {
   );
 
   Future<void> _respondToAutofill() async {
-    if (_autofillResponded || _checkingAutofill || !mounted || !widget.service.isUnlocked) return;
+    if (_autofillResponded ||
+        _checkingAutofill ||
+        !mounted ||
+        !widget.service.isUnlocked)
+      return;
     _checkingAutofill = true;
     try {
       final autofill = AutofillService();
