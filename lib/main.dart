@@ -1,7 +1,9 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter_autofill_service/flutter_autofill_service.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'app_update_service.dart';
@@ -167,6 +169,66 @@ class _AccessState extends State<AccessScreen> {
   String? error;
   @override
   void dispose() { pass.dispose(); confirm.dispose(); super.dispose(); }
+
+  Future<void> recoverFromBackup() async {
+    final picked = await FilePicker.platform.pickFiles(
+      type: FileType.custom,
+      allowedExtensions: ['2pvault'],
+      withData: true,
+    );
+    if (picked == null) return;
+    final bytes = picked.files.single.bytes;
+    if (bytes == null) {
+      if (mounted) setState(() => error = 'Could not read the selected backup file.');
+      return;
+    }
+    final backup = utf8.decode(bytes);
+    final backupPassword = TextEditingController();
+    final newPassword = TextEditingController();
+    final confirmPassword = TextEditingController();
+    final accepted = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Recover your vault'),
+        content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
+          const Text('Decrypt your backup, then protect the recovered vault with a new master password.'),
+          const SizedBox(height: 14),
+          TextField(controller: backupPassword, obscureText: true, decoration: const InputDecoration(labelText: 'Backup password')),
+          const SizedBox(height: 10),
+          TextField(controller: newPassword, obscureText: true, decoration: const InputDecoration(labelText: 'New master password')),
+          const SizedBox(height: 10),
+          TextField(controller: confirmPassword, obscureText: true, decoration: const InputDecoration(labelText: 'Confirm new master password')),
+        ])),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')),
+          FilledButton(onPressed: () {
+            if (newPassword.text.length < 12 ||
+                newPassword.text != confirmPassword.text ||
+                backupPassword.text.isEmpty) return;
+            Navigator.pop(dialogContext, true);
+          }, child: const Text('Recover vault')),
+        ],
+      ),
+    );
+    if (accepted == true && mounted) {
+      setState(() { busy = true; error = null; });
+      try {
+        await widget.service.recoverEncryptedBackup(
+          backup: backup,
+          backupPassword: backupPassword.text,
+          newMasterPassword: newPassword.text,
+        );
+      } catch (_) {
+        if (mounted) setState(() => error = 'Recovery failed. Check the backup file and both passwords.');
+      } finally {
+        if (mounted) setState(() => busy = false);
+      }
+    }
+    backupPassword.dispose();
+    newPassword.dispose();
+    confirmPassword.dispose();
+  }
+
   Future<void> submit() async {
     FocusScope.of(context).unfocus();
     setState(() { busy = true; error = null; });
@@ -238,6 +300,14 @@ class _AccessState extends State<AccessScreen> {
                   )
                 : const SizedBox.shrink(),
           ),
+        ],
+        if (!setup) ...[
+          const SizedBox(height: 10),
+          Center(child: TextButton.icon(
+            onPressed: busy ? null : recoverFromBackup,
+            icon: const Icon(Icons.restore),
+            label: const Text('Recover from encrypted backup'),
+          )),
         ],
         const SizedBox(height: 22),
         const Center(child: Text('Stored on this device · No account · No cloud sync', style: TextStyle(fontSize: 11, color: Colors.grey))),
@@ -318,7 +388,7 @@ class _VaultHomeState extends State<VaultHome> {
         Container(width: 42,height: 42,decoration: BoxDecoration(color: accent,borderRadius: BorderRadius.circular(14)),
           child: const Icon(Icons.key_rounded,color: Color(0xFF17200F))),
         const SizedBox(width: 12), Text('2Password',style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
-        const Spacer(), IconButton(onPressed: () => setState(() => tab = 3), icon: const Icon(Icons.tune_rounded)),
+        const Spacer(),
       ]),
       const SizedBox(height: 28), const Text('YOUR PRIVATE SPACE',style: TextStyle(color: Colors.grey,fontSize: 11,letterSpacing: 1.8,fontWeight: FontWeight.w700)),
       const SizedBox(height: 8), Text('Everything,\nunder control.',style: Theme.of(context).textTheme.headlineLarge?.copyWith(fontWeight: FontWeight.w800,height: 1.04,letterSpacing: -1.4)),
@@ -494,6 +564,15 @@ class _VaultHomeState extends State<VaultHome> {
         ),
       ),
     ),
+    ListTile(
+      leading: const Icon(Icons.backup_outlined),
+      title: const Text('Backup & recovery'),
+      subtitle: const Text('Create encrypted backups or restore your vault'),
+      trailing: const Icon(Icons.chevron_right),
+      onTap: () => Navigator.of(context).push(MaterialPageRoute(
+        builder: (_) => BackupRecoveryPage(service: widget.service),
+      )),
+    ),
     const _AppUpdateTile(),
     const ListTile(leading: Icon(Icons.info_outline),title: Text('About 2Password'),subtitle: Text('Version 0.1.0 · Early access')),
     const SizedBox(height: 16),
@@ -501,6 +580,169 @@ class _VaultHomeState extends State<VaultHome> {
     const SizedBox(height: 18),
     const Text('Keep your master password safe. It cannot be recovered if lost.',textAlign: TextAlign.center,style: TextStyle(fontSize: 12,color: Colors.grey)),
   ]);
+}
+
+
+class BackupRecoveryPage extends StatefulWidget {
+  const BackupRecoveryPage({required this.service, super.key});
+  final VaultService service;
+
+  @override
+  State<BackupRecoveryPage> createState() => _BackupRecoveryPageState();
+}
+
+class _BackupRecoveryPageState extends State<BackupRecoveryPage> {
+  bool _busy = false;
+
+  Future<String?> _askPassword({required bool confirm}) async {
+    final password = TextEditingController();
+    final repeated = TextEditingController();
+    final result = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(confirm ? 'Create encrypted backup' : 'Restore backup'),
+        content: Column(mainAxisSize: MainAxisSize.min, children: [
+          TextField(
+            controller: password,
+            obscureText: true,
+            autocorrect: false,
+            enableSuggestions: false,
+            decoration: const InputDecoration(labelText: 'Backup password'),
+          ),
+          if (confirm) ...[
+            const SizedBox(height: 10),
+            TextField(
+              controller: repeated,
+              obscureText: true,
+              autocorrect: false,
+              enableSuggestions: false,
+              decoration: const InputDecoration(labelText: 'Confirm backup password'),
+            ),
+          ],
+          const SizedBox(height: 8),
+          const Text('Use at least 12 characters. This password is separate from your master password.',
+            style: TextStyle(fontSize: 12, color: Colors.grey)),
+        ]),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Cancel')),
+          FilledButton(onPressed: () {
+            if (password.text.length < 12 ||
+                (confirm && password.text != repeated.text)) return;
+            Navigator.pop(dialogContext, password.text);
+          }, child: Text(confirm ? 'Create backup' : 'Unlock backup')),
+        ],
+      ),
+    );
+    password.dispose();
+    repeated.dispose();
+    return result;
+  }
+
+  Future<void> _createBackup() async {
+    final password = await _askPassword(confirm: true);
+    if (password == null || !mounted) return;
+    setState(() => _busy = true);
+    try {
+      final backup = await widget.service.exportEncryptedBackup(password);
+      final path = await FilePicker.platform.saveFile(
+        dialogTitle: 'Save encrypted 2Password backup',
+        fileName: '2Password-backup.2pvault',
+        type: FileType.custom,
+        allowedExtensions: ['2pvault'],
+        bytes: utf8.encode(backup),
+      );
+      if (mounted && path != null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Encrypted backup saved. Keep the backup password safe.')),
+        );
+      }
+    } catch (_) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not create or save the encrypted backup.')),
+      );
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _restoreBackup() async {
+    final picked = await FilePicker.platform.pickFiles(
+      type: FileType.custom,
+      allowedExtensions: ['2pvault'],
+      withData: true,
+    );
+    if (picked == null || !mounted) return;
+    final bytes = picked.files.single.bytes;
+    if (bytes == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not read the selected backup file.')),
+      );
+      return;
+    }
+    final password = await _askPassword(confirm: false);
+    if (password == null || !mounted) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Replace vault contents?'),
+        content: const Text('The current logins and authenticator records will be replaced by the backup contents. This cannot be undone.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Replace vault')),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    setState(() => _busy = true);
+    try {
+      await widget.service.restoreEncryptedBackup(utf8.decode(bytes), password);
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Vault restored from encrypted backup.')),
+      );
+    } catch (_) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Restore failed. Check the backup file and password; your current vault was kept.')),
+      );
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('Backup & recovery')),
+    body: ListView(padding: const EdgeInsets.all(22), children: [
+      const Icon(Icons.shield_outlined, size: 42, color: accent),
+      const SizedBox(height: 14),
+      Text('Keep a recovery copy', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
+      const SizedBox(height: 8),
+      const Text('Backups include saved logins and authenticator codes. They are encrypted with a separate password before being written to a file.'),
+      const SizedBox(height: 18),
+      ListTile(
+        contentPadding: EdgeInsets.zero,
+        leading: const Icon(Icons.lock_outline),
+        title: const Text('Create encrypted backup'),
+        subtitle: const Text('Export a password-protected .2pvault file'),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: _busy ? null : _createBackup,
+      ),
+      ListTile(
+        contentPadding: EdgeInsets.zero,
+        leading: const Icon(Icons.restore),
+        title: const Text('Restore backup'),
+        subtitle: const Text('Replace this unlocked vault from a backup file'),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: _busy ? null : _restoreBackup,
+      ),
+      if (_busy) const LinearProgressIndicator(),
+      const SizedBox(height: 18),
+      const Text('Recovery', style: TextStyle(fontWeight: FontWeight.w700)),
+      const SizedBox(height: 6),
+      const Text('If you forget your master password, choose “Recover from encrypted backup” on the unlock screen. You will need the backup file and its separate backup password, then you can set a new master password.', style: TextStyle(color: Colors.grey, height: 1.45)),
+      const SizedBox(height: 14),
+      const Text('Important: Keep at least one backup outside this phone. 2Password cannot recover a lost backup password.', style: TextStyle(color: Colors.orange, fontSize: 12, height: 1.45)),
+    ]),
+  );
 }
 
 class _AppUpdateTile extends StatefulWidget {
