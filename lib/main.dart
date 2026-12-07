@@ -21,8 +21,10 @@ void main() {
 const accent = Color(0xFFB7F36B);
 
 class TwoPasswordApp extends StatefulWidget {
-  const TwoPasswordApp({super.key, this.service});
+  const TwoPasswordApp({super.key, this.service, this.clock});
   final VaultService? service;
+  // Injectable wall clock keeps lifecycle timeout tests deterministic.
+  final DateTime Function()? clock;
   @override
   State<TwoPasswordApp> createState() => _AppState();
 }
@@ -31,6 +33,7 @@ class _AppState extends State<TwoPasswordApp> with WidgetsBindingObserver {
   Timer? _idleTimer;
   DateTime? _lastInteractionAt;
   static const _idleLimit = Duration(minutes: 5);
+  DateTime _now() => widget.clock?.call() ?? DateTime.now();
 
   @override
   void initState() {
@@ -43,7 +46,7 @@ class _AppState extends State<TwoPasswordApp> with WidgetsBindingObserver {
 
   void _handleServiceChange() {
     if (service.isUnlocked) {
-      _lastInteractionAt ??= DateTime.now();
+      _lastInteractionAt ??= _now();
       _scheduleIdleLock();
     } else {
       _idleTimer?.cancel();
@@ -53,22 +56,22 @@ class _AppState extends State<TwoPasswordApp> with WidgetsBindingObserver {
 
   void _resetIdleTimer() {
     if (!service.isUnlocked) return;
-    _lastInteractionAt = DateTime.now();
+    _lastInteractionAt = _now();
     _scheduleIdleLock();
   }
 
   void _scheduleIdleLock() {
     _idleTimer?.cancel();
     if (!service.isUnlocked) return;
-    final lastInteraction = _lastInteractionAt ?? DateTime.now();
-    final remaining = _idleLimit - DateTime.now().difference(lastInteraction);
+    final lastInteraction = _lastInteractionAt ?? _now();
+    final remaining = _idleLimit - _now().difference(lastInteraction);
     if (remaining <= Duration.zero) {
       service.lock();
       return;
     }
     _idleTimer = Timer(remaining, () {
       if (!service.isUnlocked) return;
-      if (DateTime.now().difference(lastInteraction) >= _idleLimit) {
+      if (_now().difference(lastInteraction) >= _idleLimit) {
         service.lock();
       } else {
         _scheduleIdleLock();
@@ -83,7 +86,7 @@ class _AppState extends State<TwoPasswordApp> with WidgetsBindingObserver {
       if (service.isUnlocked) {
         final lastInteraction = _lastInteractionAt;
         if (lastInteraction != null &&
-            DateTime.now().difference(lastInteraction) >= _idleLimit) {
+            _now().difference(lastInteraction) >= _idleLimit) {
           service.lock();
         } else {
           _scheduleIdleLock();
@@ -498,7 +501,7 @@ Future<void> _clearExpiredSensitiveClipboard() async {
   final expectedValue = _clipboardExpectedValue;
   if (expiresAt == null ||
       expectedValue == null ||
-      DateTime.now().isBefore(expiresAt)) {
+      _now().isBefore(expiresAt)) {
     return;
   }
   try {
@@ -520,7 +523,7 @@ Future<void> copySensitiveText(BuildContext context, String value) async {
   await Clipboard.setData(ClipboardData(text: value));
   _clipboardClearTimer?.cancel();
   _clipboardExpectedValue = value;
-  _clipboardExpiresAt = DateTime.now().add(const Duration(seconds: 30));
+  _clipboardExpiresAt = _now().add(const Duration(seconds: 30));
   _clipboardClearTimer = Timer(const Duration(seconds: 30), () {
     _clearExpiredSensitiveClipboard();
   });

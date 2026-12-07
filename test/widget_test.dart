@@ -93,16 +93,21 @@ void main() {
   });
 
   testWidgets('locks an unlocked vault after five background minutes on resume', (tester) async {
+    var fakeNow = DateTime(2026, 12, 7, 12);
     final service = VaultService(
       storage: MemoryVaultStorage(), memoryKiB: 1024, iterations: 1);
     await service.initialize();
     await service.createVault('correct horse battery staple');
-    await tester.pumpWidget(TwoPasswordApp(service: service));
+    await tester.pumpWidget(TwoPasswordApp(
+      service: service,
+      clock: () => fakeNow,
+    ));
     await tester.pump();
     expect(service.isUnlocked, isTrue);
 
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
-    await tester.pump(const Duration(minutes: 5));
+    // Advance wall-clock time without pumping a five-minute fake timer loop.
+    fakeNow = fakeNow.add(const Duration(minutes: 5));
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await tester.pump();
     expect(service.isUnlocked, isFalse);
