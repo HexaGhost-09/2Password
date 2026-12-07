@@ -115,9 +115,15 @@ jobs:
 
           manifest = Path("android/app/src/main/AndroidManifest.xml")
           content = manifest.read_text()
-          permission = '    <uses-permission android:name="android.permission.USE_BIOMETRIC" />'
-          if "android.permission.USE_BIOMETRIC" not in content:
-              content = content.replace("<application", permission + "\n    <application", 1)
+          permissions = [
+              '    <uses-permission android:name="android.permission.USE_BIOMETRIC" />',
+              '    <uses-permission android:name="android.permission.CAMERA" />',
+              '    <uses-permission android:name="android.permission.INTERNET" />',
+          ]
+          for permission in permissions:
+              name = permission.split('"')[1]
+              if name not in content:
+                  content = content.replace("<application", permission + "\\n    <application", 1)
 
           autofill_activity = """
                   <activity
