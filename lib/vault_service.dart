@@ -24,6 +24,51 @@ class SecureVaultStorage implements VaultStorage {
   Future<void> delete() => _storage.delete(key: _key);
 }
 
+abstract interface class BiometricKeyStorage {
+  Future<bool> get isEnabled;
+  Future<void> write(String key);
+  Future<String?> read();
+  Future<void> delete();
+}
+
+/// The vault key is stored separately behind Android Keystore biometric
+/// authentication. The master password is never persisted.
+class SecureBiometricKeyStorage implements BiometricKeyStorage {
+  SecureBiometricKeyStorage()
+      : _protected = FlutterSecureStorage(
+          aOptions: AndroidOptions.biometric(
+            enforceBiometrics: true,
+            biometricPromptTitle: 'Unlock 2Password',
+            biometricPromptSubtitle: 'Authenticate to access your vault key',
+          ),
+        ),
+        _settings = const FlutterSecureStorage();
+
+  final FlutterSecureStorage _protected;
+  final FlutterSecureStorage _settings;
+  static const _keyName = '2password.biometric.vault-key.v1';
+  static const _enabledName = '2password.biometric.enabled.v1';
+
+  @override
+  Future<bool> get isEnabled async =>
+      await _settings.read(key: _enabledName) == 'true';
+
+  @override
+  Future<void> write(String key) async {
+    await _protected.write(key: _keyName, value: key);
+    await _settings.write(key: _enabledName, value: 'true');
+  }
+
+  @override
+  Future<String?> read() => _protected.read(key: _keyName);
+
+  @override
+  Future<void> delete() async {
+    await _protected.delete(key: _keyName);
+    await _settings.delete(key: _enabledName);
+  }
+}
+
 class MemoryVaultStorage implements VaultStorage {
   String? value;
   @override
@@ -49,7 +94,7 @@ class VaultService extends ChangeNotifier {
           hashLength: 32,
         );
 
-  final VaultStorage _storage;
+  final VaultStorage _storage;\n  final BiometricKeyStorage _biometricStorage;
   static const _formatVersion = 1;
   static const _argonMemory = 19456;
   static const _argonIterations = 2;
@@ -101,24 +146,61 @@ class VaultService extends ChangeNotifier {
     if (raw == null) return false;
     try {
       final envelope = jsonDecode(raw) as Map<String, dynamic>;
-      if (envelope['version'] != _formatVersion ||
-          envelope['kdf'] != 'argon2id' ||
-          envelope['cipher'] != 'aes-256-gcm' ||
-          envelope['memory_kib'] != _memoryKiB ||
-          envelope['iterations'] != _iterations ||
-          envelope['parallelism'] != 1) {
-        throw const FormatException('Unsupported vault parameters.');
-      }
-
+      _validateEnvelope(envelope);
       final salt = base64Decode(envelope['salt'] as String);
+      final key = await _derive(password, salt);
+      return _restoreWithKey(raw, key);
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<bool> unlockWithBiometrics() async {
+    try {
+      final encodedKey = await _biometricStorage.read();
+      final raw = await _storage.read();
+      if (encodedKey == null || raw == null) return false;
+      final key = base64Decode(encodedKey);
+      if (key.length != 32) return false;
+      return _restoreWithKey(raw, key);
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<bool> get biometricUnlockEnabled => _biometricStorage.isEnabled;
+
+  Future<void> enableBiometricUnlock() async {
+    _requireUnlocked();
+    await _biometricStorage.write(base64Encode(_key!));
+  }
+
+  Future<void> disableBiometricUnlock() => _biometricStorage.delete();
+
+  void _validateEnvelope(Map<String, dynamic> envelope) {
+    if (envelope['version'] != _formatVersion ||
+        envelope['kdf'] != 'argon2id' ||
+        envelope['cipher'] != 'aes-256-gcm' ||
+        envelope['memory_kib'] != _memoryKiB ||
+        envelope['iterations'] != _iterations ||
+        envelope['parallelism'] != 1) {
+      throw const FormatException('Unsupported vault parameters.');
+    }
+    final salt = base64Decode(envelope['salt'] as String);
+    final nonce = base64Decode(envelope['nonce'] as String);
+    final mac = base64Decode(envelope['mac'] as String);
+    if (salt.length != 16 || nonce.length != 12 || mac.length != 16) {
+      throw const FormatException('Invalid vault envelope lengths.');
+    }
+  }
+
+  Future<bool> _restoreWithKey(String raw, List<int> key) async {
+    try {
+      final envelope = jsonDecode(raw) as Map<String, dynamic>;
+      _validateEnvelope(envelope);
       final nonce = base64Decode(envelope['nonce'] as String);
       final cipherText = base64Decode(envelope['ciphertext'] as String);
       final mac = base64Decode(envelope['mac'] as String);
-      if (salt.length != 16 || nonce.length != 12 || mac.length != 16) {
-        throw const FormatException('Invalid vault envelope lengths.');
-      }
-
-      final key = await _derive(password, salt);
       final clear = await _cipher.decrypt(
         SecretBox(cipherText, nonce: nonce, mac: Mac(mac)),
         secretKey: SecretKey(key),
@@ -129,7 +211,6 @@ class VaultService extends ChangeNotifier {
         entry['category'] = (entry['category'] as String?) ?? 'Uncategorized';
         return entry;
       }).toList();
-
       _key = key;
       entries = restoredEntries;
       hasVault = true;
