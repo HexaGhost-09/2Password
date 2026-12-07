@@ -121,6 +121,14 @@ jobs:
               content = content.replace("</application>", autofill_activity + "\n    </application>")
           manifest.write_text(content)
 
+          main_activity = Path("android/app/src/main/kotlin/com/two/password/app/MainActivity.kt")
+          main_activity.write_text("""package com.two.password.app
+
+          import io.flutter.embedding.android.FlutterFragmentActivity
+
+          class MainActivity : FlutterFragmentActivity()
+          """)
+
           kotlin = Path("android/app/src/main/kotlin/com/two/password/app/AutofillActivity.kt")
           kotlin.parent.mkdir(parents=True, exist_ok=True)
           kotlin.write_text("""package com.two.password.app
@@ -131,7 +139,7 @@ jobs:
               override fun getDartEntrypointFunctionName(): String = "autofillEntryPoint"
           }
           """)
-          print("Configured Android Keystore biometric permission and Autofill activity.")
+          print("Configured biometric FragmentActivity, secure-storage permission, and Autofill activity.")
           PY
       - name: Generate and install launcher icon
         run: |
