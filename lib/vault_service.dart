@@ -435,125 +435,7 @@ class VaultService extends ChangeNotifier {
         throw const FormatException('An authenticator record is incomplete.');
       }
       final secret = code['secret'] as String;
-      if (!RegExp(r'^[A-Z2-7]{16,}
-    _requireUnlocked();
-    final previousEntries =
-        entries.map((entry) => Map<String, dynamic>.from(entry)).toList();
-    final previousCodes = authenticatorCodes
-        .map((code) => Map<String, dynamic>.from(code))
-        .toList();
-    mutation();
-    try {
-      await _persist();
-    } catch (_) {
-      entries = previousEntries;
-      authenticatorCodes = previousCodes;
-      rethrow;
-    }
-    notifyListeners();
-  }
-
-  Future<void> addAuthenticatorCode({
-    required String issuer,
-    required String account,
-    required String secret,
-    int digits = 6,
-    int period = 30,
-  }) =>
-      _commitMutation(() {
-        final normalized =
-            secret.replaceAll(RegExp(r'[\s=-]'), '').toUpperCase();
-        if (normalized.length < 16 ||
-            !RegExp(r'^[A-Z2-7]+$').hasMatch(normalized)) {
-          throw const FormatException('Invalid Base32 secret.');
-        }
-        if (digits < 6 || digits > 8 || period < 15 || period > 120) {
-          throw ArgumentError('Unsupported TOTP settings.');
-        }
-        authenticatorCodes.removeWhere(
-            (code) => code['secret'] == normalized);
-        authenticatorCodes.insert(0, {
-          'id': DateTime.now().microsecondsSinceEpoch.toString(),
-          'issuer':
-              issuer.trim().isEmpty ? 'Authenticator' : issuer.trim(),
-          'account': account.trim(),
-          'secret': normalized,
-          'digits': digits,
-          'period': period,
-        });
-      });
-
-  Future<void> deleteAuthenticatorCode(String id) =>
-      _commitMutation(() {
-        authenticatorCodes.removeWhere((code) => code['id'] == id);
-      });
-
-  Future<void> addEntry({
-    required String title,
-    required String username,
-    required String password,
-    required String notes,
-    String category = 'Uncategorized',
-  }) =>
-      _commitMutation(() {
-        entries.insert(0, {
-          'id': DateTime.now().microsecondsSinceEpoch.toString(),
-          'title': title,
-          'username': username,
-          'password': password,
-          'notes': notes,
-          'category':
-              category.trim().isEmpty ? 'Uncategorized' : category.trim(),
-          'favorite': false,
-        });
-      });
-
-  Future<void> updateEntry({
-    required String id,
-    required String title,
-    required String username,
-    required String password,
-    required String notes,
-    required String category,
-  }) =>
-      _commitMutation(() {
-        final index = entries.indexWhere((entry) => entry['id'] == id);
-        if (index < 0) throw StateError('Login entry no longer exists.');
-        entries[index] = {
-          ...entries[index],
-          'title': title,
-          'username': username,
-          'password': password,
-          'notes': notes,
-          'category':
-              category.trim().isEmpty ? 'Uncategorized' : category.trim(),
-        };
-      });
-
-  Future<void> toggleFavorite(String id) => _commitMutation(() {
-        final item = entries.firstWhere((entry) => entry['id'] == id);
-        item['favorite'] = !(item['favorite'] as bool? ?? false);
-      });
-
-  Future<void> deleteEntry(String id) => _commitMutation(() {
-        entries.removeWhere((entry) => entry['id'] == id);
-      });
-
-  Future<void> lock() async {
-    _key = null;
-    entries = [];
-    authenticatorCodes = [];
-    isUnlocked = false;
-    notifyListeners();
-  }
-
-  void _requireUnlocked() {
-    if (!isUnlocked || _key == null) {
-      throw StateError('Unlock the vault first.');
-    }
-  }
-}
-).hasMatch(secret) ||
+      if (!RegExp(r'^[A-Z2-7]{16,}$').hasMatch(secret) ||
           (code['digits'] as int) < 6 || (code['digits'] as int) > 8 ||
           (code['period'] as int) < 15 || (code['period'] as int) > 120) {
         throw const FormatException('An authenticator record is invalid.');
@@ -564,22 +446,16 @@ class VaultService extends ChangeNotifier {
   }
 
   /// Imports into the currently unlocked vault, retaining its master password.
-  Future<void> restoreEncryptedBackup(
-    String backup,
-    String backupPassword,
-  ) async {
+  Future<void> restoreEncryptedBackup(String backup, String backupPassword) async {
     _requireUnlocked();
     final restored = await _decryptBackup(backup, backupPassword);
     await _commitMutation(() {
       entries = restored['entries'] as List<Map<String, dynamic>>;
-      authenticatorCodes =
-          restored['authenticatorCodes'] as List<Map<String, dynamic>>;
+      authenticatorCodes = restored['authenticatorCodes'] as List<Map<String, dynamic>>;
     });
   }
 
-  /// Recovery path for a forgotten/lost device master password. The backup
-  /// password decrypts the portable backup; a new master password protects
-  /// the recovered data on this device.
+  /// Recovers a vault when its device master password has been lost.
   Future<void> recoverEncryptedBackup({
     required String backup,
     required String backupPassword,
@@ -595,11 +471,7 @@ class VaultService extends ChangeNotifier {
       'entries': restored['entries'],
       'authenticatorCodes': restored['authenticatorCodes'],
     }));
-    final box = await _cipher.encrypt(
-      payload,
-      secretKey: SecretKey(newKey),
-      nonce: _cipher.newNonce(),
-    );
+    final box = await _cipher.encrypt(payload, secretKey: SecretKey(newKey), nonce: _cipher.newNonce());
     final envelope = jsonEncode({
       'version': _formatVersion,
       'kdf': 'argon2id',
@@ -612,20 +484,16 @@ class VaultService extends ChangeNotifier {
       'ciphertext': base64Encode(box.cipherText),
       'mac': base64Encode(box.mac.bytes),
     });
-    // Disable the old device-bound key first. If that fails, do not replace
-    // the existing vault with a state that could leave stale biometric access.
+    // Fail closed if the old device-bound biometric key cannot be removed.
     await _biometricStorage.delete();
-    // The replacement is fully encrypted before it reaches local storage.
     await _storage.write(envelope);
     _key = newKey;
     entries = restored['entries'] as List<Map<String, dynamic>>;
-    authenticatorCodes =
-        restored['authenticatorCodes'] as List<Map<String, dynamic>>;
+    authenticatorCodes = restored['authenticatorCodes'] as List<Map<String, dynamic>>;
     hasVault = true;
     isUnlocked = true;
     notifyListeners();
   }
-
   Future<void> _commitMutation(void Function() mutation) async {
     _requireUnlocked();
     final previousEntries =
