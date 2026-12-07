@@ -400,9 +400,9 @@ class VaultService extends ChangeNotifier {
       throw const FormatException('Invalid encrypted backup.');
     }
     final kdf = Argon2id(
-      memory: _argonMemory,
+      memory: _backupMemoryKiB,
       parallelism: 1,
-      iterations: _argonIterations,
+      iterations: _backupIterations,
       hashLength: 32,
     );
     final key = await kdf.deriveKeyFromPassword(
