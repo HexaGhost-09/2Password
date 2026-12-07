@@ -133,9 +133,9 @@ jobs:
           kotlin.parent.mkdir(parents=True, exist_ok=True)
           kotlin.write_text("""package com.two.password.app
 
-          import io.flutter.embedding.android.FlutterActivity
+          import io.flutter.embedding.android.FlutterFragmentActivity
 
-          class AutofillActivity : FlutterActivity() {
+          class AutofillActivity : FlutterFragmentActivity() {
               override fun getDartEntrypointFunctionName(): String = "autofillEntryPoint"
           }
           """)
