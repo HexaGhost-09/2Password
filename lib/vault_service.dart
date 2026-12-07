@@ -18,10 +18,8 @@ class SecureVaultStorage implements VaultStorage {
 
   @override
   Future<String?> read() => _storage.read(key: _key);
-
   @override
   Future<void> write(String value) => _storage.write(key: _key, value: value);
-
   @override
   Future<void> delete() => _storage.delete(key: _key);
 }
@@ -104,7 +102,11 @@ class VaultService extends ChangeNotifier {
       );
       final decoded = jsonDecode(utf8.decode(clear)) as List<dynamic>;
       _key = key;
-      entries = decoded.cast<Map<String, dynamic>>();
+      entries = decoded.map((item) {
+        final entry = Map<String, dynamic>.from(item as Map);
+        entry['category'] = (entry['category'] as String?) ?? 'Uncategorized';
+        return entry;
+      }).toList();
       isUnlocked = true;
       notifyListeners();
       return true;
@@ -118,10 +120,7 @@ class VaultService extends ChangeNotifier {
   }
 
   Future<List<int>> _derive(String password, List<int> salt) async {
-    final key = await _kdf.deriveKeyFromPassword(
-      password: password,
-      nonce: salt,
-    );
+    final key = await _kdf.deriveKeyFromPassword(password: password, nonce: salt);
     return key.extractBytes();
   }
 
@@ -139,7 +138,7 @@ class VaultService extends ChangeNotifier {
       secretKey: SecretKey(key),
       nonce: nonce,
     );
-    final envelope = {
+    await _storage.write(jsonEncode({
       'version': _formatVersion,
       'kdf': 'argon2id',
       'memory_kib': _memoryKiB,
@@ -150,8 +149,7 @@ class VaultService extends ChangeNotifier {
       'nonce': base64Encode(box.nonce),
       'ciphertext': base64Encode(box.cipherText),
       'mac': base64Encode(box.mac.bytes),
-    };
-    await _storage.write(jsonEncode(envelope));
+    }));
   }
 
   Future<void> addEntry({
@@ -159,6 +157,7 @@ class VaultService extends ChangeNotifier {
     required String username,
     required String password,
     required String notes,
+    String category = 'Uncategorized',
   }) async {
     _requireUnlocked();
     entries.insert(0, {
@@ -167,8 +166,32 @@ class VaultService extends ChangeNotifier {
       'username': username,
       'password': password,
       'notes': notes,
+      'category': category.trim().isEmpty ? 'Uncategorized' : category.trim(),
       'favorite': false,
     });
+    await _persist();
+    notifyListeners();
+  }
+
+  Future<void> updateEntry({
+    required String id,
+    required String title,
+    required String username,
+    required String password,
+    required String notes,
+    required String category,
+  }) async {
+    _requireUnlocked();
+    final index = entries.indexWhere((entry) => entry['id'] == id);
+    if (index < 0) throw StateError('Login entry no longer exists.');
+    entries[index] = {
+      ...entries[index],
+      'title': title,
+      'username': username,
+      'password': password,
+      'notes': notes,
+      'category': category.trim().isEmpty ? 'Uncategorized' : category.trim(),
+    };
     await _persist();
     notifyListeners();
   }
@@ -189,8 +212,6 @@ class VaultService extends ChangeNotifier {
   }
 
   Future<void> lock() async {
-    // The cryptography package exposes an immutable sensitive-byte view.
-    // Drop the reference rather than attempting to mutate that view.
     _key = null;
     entries = [];
     isUnlocked = false;
