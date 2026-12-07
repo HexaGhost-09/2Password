@@ -471,7 +471,7 @@ class _VaultHomeState extends State<VaultHome> {
       case 'secureNote': return 'Secure note';
       case 'identity': return (fields['email'] ?? fields['phone'] ?? 'Identity').toString();
       case 'paymentCard':
-        final number = (fields['cardNumber'] ?? '').toString().replaceAll(RegExp(r'\\s'), '');
+        final number = (fields['cardNumber'] ?? '').toString().replaceAll(RegExp(r'\s'), '');
         return number.isEmpty ? 'Payment card' : '•••• ${number.substring(number.length > 4 ? number.length - 4 : 0)}';
       default: return item['username']?.toString() ?? '';
     }
