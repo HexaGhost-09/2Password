@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:typed_data';
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -649,7 +650,7 @@ class _BackupRecoveryPageState extends State<BackupRecoveryPage> {
         fileName: '2Password-backup.2pvault',
         type: FileType.custom,
         allowedExtensions: ['2pvault'],
-        bytes: utf8.encode(backup),
+        bytes: Uint8List.fromList(utf8.encode(backup)),
       );
       if (mounted && path != null) {
         ScaffoldMessenger.of(context).showSnackBar(
