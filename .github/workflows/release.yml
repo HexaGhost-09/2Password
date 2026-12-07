@@ -173,7 +173,7 @@ jobs:
           # Retry with backoff instead of failing the release on a transient outage.
           for attempt in 1 2 3 4; do
             echo "APK build attempt $attempt/4"
-            if flutter build apk --release --no-pub --verbose; then
+            if flutter build apk --release --no-pub --no-shrink --verbose; then
               exit 0
             fi
             if [ "$attempt" -lt 4 ]; then
