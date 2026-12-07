@@ -23,7 +23,7 @@ A free and open-source, local-first password manager built with Flutter.
   <img src="https://img.shields.io/badge/VIEW-SOURCE-10150C?style=for-the-badge&logo=github&logoColor=white&labelColor=30382A&color=10150C" alt="View source code" />
 </a>
 
-**Latest release target: v0.1.3** · Android APK
+**Release target: v0.1.4** · Android APK
 
 </div>
 
@@ -36,14 +36,14 @@ A free and open-source, local-first password manager built with Flutter.
 
 2Password is a local-first password manager. Your vault is encrypted on your device; there is no account requirement, cloud sync service, or remote backend.
 
-The app uses a clean, dark interface with a lime-green identity and focuses on keeping the core experience simple. Settings includes a GitHub release checker that can download and hand the official Android APK to the system installer.
+The app uses a clean, dark interface with a lime-green identity and focuses on keeping the core experience simple. Login records can store their website URL, and the Password Monitor checks reused, short, and common weak passwords locally. The notification centre shows local security alerts and can manually check GitHub Releases for updates.
 
-## Current development — v0.1.3
+## Current development — v0.1.4
 
-- [ ] Verify QR scanning and the plus-menu authenticator flow on a physical Android device
-- [ ] Verify Trash restore and permanent deletion on-device
-- [ ] Verify first-install onboarding appears once
-- [ ] Verify local Password Monitor results
+- [ ] Verify login website URL create/edit/display on Android
+- [ ] Verify Password Monitor scans duplicate, short, and common weak passwords
+- [ ] Verify in-app security alerts and manual update check
+- [ ] Confirm existing v0.1.3 vaults open without migration or data loss
 
 ## Remaining roadmap
 
@@ -57,20 +57,25 @@ Only unfinished work is listed here. Completed foundation and platform features 
 - [ ] Dependency and license audit
 - [ ] Reproducible, signed release builds
 
+### Passkeys
+
+Interoperable website passkeys are deferred. WebAuthn requires a relying-party verification service and verified domain association; the current local-only architecture deliberately has neither. Device biometrics are not a substitute for website passkeys.
+
 ## Release roadmap
 
-### Milestone 07 — Security and first-run experience · v0.1.3
+### Milestone 08 — Vault web origins and security centre · v0.1.4
 
-- [ ] Physical-device verification of QR scanning and plus-menu authenticator flow
-- [ ] Verify Trash restore and permanent deletion
-- [ ] Verify first-install-only onboarding
-- [ ] Verify local Password Monitor findings
+- [ ] Verify website field on login entries
+- [ ] Verify manual Password Monitor scans
+- [ ] Verify security and app-update notifications
+- [ ] Verify v0.1.3 vault compatibility
 
 ### Later milestones
 
 - [ ] Password history and strength feedback
 - [ ] Safe import/export
 - [ ] Autofill save flow
+- [ ] Interoperable passkeys only if a trusted relying-party service is approved
 - [ ] Independent security review and release hardening
 
 ## ⭐ Star history
@@ -88,7 +93,7 @@ If you find 2Password useful, consider giving the project a star. It helps other
 <div align="center">
 
 <a href="https://github.com/HexaGhost-09/2Password/releases/latest">
-  <img src="https://img.shields.io/badge/⬇%20DOWNLOAD%20ANDROID%20APK-v0.1.1-B7F36B?style=for-the-badge&labelColor=10150C" alt="Download 2Password for Android" />
+  <img src="https://img.shields.io/badge/⬇%20DOWNLOAD%20ANDROID%20APK-v0.1.4-B7F36B?style=for-the-badge&labelColor=10150C" alt="Download 2Password for Android" />
 </a>
 
 **[Open all releases](https://github.com/HexaGhost-09/2Password/releases)** · **[View release notes](CHANGELOG.md)**
@@ -142,7 +147,7 @@ Issues, bug reports and thoughtful contributions are welcome.
 | | |
 |---|---|
 | App name | 2Password |
-| Current release | v0.1.3 (release candidate) |
+| Current target | v0.1.4 |
 | Platform | Android |
 | Application ID | `com.two.password.app` |
 | License | [GNU GPL v3.0](LICENSE) |
