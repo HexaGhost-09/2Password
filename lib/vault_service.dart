@@ -99,12 +99,16 @@ class VaultService extends ChangeNotifier {
     BiometricAuthenticator? biometricAuthenticator,
     int memoryKiB = _argonMemory,
     int iterations = _argonIterations,
+    int backupMemoryKiB = _argonMemory,
+    int backupIterations = _argonIterations,
   })  : _storage = storage ?? SecureVaultStorage(),
         _biometricStorage = biometricStorage ?? SecureBiometricKeyStorage(),
         _biometricAuthenticator =
             biometricAuthenticator ?? LocalBiometricAuthenticator(),
         _memoryKiB = memoryKiB,
         _iterations = iterations,
+        _backupMemoryKiB = backupMemoryKiB,
+        _backupIterations = backupIterations,
         _kdf = Argon2id(
           memory: memoryKiB,
           parallelism: 1,
@@ -120,6 +124,8 @@ class VaultService extends ChangeNotifier {
   static const _argonIterations = 2;
   final int _memoryKiB;
   final int _iterations;
+  final int _backupMemoryKiB;
+  final int _backupIterations;
   final Argon2id _kdf;
   final _cipher = AesGcm.with256bits();
 
@@ -334,9 +340,9 @@ class VaultService extends ChangeNotifier {
     }
     final salt = _randomBytes(16);
     final kdf = Argon2id(
-      memory: _argonMemory,
+      memory: _backupMemoryKiB,
       parallelism: 1,
-      iterations: _argonIterations,
+      iterations: _backupIterations,
       hashLength: 32,
     );
     final key = await kdf.deriveKeyFromPassword(
@@ -359,8 +365,8 @@ class VaultService extends ChangeNotifier {
       'format': '2password-encrypted-backup',
       'version': 1,
       'kdf': 'argon2id',
-      'memory_kib': _argonMemory,
-      'iterations': _argonIterations,
+      'memory_kib': _backupMemoryKiB,
+      'iterations': _backupIterations,
       'parallelism': 1,
       'salt': base64Encode(salt),
       'cipher': 'aes-256-gcm',
@@ -379,8 +385,8 @@ class VaultService extends ChangeNotifier {
         envelope['format'] != '2password-encrypted-backup' ||
         envelope['version'] != 1 ||
         envelope['kdf'] != 'argon2id' ||
-        envelope['memory_kib'] != _argonMemory ||
-        envelope['iterations'] != _argonIterations ||
+        envelope['memory_kib'] != _backupMemoryKiB ||
+        envelope['iterations'] != _backupIterations ||
         envelope['parallelism'] != 1 ||
         envelope['cipher'] != 'aes-256-gcm') {
       throw const FormatException('Unsupported backup format or parameters.');
