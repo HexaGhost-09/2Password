@@ -380,6 +380,7 @@ void main() {
 
     final local = VaultService(
       storage: MemoryVaultStorage(),
+      biometricStorage: MemoryBiometricKeyStorage(),
       memoryKiB: 1024,
       iterations: 1,
     );
