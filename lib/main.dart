@@ -2,9 +2,10 @@ import 'dart:async';
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'vault_service.dart';
-import 'totp_service.dart';
 import 'package:flutter_autofill_service/flutter_autofill_service.dart';
+
+import 'totp_service.dart';
+import 'vault_service.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -631,7 +632,6 @@ class _AuthenticatorPanelState extends State<AuthenticatorPanel> {
                     fontSize: 30,
                     letterSpacing: 5,
                     fontWeight: FontWeight.w800,
-                    fontFeatures: [],
                   ),
                 ),
               ),
