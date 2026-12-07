@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.1.6] - Unreleased
+
+### Added
+- Keep up to 10 previous passwords per login entry inside the encrypted vault. History is created only when a password actually changes.
+- Add a local password-strength estimate to login editing and the password generator.
+- Handle Android Autofill save requests with a review-and-confirm dialog; cancelling does not save credentials.
+- Match website Autofill entries only to an exact Android-verified domain and native-app entries only to a trusted exact package ID.
+- Add an optional Android app package field to login records for native-app Autofill matching.
+- Add regression tests for password history encryption/retention, Autofill origin matching, and compact-screen text scaling.
+- Add a maintainer threat model and an automated resolved-dependency license inventory.
+
+### Security and release hardening
+- Upgrade flutter_autofill_service to 0.23.0 for the upstream Autofill trust-signal and secret-handling fixes.
+- Pin CI and release builds to Flutter 3.50.2 and Java 17; require a committed dependency lockfile.
+- Require a persistent Android release keystore, verify APK signatures, and publish SHA-256 checksums.
+- Independent cryptographic review is still pending; see SECURITY_REVIEW.md and THREAT_MODEL.md.
+- The Autofill plugin declares AGPL-3.0 upstream while the application repository is GPL-3.0. Resolve licensing compatibility before distributing the combined application.
+- The v0.1.5 APK used generated debug signing. Back up and verify the vault before uninstalling it to install the first permanently signed release.
+
 ## [0.1.5] - 2026-12-07
 
 ### Added

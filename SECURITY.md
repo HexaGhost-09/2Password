@@ -8,13 +8,17 @@
 - **AES-256-GCM** for authenticated vault encryption, with a fresh nonce for each save.
 - **Android secure storage / Keystore-backed protection** for protected key material.
 
-The master password is not stored by the app. Biometric unlock requires a fresh Android system biometric authentication before the protected vault key can be accessed. Autofill supplies saved login data only after the vault has been unlocked. TOTP secrets are stored inside the encrypted vault.
+The master password is not stored by the app. Biometric unlock requires a fresh Android system biometric authentication before the protected vault key can be accessed. Autofill supplies saved login data only after the vault has been unlocked, and matches are restricted to exact Android-verified website domains or trusted native-app package IDs. New Autofill save requests require an explicit in-app review and confirmation. TOTP secrets and password history are stored inside the encrypted vault.
 
 Encrypted backup and restore are supported. Portable CSV, JSON, and ZIP import/export is available, but these formats are plaintext and include credentials and authenticator secrets. Use encrypted `.2pvault` files for protected backups. Backups use a separate password with Argon2id and AES-256-GCM. Keep the backup file and its password separately; losing either means the backup cannot be restored.
 
 Clipboard clearing is best-effort because Android and clipboard providers can restrict access. Do not assume copied secrets are always cleared automatically.
 
-**Independent security status:** 2Password has not yet received an independent security audit or external cryptographic review. Automated tests and maintainer fixes are not a substitute for an independent assessment. Treat the app as early-access software and keep a separate, secure backup of important credentials.
+**Independent security status:** 2Password has not yet received an independent security audit or external cryptographic review. The maintainer threat model is documented in THREAT_MODEL.md; it is not an independent assessment. Automated tests and maintainer fixes are not a substitute for an external review. Treat the app as early-access software and keep a separate, secure backup of important credentials.
+
+**Release integrity:** public releases must use a persistent keystore and verified APK signatures. See docs/RELEASE_SIGNING.md. Earlier v0.1.5 CI builds used generated debug signing, so export and verify an encrypted backup before uninstalling that build.
+
+**Dependency licensing:** the Autofill plugin upstream declares AGPL-3.0 while this repository currently declares GPL-3.0. See DEPENDENCIES.md and obtain a legal compatibility decision before distribution.
 
 ## Reporting a vulnerability
 

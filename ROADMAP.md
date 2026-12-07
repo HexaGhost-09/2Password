@@ -2,34 +2,28 @@
 
 Only unfinished work is listed. Completed features are intentionally omitted.
 
-## v0.1.5 — verification
+## v0.1.6 — verification and release hardening
 
-- [ ] Verify Home Trash shortcut and live deleted-item count
-- [ ] Verify recent security-notification preview and notification-centre navigation
-- [ ] Verify encrypted backup recovery before first vault creation
-- [ ] Verify CSV import/export with common password-manager headers
-- [ ] Verify JSON import/export, including nested login records
-- [ ] Verify ZIP archive import/export and size-limit handling
-- [ ] Verify malformed imports leave the vault unchanged
-- [ ] Confirm existing v0.1.4 vaults remain compatible
-- [ ] Complete Android physical-device file-picker and recovery tests
-
-## v0.2.0 — local-first improvements
-
-- [ ] Password history
-- [ ] Password strength feedback
-- [ ] Autofill save flow for newly created credentials
-- [ ] Accessibility and compact-screen testing
+- [ ] Verify password history persistence, encryption, and 10-entry retention
+- [ ] Verify strength feedback for common, repeated, short, and long passwords
+- [ ] Verify Android Autofill save request review and cancel paths on a physical device
+- [ ] Verify exact verified-domain and trusted-package matching on Android 10+
+- [ ] Complete TalkBack, text-scaling, keyboard-navigation, and compact-screen testing
+- [ ] Review the generated transitive dependency license inventory
+- [ ] Resolve GPL-3.0 / AGPL-3.0 distribution compatibility
+- [ ] Configure a persistent signing keystore and protect an offline backup
+- [ ] Verify release signature, SHA-256 checksum, pinned Flutter toolchain, and dependency lockfile
+- [ ] Obtain an independent cryptographic and threat-model assessment
 
 ## Passkeys — deferred by local-only architecture
 
 - [ ] Revisit interoperable WebAuthn/passkey support only if a trusted relying-party verification service and verified domain association are approved
 - [ ] Do not present locally stored key material or device biometrics as website passkey support
 
-## Release readiness
+## Stable 1.0 release readiness
 
-- [ ] Independent cryptographic and threat-model review
-- [ ] Dependency and license audit
-- [ ] Reproducible, signed release builds
-- [ ] Resolve all findings from external review
-- [ ] Stable 1.0 only after security and recovery criteria are met
+- [ ] Independent security review completed and findings resolved or formally accepted
+- [ ] Reproducible build verification from a clean runner
+- [ ] Signed release process and recovery procedure tested
+- [ ] Dependency licenses and attribution reviewed
+- [ ] Physical-device regression suite completed

@@ -23,14 +23,14 @@ A free and open-source, local-first password manager built with Flutter.
   <img src="https://img.shields.io/badge/VIEW-SOURCE-10150C?style=for-the-badge&logo=github&logoColor=white&labelColor=30382A&color=10150C" alt="View source code" />
 </a>
 
-**Release target: v0.1.5** · Android APK
+**Development target: v0.1.6** · Android APK
 
 </div>
 
 ---
 
 > [!IMPORTANT]
-> **Early access software.** v0.1.5 is under development and requires CI plus Android device verification before publication. Core vault encryption, backup recovery, QR scanning, Autofill, and the release updater have automated coverage, but this project has not received an independent security audit. Keep a separate encrypted backup of important credentials. Read the [security status](#security-status) before use.
+> **Early access software.** v0.1.6 is in development. Password history, password-strength feedback, origin-aware Autofill matching, and an explicit Autofill save review are being added. Independent cryptographic review remains pending. Permanent APK signing and the dependency-license compatibility decision must be completed before a signed public release. Keep a separate encrypted backup of important credentials.
 
 ## ✦ What is 2Password?
 
@@ -38,33 +38,33 @@ A free and open-source, local-first password manager built with Flutter.
 
 The app uses a clean, dark interface with a lime-green identity and focuses on keeping the core experience simple. Login records can store their website URL, and the Password Monitor checks reused, short, and common weak passwords locally. The notification centre shows local security alerts and can manually check GitHub Releases for updates.
 
-## Current development — v0.1.5
+## Current development — v0.1.6
 
-- [ ] Verify Trash shortcut and recent notifications on Home
-- [ ] Verify encrypted backup recovery before creating a first vault
-- [ ] Verify CSV, JSON, and ZIP import/export, including common CSV headers
-- [ ] Confirm existing encrypted vaults remain compatible
-- [ ] Verify malformed imports leave the current vault unchanged
+- [ ] Verify password history remains encrypted and is capped at 10 changes
+- [ ] Verify password-strength feedback on login forms and generator
+- [ ] Verify Android Autofill saves only after explicit user confirmation
+- [ ] Verify Autofill matches exact verified website domains and trusted app package IDs
+- [ ] Complete compact-screen, text-scaling, and screen-reader checks
+- [ ] Resolve the dependency-license compatibility decision
+- [ ] Configure and verify a persistent Android release-signing key
+- [ ] Obtain an independent cryptographic and threat-model review
 
-## v0.1.5 — Home and portable data
+## v0.1.6 — Credential safety and release hardening
 
-- Move Trash into the Home screen's top area
-- Add a recent security-notification preview
-- Offer encrypted backup recovery on first launch
-- Import and export CSV, JSON, and ZIP formats
-- Reduce avoidable release workflow overhead
-- Review app flows and document limitations
+- Keep the latest 10 previous passwords inside the encrypted vault
+- Show a local password-strength estimate while editing and generating passwords
+- Review Android Autofill save requests before storing new logins
+- Match website credentials only to exact Android-verified domains
+- Match native-app credentials only to trusted package IDs
+- Add compact-screen and larger-text regression coverage
+- Inventory resolved dependency licenses and document the threat model
+- Pin the Flutter build toolchain and require persistent release signing
 
 ## Remaining roadmap
 
 Only unfinished work is listed here. Completed foundation and platform features are intentionally omitted.
 
-- [ ] Password history and strength feedback
-- [ ] Password-manager Autofill save flow
-- [ ] Accessibility and compact-screen verification
-- [ ] Independent cryptographic and threat-model review
-- [ ] Dependency and license audit
-- [ ] Reproducible, signed release builds
+- [ ] Interoperable passkeys only if a trusted WebAuthn relying-party service and verified domain association are approved
 
 ### Passkeys
 
@@ -76,20 +76,15 @@ Interoperable website passkeys are deferred. WebAuthn requires a relying-party v
 
 ## Release roadmap
 
-### v0.1.5 — Home and portable data
+### v0.1.6 — verification and release hardening
 
-- [ ] Verify Home Trash and recent-notification areas
-- [ ] Verify first-run encrypted backup recovery
-- [ ] Verify CSV, JSON, and ZIP import/export
-- [ ] Verify compatibility with existing encrypted vaults
-- [ ] Complete regression and Android device testing
+- [ ] Verify password history encryption and retention
+- [ ] Verify Autofill save/fill flows on physical Android devices
+- [ ] Complete accessibility and compact-screen testing
+- [ ] Resolve dependency license compatibility
+- [ ] Configure permanent APK signing and verify checksums
+- [ ] Obtain an independent cryptographic review
 
-### Later milestones
-
-- [ ] Password history and strength feedback
-- [ ] Autofill save flow
-- [ ] Interoperable passkeys only if a trusted relying-party service is approved
-- [ ] Independent security review and release hardening
 
 ## ⭐ Star history
 
@@ -117,14 +112,22 @@ Install the APK from GitHub Releases. Android may ask you to allow installation 
 
 ## Build from source
 
-Requirements: Flutter stable and the Android SDK.
+Requirements: Flutter 3.50.2 and the Android SDK.
 
 ```bash
 git clone https://github.com/HexaGhost-09/2Password.git
 cd 2Password
-flutter pub get
+flutter pub get --enforce-lockfile
 flutter run
 ```
+
+## Release signing
+
+The release workflow requires a persistent Android keystore. See [release signing instructions](docs/RELEASE_SIGNING.md). Do not install a permanently signed build over v0.1.5 without first exporting and verifying an encrypted backup; earlier CI builds used an ephemeral debug signing key.
+
+## Dependency and license status
+
+The resolved dependency inventory is in [DEPENDENCIES.md](DEPENDENCIES.md). The Autofill plugin declares AGPL-3.0 upstream while this repository currently declares GPL-3.0; legal compatibility must be resolved before distributing combined binaries.
 
 ## Security status
 
