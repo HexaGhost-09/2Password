@@ -439,7 +439,7 @@ void main() {
       notes: '',
     );
     await backupSource.addEntry(title: 'Deleted before backup', username: '', password: '', notes: '');
-    final deletedId = backupSource.entries.last['id'] as String;
+    final deletedId = backupSource.entries.firstWhere((entry) => entry['title'] == 'Deleted before backup')['id'] as String;
     await backupSource.deleteEntry(deletedId);
     final backup = await backupSource.exportEncryptedBackup('backup recovery password 123');
 
@@ -492,16 +492,21 @@ void main() {
   });
   test('password monitor detects reused weak and common passwords', () async {
     final service = VaultService(storage: MemoryVaultStorage(), memoryKiB: 1024, iterations: 1);
-    await service.initialize(); await service.createVault('correct horse battery staple');
+    await service.initialize();
+    await service.createVault('correct horse battery staple');
     await service.addEntry(title: 'First', username: 'a', password: 'password123', notes: '');
     await service.addEntry(title: 'Second', username: 'b', password: 'password123', notes: '');
-    final findings = service.passwordMonitorFindings();
+    expect(service.recentPasswordNotifications, isEmpty);
+    final findings = service.scanPasswordMonitor();
     expect(findings.where((f) => f['kind'] == 'Reused password'), hasLength(2));
     expect(findings.where((f) => f['kind'] == 'Weak password'), hasLength(2));
     expect(findings.where((f) => f['kind'] == 'Common password'), hasLength(2));
-    expect(findings.toString(), isNot(contains('password123'))); service.dispose();
+    expect(findings.toString(), isNot(contains('password123')));
+    expect(service.recentPasswordNotifications, hasLength(findings.length));
+    await service.lock();
+    expect(service.recentPasswordNotifications, isEmpty);
+    service.dispose();
   });
-
 
   test('portable JSON CSV and ZIP exports import encrypted vault records', () async {
     final source = VaultService(storage: MemoryVaultStorage(), memoryKiB: 1024, iterations: 1);
