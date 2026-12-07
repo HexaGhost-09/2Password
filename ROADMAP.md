@@ -34,13 +34,13 @@ This roadmap is directional. Security milestones require independent review befo
 - [x] Dedicated authenticator collection inside encrypted vault
 - [x] Scan standard TOTP `otpauth://` QR codes
 
-## Phase 5 — Backup and recovery
-- [ ] Encrypted backup and restore
-- [ ] Recovery workflow
+## Phase 5 — Backup and recovery (v0.1.1)
+- [x] Encrypted backup and restore with a separate backup password
+- [x] Recovery workflow using a backup file and a new master password
 
 ## Phase 6 — Release readiness
 - [ ] Dependency and license audit
-- [ ] External security assessment
+- [ ] Independent security review by an external reviewer
 - [ ] Reproducible, signed release builds
 - [ ] Accessibility and cross-platform testing
 - [ ] Stable 1.0 only after security and recovery criteria are met
@@ -53,7 +53,7 @@ This roadmap is directional. Security milestones require independent review befo
 - `0.0.8` — vault write reliability and envelope validation
 - `0.0.9` — Android biometric unlock, Autofill filling, and TOTP
 - `0.1.0` — GitHub update checker, APK installer, and standalone QR-scannable authenticator
-- `0.1.0` — expanded local vault item types and import/export
-- `0.2.0` — encrypted backup and recovery
+- `0.1.1` — encrypted backup, restore, recovery, and home navigation cleanup
+- `0.2.0` — expanded local vault item types and import/export
 - `0.3.0` — expanded platform integration and usability
 - `1.0.0` — stable release after independent security review
