@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.0.9] - 2026-12-07
+
+### Added
+- Android biometric unlock backed by a separate Android Keystore-protected storage entry containing only the derived vault key. The master password is never stored.
+- Android Autofill service integration. Saved login datasets are returned only after the user unlocks the vault; Android must have 2Password selected as the Autofill provider.
+- TOTP authenticator tab with Base32 secret validation, RFC 6238 SHA-1 codes, six-digit/30-second defaults, and timed refresh.
+- TOTP secrets are persisted inside the existing AES-256-GCM encrypted vault.
+- Automated tests for biometric-key restore, encrypted TOTP persistence, RFC 6238 test vectors, and secret validation.
+
+### Improved
+- Upgraded flutter_secure_storage through its v10 migration path so existing v9 secure-storage data can migrate.
+- Added release-time Android manifest and Autofill activity configuration.
+
+### Limitations
+- Android Autofill fills saved credentials after authentication; saving newly created credentials from other apps is not implemented.
+- Biometric and Autofill flows still require physical-device verification across supported Android versions.
+- No independent security audit has been performed.
+
+
 ## [0.0.8] - 2026-12-07
 
 ### Improved
