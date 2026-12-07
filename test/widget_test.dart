@@ -323,7 +323,7 @@ void main() {
 
   test('encrypted backup restores logins and authenticator codes', () async {
     final sourceStorage = MemoryVaultStorage();
-    final source = VaultService(storage: sourceStorage, memoryKiB: 1024, iterations: 1);
+    final source = VaultService(storage: sourceStorage, memoryKiB: 1024, iterations: 1, backupMemoryKiB: 1024, backupIterations: 1);
     await source.initialize();
     await source.createVault('source master password 123');
     await source.addEntry(
@@ -346,6 +346,8 @@ void main() {
       storage: MemoryVaultStorage(),
       memoryKiB: 1024,
       iterations: 1,
+      backupMemoryKiB: 1024,
+      backupIterations: 1,
     );
     await target.initialize();
     await target.createVault('target master password 123');
@@ -367,6 +369,8 @@ void main() {
       storage: MemoryVaultStorage(),
       memoryKiB: 1024,
       iterations: 1,
+      backupMemoryKiB: 1024,
+      backupIterations: 1,
     );
     await backupSource.initialize();
     await backupSource.createVault('original master password 123');
@@ -383,6 +387,8 @@ void main() {
       biometricStorage: MemoryBiometricKeyStorage(),
       memoryKiB: 1024,
       iterations: 1,
+      backupMemoryKiB: 1024,
+      backupIterations: 1,
     );
     await local.initialize();
     await local.createVault('forgotten master password 123');
