@@ -82,7 +82,7 @@ jobs:
               exit 0
             fi
             if [ "$attempt" -lt 4 ]; then
-              delay=$((attempt * 30))
+              delay=$((attempt * 45))
               echo "Gradle dependency/build attempt failed; retrying in $delay seconds."
               sleep "$delay"
             fi
