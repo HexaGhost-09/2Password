@@ -23,7 +23,7 @@ A free and open-source, local-first password manager built with Flutter.
   <img src="https://img.shields.io/badge/VIEW-SOURCE-10150C?style=for-the-badge&logo=github&logoColor=white&labelColor=30382A&color=10150C" alt="View source code" />
 </a>
 
-**Latest version: [v0.0.4](https://github.com/HexaGhost-09/2Password/releases/tag/v0.0.4)** · Android APK
+**Latest version: [v0.0.5](https://github.com/HexaGhost-09/2Password/releases/tag/v0.0.5)** · Android APK
 
 </div>
 
@@ -46,7 +46,10 @@ The app uses a clean, dark interface with a lime-green identity and focuses on k
 | Argon2id key derivation | <img src="https://img.shields.io/badge/IMPLEMENTED-B7F36B?style=flat-square&labelColor=10150C" alt="Implemented" /> |
 | AES-256-GCM authenticated encryption | <img src="https://img.shields.io/badge/IMPLEMENTED-B7F36B?style=flat-square&labelColor=10150C" alt="Implemented" /> |
 | Encrypted local vault persistence | <img src="https://img.shields.io/badge/IMPLEMENTED-B7F36B?style=flat-square&labelColor=10150C" alt="Implemented" /> |
-| Create, view, search and delete logins | <img src="https://img.shields.io/badge/IMPLEMENTED-B7F36B?style=flat-square&labelColor=10150C" alt="Implemented" /> |
+| Create, view, edit, search and delete logins | <img src="https://img.shields.io/badge/IMPLEMENTED-B7F36B?style=flat-square&labelColor=10150C" alt="Implemented" /> |
+| Categories and category filters | <img src="https://img.shields.io/badge/IMPLEMENTED-B7F36B?style=flat-square&labelColor=10150C" alt="Implemented" /> |
+| Inactivity auto-lock | <img src="https://img.shields.io/badge/IMPLEMENTED-B7F36B?style=flat-square&labelColor=10150C" alt="Implemented" /> |
+| Timed clipboard clearing | <img src="https://img.shields.io/badge/IMPLEMENTED-B7F36B?style=flat-square&labelColor=10150C" alt="Implemented" /> |
 | Favorites | <img src="https://img.shields.io/badge/IMPLEMENTED-B7F36B?style=flat-square&labelColor=10150C" alt="Implemented" /> |
 | Password generator | <img src="https://img.shields.io/badge/IMPLEMENTED-B7F36B?style=flat-square&labelColor=10150C" alt="Implemented" /> |
 | Manual vault lock | <img src="https://img.shields.io/badge/IMPLEMENTED-B7F36B?style=flat-square&labelColor=10150C" alt="Implemented" /> |
@@ -69,12 +72,13 @@ A lightweight sprint-style view of the project. These are feature milestones, no
 </details>
 
 <details>
-<summary><strong>Milestone 02 — Everyday usability</strong> · Planned</summary>
+<summary><strong>Milestone 02 — Everyday usability</strong> · v0.0.5</summary>
 
-- [ ] Edit entries and organize categories
-- [ ] Inactivity auto-lock
-- [ ] Clipboard clearing
-- [ ] Improved accessibility and UI polish
+- [x] Edit existing login entries
+- [x] Create custom categories and filter the vault by category
+- [x] Auto-lock after 5 minutes of inactivity or 5 minutes in the background
+- [x] Clear copied passwords after 30 seconds when supported by the platform
+- [x] Improve accessibility labels and editing UI
 </details>
 
 <details>
@@ -141,7 +145,7 @@ Important limitations:
 - No independent security audit has been performed.
 - The master password is not stored. If it is lost, the vault cannot currently be recovered.
 - Encrypted backup and recovery are not available yet.
-- Clipboard clearing and inactivity auto-lock are not implemented yet.
+- Clipboard clearing is best-effort: some Android versions or clipboard providers may restrict clipboard reads, so clearing cannot be guaranteed.
 - Biometrics, Android Autofill, TOTP and cloud sync are not implemented yet.
 
 Please read [SECURITY.md](SECURITY.md) before reporting or relying on security claims. Never reuse a weak master password.
@@ -159,7 +163,7 @@ Issues, bug reports and thoughtful contributions are welcome.
 | | |
 |---|---|
 | App name | 2Password |
-| Current release | [v0.0.4](https://github.com/HexaGhost-09/2Password/releases/tag/v0.0.4) |
+| Current release | [v0.0.5](https://github.com/HexaGhost-09/2Password/releases/tag/v0.0.5) |
 | Platform | Android |
 | Application ID | `com.two.password.app` |
 | License | [GNU GPL v3.0](LICENSE) |
