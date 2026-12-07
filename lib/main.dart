@@ -62,9 +62,16 @@ class _AppState extends State<TwoPasswordApp> with WidgetsBindingObserver {
     service = widget.service ?? VaultService();
     service.addListener(_handleServiceChange);
     service.initialize();
-    if (widget.autofillMode) { _showOnboarding = false; } else {
-      service.shouldShowOnboarding().then((show) { if (mounted) setState(() => _showOnboarding = show); })
-        .catchError((_) { if (mounted) setState(() => _showOnboarding = false); });
+    // Injected services are used by tests and embedding hosts; keep their
+    // startup deterministic and leave first-run onboarding to the normal app.
+    if (widget.autofillMode || widget.service != null) {
+      _showOnboarding = false;
+    } else {
+      service.shouldShowOnboarding().then((show) {
+        if (mounted) setState(() => _showOnboarding = show);
+      }).catchError((_) {
+        if (mounted) setState(() => _showOnboarding = false);
+      });
     }
     service.getIdleTimeoutMinutes().then((minutes) {
       if (!mounted) return;
