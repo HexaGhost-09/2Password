@@ -22,6 +22,13 @@ class FailingVaultStorage implements VaultStorage {
   Future<void> delete() => inner.delete();
 }
 
+class TestBiometricAuthenticator implements BiometricAuthenticator {
+  TestBiometricAuthenticator({this.result = true});
+  final bool result;
+  @override
+  Future<bool> authenticate({required String reason}) async => result;
+}
+
 class MemoryBiometricKeyStorage implements BiometricKeyStorage {
   String? value;
   @override
@@ -41,6 +48,7 @@ void main() {
     final service = VaultService(
       storage: storage,
       biometricStorage: biometric,
+      biometricAuthenticator: TestBiometricAuthenticator(),
       memoryKiB: 1024,
       iterations: 1,
     );
@@ -59,6 +67,25 @@ void main() {
     expect(service.entries.single['password'], 'private-secret');
     await service.disableBiometricUnlock();
     expect(await service.biometricUnlockEnabled, isFalse);
+    service.dispose();
+  });
+
+  test('biometric unlock refuses access when authentication is cancelled', () async {
+    final storage = MemoryVaultStorage();
+    final biometric = MemoryBiometricKeyStorage();
+    final service = VaultService(
+      storage: storage,
+      biometricStorage: biometric,
+      biometricAuthenticator: TestBiometricAuthenticator(result: false),
+      memoryKiB: 1024,
+      iterations: 1,
+    );
+    await service.initialize();
+    await service.createVault('correct horse battery staple');
+    await service.enableBiometricUnlock();
+    await service.lock();
+    expect(await service.unlockWithBiometrics(), isFalse);
+    expect(service.isUnlocked, isFalse);
     service.dispose();
   });
 
