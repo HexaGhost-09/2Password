@@ -12,7 +12,7 @@ abstract interface class VaultStorage {
 }
 
 class SecureVaultStorage implements VaultStorage {
-  SecureVaultStorage() : _storage = const FlutterSecureStorage();
+  SecureVaultStorage() : _storage = FlutterSecureStorage();
   final FlutterSecureStorage _storage;
   static const _key = '2password.encrypted.vault.v1';
 
@@ -38,6 +38,7 @@ class SecureBiometricKeyStorage implements BiometricKeyStorage {
       : _protected = FlutterSecureStorage(
           aOptions: AndroidOptions.biometric(
             enforceBiometrics: true,
+            requireBiometricConfirmation: true,
             biometricPromptTitle: 'Unlock 2Password',
             biometricPromptSubtitle: 'Authenticate to access your vault key',
           ),
