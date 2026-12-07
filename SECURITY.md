@@ -10,7 +10,7 @@
 
 The master password is not stored by the app. Biometric unlock requires a fresh Android system biometric authentication before the protected vault key can be accessed. Autofill supplies saved login data only after the vault has been unlocked. TOTP secrets are stored inside the encrypted vault.
 
-Encrypted backup and restore are supported. Backups use a separate password with Argon2id and AES-256-GCM. Keep the backup file and its password separately; losing either means the backup cannot be restored.
+Encrypted backup and restore are supported. Portable CSV, JSON, and ZIP import/export is available, but these formats are plaintext and include credentials and authenticator secrets. Use encrypted `.2pvault` files for protected backups. Backups use a separate password with Argon2id and AES-256-GCM. Keep the backup file and its password separately; losing either means the backup cannot be restored.
 
 Clipboard clearing is best-effort because Android and clipboard providers can restrict access. Do not assume copied secrets are always cleared automatically.
 

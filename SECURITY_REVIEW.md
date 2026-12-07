@@ -26,6 +26,7 @@ An independent reviewer should assess the actual implementation, including:
 - Cryptographic design, Argon2id parameters, salt and nonce handling, and key lifecycle.
 - Vault encryption, envelope validation, tamper rejection, and failure handling.
 - Backup encryption, restore validation, and recovery behavior.
+- CSV, JSON, and ZIP parsing/export, plaintext file handling, and import transaction safety.
 - Android Keystore and biometric authentication lifecycle.
 - Autofill disclosure boundaries and authentication gating.
 - TOTP provisioning URI parsing and QR scanning.

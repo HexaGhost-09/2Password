@@ -1,5 +1,19 @@
 # Roadmap
 
+## v0.1.5 — Home, recovery, and portable data
+
+- [ ] Verify Trash shortcut and deleted-item count on Home
+- [ ] Verify recent notification preview and full notification centre navigation
+- [ ] Verify encrypted backup recovery on first launch before vault creation
+- [ ] Verify CSV import/export and common password-manager headers
+- [ ] Verify JSON import/export and malformed-file rejection
+- [ ] Verify ZIP import/export and archive integrity
+- [ ] Confirm imports append without replacing existing vault records
+- [ ] Confirm existing encrypted vaults remain compatible
+- [ ] Complete regression review and physical-device testing
+- [ ] Verify release workflow build-time improvements
+
+
 Only unfinished work is listed below. Completed features are intentionally omitted.
 
 ## v0.1.4 — Website field and security centre

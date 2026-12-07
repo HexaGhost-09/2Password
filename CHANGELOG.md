@@ -1,5 +1,26 @@
 # Changelog
 
+## [0.1.5] - 2026-12-07
+
+### Added
+- Move Trash access to the top of Home with a live deleted-item count.
+- Add a Recent notifications preview and shortcut to the full notification centre.
+- Make encrypted backup recovery available on first launch, before a local vault exists.
+- Add portable CSV, JSON, and ZIP import/export. Imports append to the unlocked vault and preserve the existing vault contents.
+- Include JSON, CSV, and a plaintext warning note in ZIP exports.
+
+### Security and compatibility
+- Portable CSV, JSON, and ZIP exports are unencrypted and contain credentials and authenticator secrets. Use `.2pvault` encrypted backups for protected recovery.
+- Malformed imports are validated before committing changes; the encrypted vault format is unchanged.
+
+### Build
+- Remove verbose Gradle output and the unnecessary package-index refresh; retain dependency caching, analysis, tests, and transient-failure retries.
+
+### Verification
+- Automated portable-format round-trip, common CSV compatibility, and malformed-import tests are required before publication.
+- Android file-picker, first-run recovery, and Home navigation still require physical-device verification.
+
+
 ## [0.1.4] - 2026-12-07
 
 ### Added

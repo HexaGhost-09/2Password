@@ -23,7 +23,7 @@ A free and open-source, local-first password manager built with Flutter.
   <img src="https://img.shields.io/badge/VIEW-SOURCE-10150C?style=for-the-badge&logo=github&logoColor=white&labelColor=30382A&color=10150C" alt="View source code" />
 </a>
 
-**Release target: v0.1.4** · Android APK
+**Release target: v0.1.5** · Android APK
 
 </div>
 
@@ -38,12 +38,22 @@ A free and open-source, local-first password manager built with Flutter.
 
 The app uses a clean, dark interface with a lime-green identity and focuses on keeping the core experience simple. Login records can store their website URL, and the Password Monitor checks reused, short, and common weak passwords locally. The notification centre shows local security alerts and can manually check GitHub Releases for updates.
 
-## Current development — v0.1.4
+## Current development — v0.1.5
 
-- [ ] Verify login website URL create/edit/display on Android
-- [ ] Verify Password Monitor scans duplicate, short, and common weak passwords
-- [ ] Verify in-app security alerts and manual update check
-- [ ] Confirm existing v0.1.3 vaults open without migration or data loss
+- [ ] Verify Trash shortcut and recent notifications on Home
+- [ ] Verify encrypted backup recovery before creating a first vault
+- [ ] Verify CSV, JSON, and ZIP import/export, including common CSV headers
+- [ ] Confirm existing encrypted vaults remain compatible
+- [ ] Verify malformed imports leave the current vault unchanged
+
+## v0.1.5 — Home and portable data
+
+- Move Trash into the Home screen's top area
+- Add a recent security-notification preview
+- Offer encrypted backup recovery on first launch
+- Import and export CSV, JSON, and ZIP formats
+- Reduce avoidable release workflow overhead
+- Review app flows and document limitations
 
 ## Remaining roadmap
 
@@ -61,9 +71,13 @@ Only unfinished work is listed here. Completed foundation and platform features 
 
 Interoperable website passkeys are deferred. WebAuthn requires a relying-party verification service and verified domain association; the current local-only architecture deliberately has neither. Device biometrics are not a substitute for website passkeys.
 
+## Import and export
+
+2Password supports portable CSV, JSON, and ZIP transfer. Imports append records to the unlocked vault. CSV and JSON are plaintext, and ZIP contains plaintext JSON and CSV files. Use the encrypted `.2pvault` backup for protected recovery.
+
 ## Release roadmap
 
-### Milestone 08 — Vault web origins and security centre · v0.1.4
+### Milestone 08 — Vault web origins and security centre · v0.1.5
 
 - [ ] Verify website field on login entries
 - [ ] Verify manual Password Monitor scans
@@ -93,7 +107,7 @@ If you find 2Password useful, consider giving the project a star. It helps other
 <div align="center">
 
 <a href="https://github.com/HexaGhost-09/2Password/releases/latest">
-  <img src="https://img.shields.io/badge/⬇%20DOWNLOAD%20ANDROID%20APK-v0.1.4-B7F36B?style=for-the-badge&labelColor=10150C" alt="Download 2Password for Android" />
+  <img src="https://img.shields.io/badge/⬇%20DOWNLOAD%20ANDROID%20APK-v0.1.5-B7F36B?style=for-the-badge&labelColor=10150C" alt="Download 2Password for Android" />
 </a>
 
 **[Open all releases](https://github.com/HexaGhost-09/2Password/releases)** · **[View release notes](CHANGELOG.md)**
@@ -147,7 +161,7 @@ Issues, bug reports and thoughtful contributions are welcome.
 | | |
 |---|---|
 | App name | 2Password |
-| Current target | v0.1.4 |
+| Current target | v0.1.5 |
 | Platform | Android |
 | Application ID | `com.two.password.app` |
 | License | [GNU GPL v3.0](LICENSE) |

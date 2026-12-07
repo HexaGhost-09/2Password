@@ -24,7 +24,7 @@ Use concise imperative messages, for example: `feat: add vault entry model`, `fi
 
 ## Development setup
 
-Application setup instructions will be added when the app scaffold lands. Until then, this repository contains project documentation and GitHub automation only.
+Install Flutter stable and the Android SDK, then run `flutter pub get`, `dart format .`, `flutter analyze`, and `flutter test`. Use synthetic credentials only in tests. Portable exports are plaintext and must not be committed or shared.
 
 ## Code of conduct
 
