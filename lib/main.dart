@@ -294,7 +294,7 @@ class _GeneratorState extends State<GeneratorPanel> {
           },icon: const Icon(Icons.copy)),
         ]),
       ])),
-    const SizedBox(height: 24),Row(children: [const Text('Password length'),const Spacer(),Text(length.toString()+' characters',style: const TextStyle(color: accent))]),
+    const SizedBox(height: 24),Wrap(alignment: WrapAlignment.spaceBetween,crossAxisAlignment: WrapCrossAlignment.center,spacing: 8,runSpacing: 4,children: [const Text('Password length'),Text('$length characters',style: const TextStyle(color: accent))]),
     Slider(value: length.toDouble(),min: 8,max: 48,divisions: 40,onChanged: (v) => setState(() => length = v.round())),
     SwitchListTile(contentPadding: EdgeInsets.zero,title: const Text('Include numbers'),value: numbers,onChanged: (v) => setState(() => numbers = v)),
     SwitchListTile(contentPadding: EdgeInsets.zero,title: const Text('Include symbols'),value: symbols,onChanged: (v) => setState(() => symbols = v)),
