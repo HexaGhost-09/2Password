@@ -495,4 +495,23 @@ void main() {
     expect(findings.where((f) => f['kind'] == 'Common password'), hasLength(2));
     expect(findings.toString(), isNot(contains('password123'))); service.dispose();
   });
+
+  test('login website URL is encrypted and preserved across vault reopen', () async {
+    final storage = MemoryVaultStorage();
+    final service = VaultService(storage: storage, memoryKiB: 1024, iterations: 1);
+    await service.initialize();
+    await service.createVault('correct horse battery staple');
+    await service.addEntry(
+      title: 'Website login',
+      username: 'user@example.com',
+      password: 'a-long-private-password',
+      notes: '',
+      fields: const {'username': 'user@example.com', 'password': 'a-long-private-password', 'website': 'https://example.com/login'},
+    );
+    expect(storage.value, isNot(contains('https://example.com/login')));
+    await service.lock();
+    expect(await service.unlock('correct horse battery staple'), isTrue);
+    expect(service.entries.single['fields']['website'], 'https://example.com/login');
+    service.dispose();
+  });
 }
