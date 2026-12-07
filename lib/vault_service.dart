@@ -243,14 +243,18 @@ class VaultService extends ChangeNotifier {
       // v0.0.9 and earlier stored a bare entries array. Read it unchanged and
       // migrate to the structured payload on the next successful save.
       final rawEntries = decoded is List ? decoded : (decoded as Map)['entries'] as List<dynamic>;
-      final restoredEntries = rawEntries.map((item) {
-        final entry = Map<String, dynamic>.from(item as Map);
-        entry['category'] = (entry['category'] as String?) ?? 'Uncategorized';
-        return entry;
-      }).toList();
       final restoredCodes = decoded is Map
           ? ((decoded['authenticatorCodes'] as List<dynamic>? ?? []).map((item) => Map<String, dynamic>.from(item as Map)).toList())
           : <Map<String, dynamic>>[];
+      final restoredEntries = rawEntries.map((item) {
+        final entry = Map<String, dynamic>.from(item as Map);
+        entry['category'] = (entry['category'] as String?) ?? 'Uncategorized';
+        final legacySecret = entry.remove('totpSecret') as String?;
+        if (legacySecret != null && legacySecret.isNotEmpty) {
+          restoredCodes.add({'id': 'migrated-${entry['id']}', 'issuer': entry['title'] ?? 'Authenticator', 'account': entry['username'] ?? '', 'secret': legacySecret, 'digits': 6, 'period': 30});
+        }
+        return entry;
+      }).toList();
       _key = key;
       entries = restoredEntries;
       authenticatorCodes = restoredCodes;
@@ -332,7 +336,6 @@ class VaultService extends ChangeNotifier {
     required String password,
     required String notes,
     String category = 'Uncategorized',
-    String? totpSecret,
   }) =>
       _commitMutation(() {
         entries.insert(0, {
@@ -344,8 +347,6 @@ class VaultService extends ChangeNotifier {
           'category':
               category.trim().isEmpty ? 'Uncategorized' : category.trim(),
           'favorite': false,
-          if (totpSecret != null && totpSecret.trim().isNotEmpty)
-            'totpSecret': totpSecret.replaceAll(' ', '').toUpperCase(),
         });
       });
 
@@ -356,7 +357,6 @@ class VaultService extends ChangeNotifier {
     required String password,
     required String notes,
     required String category,
-    String? totpSecret,
   }) =>
       _commitMutation(() {
         final index = entries.indexWhere((entry) => entry['id'] == id);
@@ -369,10 +369,6 @@ class VaultService extends ChangeNotifier {
           'notes': notes,
           'category':
               category.trim().isEmpty ? 'Uncategorized' : category.trim(),
-          if (totpSecret != null && totpSecret.trim().isNotEmpty)
-            'totpSecret': totpSecret.replaceAll(' ', '').toUpperCase(),
-          if (totpSecret != null && totpSecret.trim().isEmpty)
-            'totpSecret': null,
         };
       });
 
