@@ -420,6 +420,7 @@ void main() {
     await tester.pumpWidget(MaterialApp(home: VaultHome(service: service)));
     expect(find.byIcon(Icons.tune_rounded), findsOneWidget);
     expect(find.text('Settings'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
     service.dispose();
   });
 }
