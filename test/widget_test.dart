@@ -496,6 +496,62 @@ void main() {
     expect(findings.toString(), isNot(contains('password123'))); service.dispose();
   });
 
+
+  test('portable JSON CSV and ZIP exports import encrypted vault records', () async {
+    final source = VaultService(storage: MemoryVaultStorage(), memoryKiB: 1024, iterations: 1);
+    await source.initialize();
+    await source.createVault('correct horse battery staple');
+    await source.addEntry(title: 'Mail, personal', username: 'user@example.com',
+      password: 'portable-secret', notes: 'line one\nline two',
+      fields: const {'website': 'https://example.com/login'});
+    await source.addAuthenticatorCode(issuer: 'Example', account: 'user@example.com',
+      secret: 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ');
+    final json = source.exportPortableJson();
+    final csv = source.exportPortableCsv();
+    final zip = await source.exportPortableZip();
+    for (final data in [('json', utf8.encode(json)),('csv', utf8.encode(csv)),('zip', zip)]) {
+      final target = VaultService(storage: MemoryVaultStorage(), memoryKiB: 1024, iterations: 1);
+      await target.initialize();
+      await target.createVault('another correct horse battery');
+      await target.importPortableData(data.$1, data.$2);
+      expect(target.entries, hasLength(1));
+      expect(target.entries.single['title'], 'Mail, personal');
+      expect(target.entries.single['password'], 'portable-secret');
+      expect(target.entries.single['fields']['website'], 'https://example.com/login');
+      expect(target.entries.single['notes'], 'line one\nline two');
+      expect(target.authenticatorCodes, hasLength(1));
+      expect(target.authenticatorCodes.single['secret'], 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ');
+      target.dispose();
+    }
+    source.dispose();
+  });
+
+  test('Bitwarden-style CSV login row preserves TOTP and website fields', () async {
+    final service = VaultService(storage: MemoryVaultStorage(), memoryKiB: 1024, iterations: 1);
+    await service.initialize();
+    await service.createVault('correct horse battery staple');
+    const csv = 'folder,favorite,type,name,notes,login_uri,login_username,login_password,login_totp\n'
+        'Personal,true,login,Example,Note,https://example.com,user@example.com,password123,GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ\n';
+    await service.importPortableData('csv', utf8.encode(csv));
+    expect(service.entries.single['title'], 'Example');
+    expect(service.entries.single['fields']['website'], 'https://example.com');
+    expect(service.authenticatorCodes, hasLength(1));
+    service.dispose();
+  });
+
+  test('portable import rejects malformed data without changing vault', () async {
+    final service = VaultService(storage: MemoryVaultStorage(), memoryKiB: 1024, iterations: 1);
+    await service.initialize();
+    await service.createVault('correct horse battery staple');
+    await service.addEntry(title: 'Existing', username: 'user', password: 'safe', notes: '');
+    await expectLater(service.importPortableData('json', utf8.encode('{"entries":"invalid"}')),
+      throwsA(isA<FormatException>()));
+    expect(service.entries, hasLength(1));
+    expect(service.entries.single['title'], 'Existing');
+    service.dispose();
+  });
+
+
   test('login website URL is encrypted and preserved across vault reopen', () async {
     final storage = MemoryVaultStorage();
     final service = VaultService(storage: storage, memoryKiB: 1024, iterations: 1);

@@ -815,21 +815,30 @@ class VaultService extends ChangeNotifier {
     final items=<Map<String,dynamic>>[];final codes=<Map<String,dynamic>>[];
     for(final row in rows.skip(1)) {
       final type=get(row,['type']).toLowerCase(),secret=get(row,['secret','totp','login_totp']);
-      if(type=='authenticator'||secret.isNotEmpty) {
+      if(type=='authenticator') {
         if(secret.isNotEmpty) codes.add(_portableAuthenticator({'issuer':get(row,['issuer']),
           'account':get(row,['account','username','login_username']),'secret':secret,
           'digits':get(row,['digits']),'period':get(row,['period'])},codes.length));
         continue;
       }
       final name=get(row,['title','name']),username=get(row,['username','login_username','user']),password=get(row,['password','login_password']);
-      if(name.isEmpty&&username.isEmpty&&password.isEmpty) continue;
+      if(name.isEmpty&&username.isEmpty&&password.isEmpty) {
+        if(secret.isNotEmpty) codes.add(_portableAuthenticator({'issuer':get(row,['issuer']),
+          'account':get(row,['account','username','login_username']),'secret':secret,
+          'digits':get(row,['digits']),'period':get(row,['period'])},codes.length));
+        continue;
+      }
       Map<String,dynamic> fields={};final rawFields=get(row,['fields_json']);
       if(rawFields.isNotEmpty){try{final parsed=jsonDecode(rawFields);if(parsed is Map)fields=Map<String,dynamic>.from(parsed);}catch(_){}}
       final website=get(row,['website','url','login_uri','uri']);if(website.isNotEmpty)fields['website']=website;
-      items.add(_portableEntry({'type':type=='securenote'?'secureNote':'login',
-        'title':name.isEmpty?'Imported login':name,'username':username,'password':password,
-        'notes':get(row,['notes','note']),'category':get(row,['category','folder']),
-        'favorite':get(row,['favorite'])=='true','fields':fields},items.length));
+      final mappedType=switch(type){'securenote'=>'secureNote','identity'=>'identity','paymentcard'=>'paymentCard',_=>'login'};
+      items.add(_portableEntry({'type':mappedType,'title':name.isEmpty?'Imported login':name,
+        'username':username,'password':password,'notes':get(row,['notes','note']),
+        'category':get(row,['category','folder']),'favorite':get(row,['favorite'])=='true',
+        'fields':fields},items.length));
+      if(secret.isNotEmpty) codes.add(_portableAuthenticator({'issuer':get(row,['issuer']),
+        'account':get(row,['account','username','login_username']),'secret':secret,
+        'digits':get(row,['digits']),'period':get(row,['period'])},codes.length));
     }
     return {'entries':items,'authenticatorCodes':codes};
   }
