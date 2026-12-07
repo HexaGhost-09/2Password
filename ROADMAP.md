@@ -24,7 +24,7 @@ This roadmap is directional. Security milestones require independent review befo
 - [ ] Accessibility and broader device-size testing
 
 ## Phase 3 — Platform integration (v0.0.9)
-- [x] Android biometric unlock backed by Android Keystore-protected secure storage
+- [x] Android biometric unlock with a fresh system challenge and Android Keystore-encrypted key storage
 - [x] Android Autofill service with vault authentication before credential disclosure (saving new credentials is future work)
 - [x] TOTP authenticator support with encrypted secret storage and RFC 6238-compatible codes
 
