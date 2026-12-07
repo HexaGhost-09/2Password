@@ -527,7 +527,7 @@ class VaultService extends ChangeNotifier {
   String _csvCell(Object? value) {
     final text = value?.toString() ?? '';
     if (text.contains(',') || text.contains('"') || text.contains('\n') || text.contains('\r')) {
-      return '"\${text.replaceAll('"', '""')}"';
+      return '"${text.replaceAll('"', '""')}"';
     }
     return text;
   }
@@ -594,7 +594,7 @@ class VaultService extends ChangeNotifier {
     final title=(item['title']??item['name']??'Imported item').toString().trim();
     if(title.isEmpty)throw const FormatException('An imported item has no title.');
     return {
-      'id':'import-\${DateTime.now().microsecondsSinceEpoch}-$index',
+      'id':'import-${DateTime.now().microsecondsSinceEpoch}-$index',
       'type':type,'fields':fields,'title':title,
       'username':(item['username']??item['login_username']??login['username']??'').toString(),
       'password':(item['password']??item['login_password']??login['password']??'').toString(),
@@ -813,7 +813,7 @@ class VaultService extends ChangeNotifier {
   }
 }
 ).hasMatch(secret)||digits<6||digits>8||period<15||period>120) throw const FormatException('An imported authenticator code is invalid.');
-    return {'id':'import-totp-\${DateTime.now().microsecondsSinceEpoch}-$index','issuer':(code['issuer']??'Authenticator').toString(),
+    return {'id':'import-totp-${DateTime.now().microsecondsSinceEpoch}-$index','issuer':(code['issuer']??'Authenticator').toString(),
       'account':(code['account']??code['username']??'').toString(),'secret':secret,'digits':digits,'period':period};
   }
   Map<String,dynamic> _decodePortableJson(String source) {
