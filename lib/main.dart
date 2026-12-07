@@ -271,7 +271,6 @@ class _VaultHomeState extends State<VaultHome> {
       final interactive = await autofill.fillRequestedInteractive;
       if (!automatic && !interactive) return;
       final datasets = widget.service.entries.take(10).map((entry) => PwDataset(
-        id: entry['id']?.toString(),
         label: entry['title']?.toString() ?? 'Login',
         username: entry['username']?.toString() ?? '',
         password: entry['password']?.toString() ?? '',
