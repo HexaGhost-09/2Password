@@ -963,6 +963,7 @@ class _VaultHomeState extends State<VaultHome> with WidgetsBindingObserver {
         _settingsSubgroup('Authentication', Icons.fingerprint, [
           _biometricSettingsTile(),
           _autofillSettingsTile(),
+          _autofillSaveSettingsTile(),
           const ListTile(contentPadding: EdgeInsets.symmetric(horizontal: 12),leading: Icon(Icons.key_outlined),title: Text('Passkeys'),subtitle: Text('Not available in local-only mode. Website passkeys require a relying-party service and verified domain association.'),),
         ]),
       ]),
@@ -1113,6 +1114,31 @@ class _VaultHomeState extends State<VaultHome> with WidgetsBindingObserver {
               },
               child: Text(snapshot.data == true ? 'Disable' : 'Enable'),
             ),
+    ),
+  );
+
+  Widget _autofillSaveSettingsTile() => FutureBuilder<AutofillPreferences>(
+    future: AutofillService().preferences,
+    builder: (context, snapshot) => SwitchListTile(
+      contentPadding: const EdgeInsets.symmetric(horizontal: 12),
+      secondary: const Icon(Icons.save_outlined),
+      title: const Text('Offer to save new logins'),
+      subtitle: const Text('Show an in-app review when Android detects a new login.'),
+      value: snapshot.data?.enableSaving ?? true,
+      onChanged: snapshot.hasData
+          ? (enabled) async {
+              try {
+                await AutofillService().setPreferences(
+                  snapshot.data!.copyWith(enableSaving: enabled),
+                );
+                if (mounted) setState(() {});
+              } catch (_) {
+                if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('Could not update the Autofill save preference.')),
+                );
+              }
+            }
+          : null,
     ),
   );
 
