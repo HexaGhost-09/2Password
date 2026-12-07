@@ -612,14 +612,11 @@ class VaultService extends ChangeNotifier {
       'ciphertext': base64Encode(box.cipherText),
       'mac': base64Encode(box.mac.bytes),
     });
-    // Write the fully encrypted replacement before changing in-memory state.
+    // Disable the old device-bound key first. If that fails, do not replace
+    // the existing vault with a state that could leave stale biometric access.
+    await _biometricStorage.delete();
+    // The replacement is fully encrypted before it reaches local storage.
     await _storage.write(envelope);
-    try {
-      await _biometricStorage.delete();
-    } catch (_) {
-      // A stale biometric key cannot decrypt the new vault; password unlock
-      // remains available and the user can re-enable biometrics afterwards.
-    }
     _key = newKey;
     entries = restored['entries'] as List<Map<String, dynamic>>;
     authenticatorCodes =
