@@ -597,18 +597,18 @@ class VaultService extends ChangeNotifier {
     Map<String, String> fields = const {},
   }) =>
       _commitMutation(() {
+        if (!const ['login', 'secureNote', 'identity', 'paymentCard'].contains(type)) {
+          throw ArgumentError('Unsupported vault item type.');
+        }
         entries.insert(0, {
           'id': DateTime.now().microsecondsSinceEpoch.toString(),
           'type': type,
           'fields': Map<String, String>.from(fields),
-          'type': type ?? entries[index]['type'] ?? 'login',
-          'fields': fields ?? Map<String, String>.from((entries[index]['fields'] as Map?)?.map((k, v) => MapEntry(k.toString(), v.toString())) ?? const {}),
           'title': title,
           'username': username,
           'password': password,
           'notes': notes,
-          'category':
-              category.trim().isEmpty ? 'Uncategorized' : category.trim(),
+          'category': category.trim().isEmpty ? 'Uncategorized' : category.trim(),
           'favorite': false,
         });
       });
@@ -625,15 +625,22 @@ class VaultService extends ChangeNotifier {
   }) =>
       _commitMutation(() {
         final index = entries.indexWhere((entry) => entry['id'] == id);
-        if (index < 0) throw StateError('Login entry no longer exists.');
+        if (index < 0) throw StateError('Vault item no longer exists.');
+        final nextType = type ?? entries[index]['type'] ?? 'login';
+        if (!const ['login', 'secureNote', 'identity', 'paymentCard'].contains(nextType)) {
+          throw ArgumentError('Unsupported vault item type.');
+        }
         entries[index] = {
           ...entries[index],
+          'type': nextType,
+          'fields': fields ?? Map<String, String>.from(
+            (entries[index]['fields'] as Map?)?.map((k, v) => MapEntry(k.toString(), v.toString())) ?? const {},
+          ),
           'title': title,
           'username': username,
           'password': password,
           'notes': notes,
-          'category':
-              category.trim().isEmpty ? 'Uncategorized' : category.trim(),
+          'category': category.trim().isEmpty ? 'Uncategorized' : category.trim(),
         };
       });
 
