@@ -514,9 +514,11 @@ class _VaultHomeState extends State<VaultHome> {
     final controllers = <String, TextEditingController>{};
     for (final spec in specs) {
       final field = spec[1] as String;
-      controllers[field] = TextEditingController(text: itemType == 'login'
-          ? entry?[field]?.toString() ?? ''
-          : existing[field]?.toString() ?? '');
+      controllers[field] = TextEditingController(
+        text: itemType == 'login'
+            ? (entry?[field]?.toString() ?? '')
+            : (existing[field]?.toString() ?? ''),
+      );
     }
     final name = switch (itemType) {
       'secureNote' => 'Secure note',
