@@ -65,7 +65,7 @@ class _AppState extends State<TwoPasswordApp> with WidgetsBindingObserver {
       if (!mounted) return;
       _idleTimeoutMinutes = minutes;
       _scheduleIdleLock();
-    });
+    }).catchError((_) {});
   }
 
   void _handleServiceChange() {
@@ -378,7 +378,7 @@ class _VaultHomeState extends State<VaultHome> {
     return ['All', ...values];
   }
   List<Map<String,dynamic>> get visible => widget.service.entries.where((e) =>
-    (e['title'].toString() + ' ' + e['username'].toString() + ' ' + (e['category'] ?? 'Uncategorized').toString()).toLowerCase().contains(query.toLowerCase()) &&
+    (e['title'].toString() + ' ' + e['username'].toString() + ' ' + (e['category'] ?? 'Uncategorized').toString() + ' ' + jsonEncode(e['fields'] ?? {})).toLowerCase().contains(query.toLowerCase()) &&
     (!favorites || e['favorite'] == true) &&
     (selectedCategory == 'All' || (e['category'] ?? 'Uncategorized') == selectedCategory)).toList();
 
