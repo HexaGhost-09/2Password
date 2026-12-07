@@ -23,14 +23,14 @@ A free and open-source, local-first password manager built with Flutter.
   <img src="https://img.shields.io/badge/VIEW-SOURCE-10150C?style=for-the-badge&logo=github&logoColor=white&labelColor=30382A&color=10150C" alt="View source code" />
 </a>
 
-**Latest version: [v0.0.8](https://github.com/HexaGhost-09/2Password/releases/tag/v0.0.8)** · Android APK
+**Latest version: [v0.0.9](https://github.com/HexaGhost-09/2Password/releases/tag/v0.0.9)** · Android APK
 
 </div>
 
 ---
 
 > [!IMPORTANT]
-> **Early access software.** v0.0.8 is an early-access build with the encrypted-vault essentials verified by a 19-item device test. It hardens save-failure handling and encrypted-vault metadata validation. Platform integrations and backup/recovery remain planned. The project has not received an independent security audit. Do not use it as the only storage location for irreplaceable credentials. Read the [security status](#security-status) before use.
+> **Early access software.** v0.0.9 is an early-access build with the encrypted-vault essentials verified by a 19-item device test. It hardens save-failure handling and encrypted-vault metadata validation. Backup and recovery remain planned. Biometric unlock, Android Autofill, and TOTP are now included; physical-device verification is still required. The project has not received an independent security audit. Do not use it as the only storage location for irreplaceable credentials. Read the [security status](#security-status) before use.
 
 ## ✦ What is 2Password?
 
@@ -53,9 +53,12 @@ The app uses a clean, dark interface with a lime-green identity and focuses on k
 | Favorites | <img src="https://img.shields.io/badge/READY-B7F36B?style=flat-square&labelColor=10150C" alt="Ready" /> |
 | Password generator with four independent character groups | <img src="https://img.shields.io/badge/READY-B7F36B?style=flat-square&labelColor=10150C" alt="Ready" /> |
 | Save-failure rollback and vault metadata validation | <img src="https://img.shields.io/badge/IMPLEMENTED-B7F36B?style=flat-square&labelColor=10150C" alt="Implemented" />
+| Android Keystore-backed biometric unlock | <img src="https://img.shields.io/badge/IMPLEMENTED-B7F36B?style=flat-square&labelColor=10150C" alt="Implemented" /> |
+| Android Autofill after vault authentication | <img src="https://img.shields.io/badge/IMPLEMENTED-B7F36B?style=flat-square&labelColor=10150C" alt="Implemented" /> |
+| RFC 6238 TOTP codes with encrypted secret storage | <img src="https://img.shields.io/badge/IMPLEMENTED-B7F36B?style=flat-square&labelColor=10150C" alt="Implemented" /> |
 | Manual vault lock | <img src="https://img.shields.io/badge/READY-B7F36B?style=flat-square&labelColor=10150C" alt="Ready" /> |
 
-The v0.0.7 device checklist passed all 19 tested items. v0.0.8 adds storage-failure rollback and stricter vault-envelope checks, with automated regression coverage. The next target is v0.0.9, focused on Android biometric unlock, Android Autofill, and TOTP. These platform features remain planned until implemented and verified.
+The v0.0.7 device checklist passed all 19 tested items. v0.0.9 adds storage-failure rollback and stricter vault-envelope checks, with automated regression coverage. The next target is v0.0.9, focused on Android biometric unlock, Android Autofill, and TOTP. These platform features remain planned until implemented and verified.
 
 ## Release roadmap
 
@@ -85,11 +88,11 @@ A lightweight sprint-style view of the project. These are feature milestones, no
 </details>
 
 <details>
-<summary><strong>Milestone 03 — Platform integration</strong> · v0.0.9 · Planned</summary>
+<summary><strong>Milestone 03 — Platform integration</strong> · v0.0.9</summary>
 
-- [ ] Android biometric unlock
-- [ ] Android Autofill integration
-- [ ] TOTP authenticator support
+- [x] Android Keystore-backed biometric unlock (device verification pending)
+- [x] Android Autofill with vault authentication (device verification pending)
+- [x] TOTP authenticator with encrypted Base32 secrets and RFC 6238 codes
 </details>
 
 <details>
@@ -115,7 +118,7 @@ If you find 2Password useful, consider giving the project a star. It helps other
 <div align="center">
 
 <a href="https://github.com/HexaGhost-09/2Password/releases/latest">
-  <img src="https://img.shields.io/badge/⬇%20DOWNLOAD%20ANDROID%20APK-v0.0.8-B7F36B?style=for-the-badge&labelColor=10150C" alt="Download 2Password for Android" />
+  <img src="https://img.shields.io/badge/⬇%20DOWNLOAD%20ANDROID%20APK-v0.0.9-B7F36B?style=for-the-badge&labelColor=10150C" alt="Download 2Password for Android" />
 </a>
 
 **[Open all releases](https://github.com/HexaGhost-09/2Password/releases)** · **[View release notes](CHANGELOG.md)**
@@ -149,7 +152,9 @@ Important limitations:
 - The master password is not stored. If it is lost, the vault cannot currently be recovered.
 - Encrypted backup and recovery are not available yet.
 - Clipboard clearing is best-effort: some Android versions or clipboard providers may restrict clipboard reads, so clearing cannot be guaranteed. Expiry is checked again when the app resumes; a force-stopped process cannot execute a timer while stopped.
-- Biometrics, Android Autofill, TOTP and cloud sync are not implemented yet.
+- Android biometric unlock stores the derived vault key in separate Android Keystore-protected storage; the master password is never stored. A device lock and supported biometric authentication must be configured.
+- Android Autofill returns saved login datasets only after the vault is unlocked. The user must enable 2Password in Android Autofill settings. Saving new credentials from other apps is not included in this release.
+- TOTP secrets are stored as part of the encrypted vault. The authenticator uses RFC 6238 with SHA-1, six digits, and a 30-second period by default.
 
 Please read [SECURITY.md](SECURITY.md) before reporting or relying on security claims. Never reuse a weak master password.
 
@@ -166,7 +171,7 @@ Issues, bug reports and thoughtful contributions are welcome.
 | | |
 |---|---|
 | App name | 2Password |
-| Current release | [v0.0.8](https://github.com/HexaGhost-09/2Password/releases/tag/v0.0.8) |
+| Current release | [v0.0.9](https://github.com/HexaGhost-09/2Password/releases/tag/v0.0.9) |
 | Platform | Android |
 | Application ID | `com.two.password.app` |
 | License | [GNU GPL v3.0](LICENSE) |
