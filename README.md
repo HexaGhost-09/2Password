@@ -81,7 +81,7 @@ Interoperable website passkeys are deferred. WebAuthn requires a relying-party v
 - [ ] Verify password history encryption and retention
 - [ ] Verify Autofill save/fill flows on physical Android devices
 - [ ] Complete accessibility and compact-screen testing
-- [ ] Resolve dependency license compatibility
+- [ ] Verify GPLv3/AGPLv3 notices and corresponding-source obligations
 - [ ] Configure permanent APK signing and verify checksums
 - [ ] Obtain an independent cryptographic review
 
