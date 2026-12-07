@@ -9,50 +9,57 @@ on:
     inputs:
       tag:
         description: Release tag (for example v0.0.3)
-        required: true
+        required: false
         type: string
 
 permissions:
   contents: write
 
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   publish:
-    if: ${{ github.event_name == 'workflow_dispatch' || github.ref_type == 'tag' || github.event.head_commit.message == 'Prepare v0.0.3 release' }}
-    name: Build and publish Android APK
+    if: ${{ github.event_name == 'workflow_dispatch' || github.ref_type == 'tag' || startsWith(github.event.head_commit.message, 'Release v') }}
+    name: Validate, build, and publish Android APK
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - uses: subosito/flutter-action@v2
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
         with:
           channel: stable
           cache: true
-      - name: Resolve release tag
+      - name: Resolve and validate release tag
         id: release
         env:
           INPUT_TAG: ${{ inputs.tag }}
           REF_NAME: ${{ github.ref_name }}
           REF_TYPE: ${{ github.ref_type }}
+          COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
         run: |
+          version="$(sed -n 's/^version: \([0-9][^+ ]*\).*/\1/p' pubspec.yaml)"
+          test -n "$version"
           if [ -n "$INPUT_TAG" ]; then
-            echo "tag=$INPUT_TAG" >> "$GITHUB_OUTPUT"
+            tag="$INPUT_TAG"
           elif [ "$REF_TYPE" = "tag" ]; then
-            echo "tag=$REF_NAME" >> "$GITHUB_OUTPUT"
+            tag="$REF_NAME"
           else
-            echo "tag=v0.0.3" >> "$GITHUB_OUTPUT"
+            tag="v$version"
+            if [ "$COMMIT_MESSAGE" != "Release $tag" ]; then
+              echo "::error::Release commits must be named exactly 'Release $tag'."
+              exit 1
+            fi
           fi
-      - name: Generate Android project with final application ID
-        run: flutter create --platforms=android --org two.password --project-name app .
-      - name: Set Android display name
-        run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          manifest = Path("android/app/src/main/AndroidManifest.xml")
-          content = manifest.read_text()
-          content = content.replace('android:label="app"', 'android:label="2Password"')
-          manifest.write_text(content)
-          PY
+          if [ "$tag" != "v$version" ]; then
+            echo "::error::Tag $tag does not match pubspec version $version."
+            exit 1
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
       - name: Install dependencies
         run: flutter pub get
       - name: Format Dart source
@@ -60,20 +67,32 @@ jobs:
       - name: Analyze
         run: flutter analyze --no-fatal-infos
       - name: Test
-        run: flutter test --no-pub
+        run: flutter test --no-pub --reporter expanded --timeout 3m
+      - name: Generate Android project
+        run: flutter create --platforms=android --org two.password --project-name app .
+      - name: Set Android display name
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          manifest = Path("android/app/src/main/AndroidManifest.xml")
+          content = manifest.read_text()
+          if 'android:label="app"' not in content:
+              raise SystemExit("Expected generated Android app label was not found.")
+          manifest.write_text(content.replace('android:label="app"', 'android:label="2Password"'))
+          PY
       - name: Build release APK
         run: flutter build apk --release
-      - name: Rename APK
-        run: cp build/app/outputs/flutter-apk/app-release.apk 2Password-${{ steps.release.outputs.tag }}-android.apk
-      - name: Create release with APK
+      - name: Publish APK
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ steps.release.outputs.tag }}
         run: |
+          apk="2Password-$TAG-android.apk"
+          cp build/app/outputs/flutter-apk/app-release.apk "$apk"
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" "2Password-$TAG-android.apk" --clobber
+            gh release upload "$TAG" "$apk" --clobber
           elif [[ "$TAG" == *-* ]]; then
-            gh release create "$TAG" "2Password-$TAG-android.apk" --generate-notes --prerelease --title "$TAG"
+            gh release create "$TAG" "$apk" --generate-notes --prerelease --title "$TAG"
           else
-            gh release create "$TAG" "2Password-$TAG-android.apk" --generate-notes --title "$TAG"
+            gh release create "$TAG" "$apk" --generate-notes --title "$TAG"
           fi
