@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.1.0] - 2026-12-07
+
+### Added
+- In-app GitHub Releases checker that compares the latest stable release with the installed app version.
+- Download and launch the Android package installer for the official GitHub APK. Android may require enabling "Install unknown apps" for 2Password.
+- Dedicated authenticator collection, stored separately from login records but encrypted within the same vault.
+- Scan standard `otpauth://totp/` QR provisioning codes, with manual Base32 entry as a fallback.
+- Migration of existing login-attached TOTP secrets into the standalone authenticator collection when the old vault is unlocked.
+
+### Improved
+- Login create/edit forms no longer contain authenticator secret fields.
+- Added tests for provisioning URI parsing and encrypted standalone authenticator storage.
+
+### Verification
+- Automated checks and physical-device testing of QR camera access and APK installation are required before treating these new Android flows as device-verified.
+- No independent security audit has been performed.
+
+
 ## [0.0.9] - 2026-12-07
 
 ### Added
