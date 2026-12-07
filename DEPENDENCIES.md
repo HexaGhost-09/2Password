@@ -1,5 +1,102 @@
 # Dependency and license inventory
 
-This file is generated in CI from the resolved package graph by tool/audit_licenses.py. It lists direct and transitive packages and the license text detected in the Pub cache. Unknown or missing license files require manual review.
+Generated from the resolved flutter pub deps --json graph and package-cache license files.
+This is a best-effort inventory, not legal advice or a substitute for reviewing full licenses and notices.
 
-**Known compliance item:** the application repository declares GPL-3.0, while the upstream flutter_autofill_service repository declares AGPL-3.0. The GNU licenses permit GPLv3/AGPLv3 combinations under their section 13 terms. Preserve each component's notices and satisfy the corresponding-source obligations for the combined distribution. The project license is not changed automatically.
+| Package | Resolved version | Source | Detected license |
+|---|---:|---|---|
+| archive | 4.7.1 | hosted | MIT |
+| args | 2.7.0 | hosted | BSD-3-Clause |
+| async | 2.13.1 | hosted | BSD-3-Clause |
+| base32 | 2.2.0 | hosted | MIT |
+| boolean_selector | 2.1.2 | hosted | BSD-3-Clause |
+| characters | 1.4.1 | hosted | BSD-3-Clause |
+| checked_yaml | 2.0.4 | hosted | BSD-3-Clause |
+| cli_util | 0.4.2 | hosted | BSD-3-Clause |
+| clock | 1.1.3 | hosted | Apache-2.0 |
+| code_assets | 2.2.0 | hosted | BSD-3-Clause |
+| collection | 1.19.1 | hosted | BSD-3-Clause |
+| cross_file | 0.3.5+5 | hosted | BSD-3-Clause |
+| crypto | 3.0.8 | hosted | BSD-3-Clause |
+| cryptography | 2.9.0 | hosted | Apache-2.0 |
+| dbus | 0.7.15 | hosted | GPL-3.0 |
+| fake_async | 1.3.3 | hosted | Apache-2.0 |
+| ffi | 2.2.0 | hosted | BSD-3-Clause |
+| file_picker | 10.3.10 | hosted | MIT |
+| flutter_autofill_service | 0.23.0 | hosted | AGPL-3.0 |
+| flutter_launcher_icons | 0.14.4 | hosted | MIT |
+| flutter_lints | 5.0.0 | hosted | BSD-3-Clause |
+| flutter_plugin_android_lifecycle | 2.0.35 | hosted | BSD-3-Clause |
+| flutter_secure_storage | 10.3.4 | hosted | BSD-3-Clause |
+| flutter_secure_storage_darwin | 0.3.2 | hosted | BSD-3-Clause |
+| flutter_secure_storage_linux | 3.0.3 | hosted | BSD-3-Clause |
+| flutter_secure_storage_platform_interface | 2.1.1 | hosted | BSD-3-Clause |
+| flutter_secure_storage_web | 2.1.1 | hosted | BSD-3-Clause |
+| flutter_secure_storage_windows | 4.1.0 | hosted | BSD-3-Clause |
+| hooks | 2.2.0 | hosted | BSD-3-Clause |
+| http | 1.6.0 | hosted | BSD-3-Clause |
+| http_parser | 4.1.2 | hosted | BSD-3-Clause |
+| image | 4.13.1 | hosted | MIT |
+| intl | 0.20.3 | hosted | BSD-3-Clause |
+| jni | 1.2.1 | hosted | BSD-3-Clause |
+| jni_flutter | 1.1.0 | hosted | BSD-3-Clause |
+| jni_util | 1.0.0 | hosted | BSD-3-Clause |
+| json_annotation | 4.12.0 | hosted | BSD-3-Clause |
+| leak_tracker | 11.0.2 | hosted | BSD-3-Clause |
+| leak_tracker_flutter_testing | 3.0.10 | hosted | BSD-3-Clause |
+| leak_tracker_testing | 3.0.2 | hosted | BSD-3-Clause |
+| lints | 5.1.1 | hosted | BSD-3-Clause |
+| listen | 1.0.1 | hosted | BSD-3-Clause |
+| local_auth | 3.0.2 | hosted | BSD-3-Clause |
+| local_auth_android | 2.3.1 | hosted | BSD-3-Clause |
+| local_auth_darwin | 2.0.5 | hosted | BSD-3-Clause |
+| local_auth_platform_interface | 1.1.0 | hosted | BSD-3-Clause |
+| local_auth_windows | 2.0.2 | hosted | BSD-3-Clause |
+| logging | 1.3.0 | hosted | BSD-3-Clause |
+| matcher | 0.12.20 | hosted | BSD-3-Clause |
+| material_color_utilities | 0.13.0 | hosted | Apache-2.0 |
+| meta | 1.19.0 | hosted | BSD-3-Clause |
+| mobile_scanner | 7.5.0 | hosted | BSD-3-Clause |
+| objective_c | 9.6.4 | hosted | BSD-3-Clause |
+| open_filex | 4.7.0 | hosted | BSD-3-Clause |
+| otp | 3.2.1 | hosted | MIT |
+| package_config | 3.0.0 | hosted | BSD-3-Clause |
+| package_info_plus | 9.0.1 | hosted | BSD-3-Clause |
+| package_info_plus_platform_interface | 3.2.1 | hosted | BSD-3-Clause |
+| path | 1.9.1 | hosted | BSD-3-Clause |
+| path_provider | 2.1.6 | hosted | BSD-3-Clause |
+| path_provider_android | 2.3.1 | hosted | BSD-3-Clause |
+| path_provider_foundation | 2.6.0 | hosted | BSD-3-Clause |
+| path_provider_linux | 2.2.2 | hosted | BSD-3-Clause |
+| path_provider_platform_interface | 2.1.3 | hosted | BSD-3-Clause |
+| path_provider_windows | 2.3.0 | hosted | BSD-3-Clause |
+| petitparser | 7.3.0 | hosted | MIT |
+| platform | 3.2.0 | hosted | BSD-3-Clause |
+| plugin_platform_interface | 2.1.8 | hosted | BSD-3-Clause |
+| posix | 6.5.4 | hosted | MIT |
+| pub_semver | 2.2.1 | hosted | BSD-3-Clause |
+| record_use | 1.1.1 | hosted | BSD-3-Clause |
+| source_span | 1.10.2 | hosted | BSD-3-Clause |
+| stack_trace | 1.12.2 | hosted | BSD-3-Clause |
+| stream_channel | 2.1.4 | hosted | BSD-3-Clause |
+| string_scanner | 1.4.1 | hosted | BSD-3-Clause |
+| term_glyph | 1.2.2 | hosted | BSD-3-Clause |
+| test_api | 0.7.14 | hosted | BSD-3-Clause |
+| typed_data | 1.4.0 | hosted | BSD-3-Clause |
+| universal_platform | 1.1.0 | hosted | MIT |
+| vector_math | 2.4.4 | hosted | BSD-3-Clause |
+| vm_service | 15.4.0 | hosted | BSD-3-Clause |
+| web | 1.1.2 | hosted | BSD-3-Clause |
+| win32 | 5.15.0 | hosted | BSD-3-Clause |
+| xdg_directories | 1.1.0 | hosted | BSD-3-Clause |
+| xml | 7.2.0 | hosted | MIT |
+| yaml | 3.1.4 | hosted | MIT |
+
+Packages inventoried: 86
+License files requiring manual review: 0
+
+## Known project-level review item
+
+The application repository is licensed GPL-3.0. The flutter_autofill_service upstream repository declares AGPL-3.0. GPLv3 and AGPLv3 permit combination under their section 13 terms; preserve each component's notices and satisfy corresponding-source obligations for the combined distribution. Do not change the project license automatically.
+
+Review all transitive licenses, copyright notices, and attribution requirements before each public release.

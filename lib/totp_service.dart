@@ -1,7 +1,13 @@
 import 'package:otp/otp.dart';
 
 class ParsedOtpAuth {
-  const ParsedOtpAuth({required this.secret, required this.issuer, required this.account, this.digits = 6, this.period = 30});
+  const ParsedOtpAuth({
+    required this.secret,
+    required this.issuer,
+    required this.account,
+    this.digits = 6,
+    this.period = 30,
+  });
   final String secret;
   final String issuer;
   final String account;
@@ -14,9 +20,10 @@ class ParsedOtpAuth {
 class TotpService {
   static String normalizeSecret(String input) {
     final secret = input.replaceAll(RegExp(r'[\s=-]'), '').toUpperCase();
-    if (secret.length < 16 ||
-        !RegExp(r'^[A-Z2-7]+$').hasMatch(secret)) {
-      throw const FormatException('Enter a valid Base32 secret (at least 16 characters).');
+    if (secret.length < 16 || !RegExp(r'^[A-Z2-7]+$').hasMatch(secret)) {
+      throw const FormatException(
+        'Enter a valid Base32 secret (at least 16 characters).',
+      );
     }
     return secret;
   }
@@ -29,14 +36,24 @@ class TotpService {
     final secret = normalizeSecret(uri.queryParameters['secret'] ?? '');
     final label = Uri.decodeComponent(uri.pathSegments.join('/'));
     final parts = label.split(':');
-    final issuer = uri.queryParameters['issuer'] ?? (parts.length > 1 ? parts.first : '');
+    final issuer =
+        uri.queryParameters['issuer'] ?? (parts.length > 1 ? parts.first : '');
     final account = parts.length > 1 ? parts.sublist(1).join(':') : label;
-    final algorithm = (uri.queryParameters['algorithm'] ?? 'SHA1').toUpperCase();
-    if (algorithm != 'SHA1') throw const FormatException('Only SHA1 TOTP codes are supported.');
+    final algorithm = (uri.queryParameters['algorithm'] ?? 'SHA1')
+        .toUpperCase();
+    if (algorithm != 'SHA1')
+      throw const FormatException('Only SHA1 TOTP codes are supported.');
     final digits = int.tryParse(uri.queryParameters['digits'] ?? '6') ?? 6;
     final period = int.tryParse(uri.queryParameters['period'] ?? '30') ?? 30;
-    if (digits < 6 || digits > 8 || period < 15 || period > 120) throw const FormatException('Unsupported TOTP settings.');
-    return ParsedOtpAuth(secret: secret, issuer: issuer, account: account, digits: digits, period: period);
+    if (digits < 6 || digits > 8 || period < 15 || period > 120)
+      throw const FormatException('Unsupported TOTP settings.');
+    return ParsedOtpAuth(
+      secret: secret,
+      issuer: issuer,
+      account: account,
+      digits: digits,
+      period: period,
+    );
   }
 
   static String generate(

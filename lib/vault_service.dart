@@ -54,10 +54,10 @@ abstract interface class BiometricKeyStorage {
 /// encrypted namespace. Access is gated by a fresh system biometric challenge.
 class SecureBiometricKeyStorage implements BiometricKeyStorage {
   SecureBiometricKeyStorage()
-      : _protected = FlutterSecureStorage(
-          aOptions: AndroidOptions(storageNamespace: '2password_biometric'),
-        ),
-        _settings = const FlutterSecureStorage();
+    : _protected = FlutterSecureStorage(
+        aOptions: AndroidOptions(storageNamespace: '2password_biometric'),
+      ),
+      _settings = const FlutterSecureStorage();
 
   final FlutterSecureStorage _protected;
   final FlutterSecureStorage _settings;
@@ -103,27 +103,29 @@ class VaultService extends ChangeNotifier {
     int iterations = _argonIterations,
     int backupMemoryKiB = _argonMemory,
     int backupIterations = _argonIterations,
-  })  : _storage = storage ?? SecureVaultStorage(),
-        _biometricStorage = biometricStorage ?? SecureBiometricKeyStorage(),
-        _biometricAuthenticator =
-            biometricAuthenticator ?? LocalBiometricAuthenticator(),
-        _memoryKiB = memoryKiB,
-        _iterations = iterations,
-        _backupMemoryKiB = backupMemoryKiB,
-        _backupIterations = backupIterations,
-        _kdf = Argon2id(
-          memory: memoryKiB,
-          parallelism: 1,
-          iterations: iterations,
-          hashLength: 32,
-        );
+  }) : _storage = storage ?? SecureVaultStorage(),
+       _biometricStorage = biometricStorage ?? SecureBiometricKeyStorage(),
+       _biometricAuthenticator =
+           biometricAuthenticator ?? LocalBiometricAuthenticator(),
+       _memoryKiB = memoryKiB,
+       _iterations = iterations,
+       _backupMemoryKiB = backupMemoryKiB,
+       _backupIterations = backupIterations,
+       _kdf = Argon2id(
+         memory: memoryKiB,
+         parallelism: 1,
+         iterations: iterations,
+         hashLength: 32,
+       );
 
   final VaultStorage _storage;
   final FlutterSecureStorage _preferences = const FlutterSecureStorage();
   static const _idleTimeoutKey = '2password.security.idle-timeout-minutes.v1';
   static const _onboardingKey = '2password.onboarding.completed.v1';
-  Future<bool> shouldShowOnboarding() async => await _preferences.read(key: _onboardingKey) != 'true';
-  Future<void> completeOnboarding() => _preferences.write(key: _onboardingKey, value: 'true');
+  Future<bool> shouldShowOnboarding() async =>
+      await _preferences.read(key: _onboardingKey) != 'true';
+  Future<void> completeOnboarding() =>
+      _preferences.write(key: _onboardingKey, value: 'true');
   static const supportedIdleTimeouts = <int>[1, 5, 10, 15, 30, 60];
 
   Future<int> getIdleTimeoutMinutes() async {
@@ -138,6 +140,7 @@ class VaultService extends ChangeNotifier {
     }
     await _preferences.write(key: _idleTimeoutKey, value: minutes.toString());
   }
+
   final BiometricKeyStorage _biometricStorage;
   final BiometricAuthenticator _biometricAuthenticator;
   static const _formatVersion = 1;
@@ -168,7 +171,8 @@ class VaultService extends ChangeNotifier {
   Future<void> createVault(String password) async {
     if (password.length < 12) {
       throw ArgumentError(
-          'Use at least 12 characters for your master password.');
+        'Use at least 12 characters for your master password.',
+      );
     }
     if (await _storage.read() != null) {
       throw StateError('A vault already exists on this device.');
@@ -272,22 +276,34 @@ class VaultService extends ChangeNotifier {
       final decoded = jsonDecode(utf8.decode(clear));
       // Older vaults stored a bare entries array. Read it unchanged and migrate
       // on the next successful save.
-      final rawEntries =
-          decoded is List ? decoded : (decoded as Map)['entries'] as List;
-      final restoredDeleted = decoded is Map ? ((decoded['deletedEntries'] as List<dynamic>? ?? []).map((item) => Map<String, dynamic>.from(item as Map)).toList()) : <Map<String, dynamic>>[];
+      final rawEntries = decoded is List
+          ? decoded
+          : (decoded as Map)['entries'] as List;
+      final restoredDeleted = decoded is Map
+          ? ((decoded['deletedEntries'] as List<dynamic>? ?? [])
+                .map((item) => Map<String, dynamic>.from(item as Map))
+                .toList())
+          : <Map<String, dynamic>>[];
       final restoredCodes = decoded is Map
           ? ((decoded['authenticatorCodes'] as List<dynamic>? ?? [])
-              .map((item) => Map<String, dynamic>.from(item as Map))
-              .toList())
+                .map((item) => Map<String, dynamic>.from(item as Map))
+                .toList())
           : <Map<String, dynamic>>[];
       final restoredEntries = rawEntries.map((item) {
         final entry = Map<String, dynamic>.from(item as Map);
         entry['category'] = (entry['category'] as String?) ?? 'Uncategorized';
         final rawHistory = entry['passwordHistory'];
         entry['passwordHistory'] = rawHistory is List
-            ? rawHistory.whereType<Map>().map((item) => Map<String, dynamic>.from(item))
-                .where((item) => item['password'] is String && (item['password'] as String).isNotEmpty)
-                .take(10).toList()
+            ? rawHistory
+                  .whereType<Map>()
+                  .map((item) => Map<String, dynamic>.from(item))
+                  .where(
+                    (item) =>
+                        item['password'] is String &&
+                        (item['password'] as String).isNotEmpty,
+                  )
+                  .take(10)
+                  .toList()
             : <Map<String, dynamic>>[];
         final legacySecret = entry.remove('totpSecret') as String?;
         if (legacySecret != null && legacySecret.isNotEmpty) {
@@ -320,7 +336,10 @@ class VaultService extends ChangeNotifier {
   }
 
   Future<List<int>> _derive(String password, List<int> salt) async {
-    final key = await _kdf.deriveKeyFromPassword(password: password, nonce: salt);
+    final key = await _kdf.deriveKeyFromPassword(
+      password: password,
+      nonce: salt,
+    );
     return key.extractBytes();
   }
 
@@ -331,7 +350,8 @@ class VaultService extends ChangeNotifier {
     final key = _key;
     if (key == null) throw StateError('Vault is locked.');
     final current = await _storage.read();
-    final salt = existingSalt ??
+    final salt =
+        existingSalt ??
         (current == null
             ? _randomBytes(16)
             : base64Decode(
@@ -342,35 +362,40 @@ class VaultService extends ChangeNotifier {
     }
     final nonce = _cipher.newNonce();
     final box = await _cipher.encrypt(
-      utf8.encode(jsonEncode({
-        'entries': entries,
-        'deletedEntries': deletedEntries,
-        'authenticatorCodes': authenticatorCodes,
-      })),
+      utf8.encode(
+        jsonEncode({
+          'entries': entries,
+          'deletedEntries': deletedEntries,
+          'authenticatorCodes': authenticatorCodes,
+        }),
+      ),
       secretKey: SecretKey(key),
       nonce: nonce,
     );
-    await _storage.write(jsonEncode({
-      'version': _formatVersion,
-      'kdf': 'argon2id',
-      'memory_kib': _memoryKiB,
-      'iterations': _iterations,
-      'parallelism': 1,
-      'salt': base64Encode(salt),
-      'cipher': 'aes-256-gcm',
-      'nonce': base64Encode(box.nonce),
-      'ciphertext': base64Encode(box.cipherText),
-      'mac': base64Encode(box.mac.bytes),
-    }));
+    await _storage.write(
+      jsonEncode({
+        'version': _formatVersion,
+        'kdf': 'argon2id',
+        'memory_kib': _memoryKiB,
+        'iterations': _iterations,
+        'parallelism': 1,
+        'salt': base64Encode(salt),
+        'cipher': 'aes-256-gcm',
+        'nonce': base64Encode(box.nonce),
+        'ciphertext': base64Encode(box.cipherText),
+        'mac': base64Encode(box.mac.bytes),
+      }),
+    );
   }
-
 
   /// Creates a portable backup encrypted with a password independent from
   /// the device's master password. The plaintext vault is never written to disk.
   Future<String> exportEncryptedBackup(String backupPassword) async {
     _requireUnlocked();
     if (backupPassword.length < 12) {
-      throw ArgumentError('Use at least 12 characters for the backup password.');
+      throw ArgumentError(
+        'Use at least 12 characters for the backup password.',
+      );
     }
     final salt = _randomBytes(16);
     final kdf = Argon2id(
@@ -384,18 +409,16 @@ class VaultService extends ChangeNotifier {
       nonce: salt,
     );
     final nonce = _cipher.newNonce();
-    final payload = utf8.encode(jsonEncode({
-      'schemaVersion': 1,
-      'createdAt': DateTime.now().toUtc().toIso8601String(),
-      'entries': entries,
-      'deletedEntries': deletedEntries,
-      'authenticatorCodes': authenticatorCodes,
-    }));
-    final box = await _cipher.encrypt(
-      payload,
-      secretKey: key,
-      nonce: nonce,
+    final payload = utf8.encode(
+      jsonEncode({
+        'schemaVersion': 1,
+        'createdAt': DateTime.now().toUtc().toIso8601String(),
+        'entries': entries,
+        'deletedEntries': deletedEntries,
+        'authenticatorCodes': authenticatorCodes,
+      }),
     );
+    final box = await _cipher.encrypt(payload, secretKey: key, nonce: nonce);
     return jsonEncode({
       'format': '2password-encrypted-backup',
       'version': 1,
@@ -430,7 +453,9 @@ class VaultService extends ChangeNotifier {
     final nonce = base64Decode(envelope['nonce'] as String);
     final mac = base64Decode(envelope['mac'] as String);
     final ciphertext = base64Decode(envelope['ciphertext'] as String);
-    if (salt.length != 16 || nonce.length != 12 || mac.length != 16 ||
+    if (salt.length != 16 ||
+        nonce.length != 12 ||
+        mac.length != 16 ||
         ciphertext.isEmpty) {
       throw const FormatException('Invalid encrypted backup.');
     }
@@ -449,10 +474,12 @@ class VaultService extends ChangeNotifier {
       secretKey: key,
     );
     final decoded = jsonDecode(utf8.decode(clear));
-    if (decoded is! Map<String, dynamic> || decoded['schemaVersion'] != 1 ||
+    if (decoded is! Map<String, dynamic> ||
+        decoded['schemaVersion'] != 1 ||
         decoded['entries'] is! List ||
         decoded['authenticatorCodes'] is! List ||
-        (decoded['deletedEntries'] != null && decoded['deletedEntries'] is! List)) {
+        (decoded['deletedEntries'] != null &&
+            decoded['deletedEntries'] is! List)) {
       throw const FormatException('Backup contents are invalid.');
     }
     final restoredEntries = (decoded['entries'] as List).map((item) {
@@ -462,7 +489,12 @@ class VaultService extends ChangeNotifier {
         throw const FormatException('A vault record is incomplete.');
       }
       final type = entry['type'] ?? 'login';
-      if (!const ['login', 'secureNote', 'identity', 'paymentCard'].contains(type)) {
+      if (!const [
+        'login',
+        'secureNote',
+        'identity',
+        'paymentCard',
+      ].contains(type)) {
         throw const FormatException('Unsupported vault item type.');
       }
       entry['type'] = type;
@@ -482,46 +514,63 @@ class VaultService extends ChangeNotifier {
               return MapEntry(key, value);
             });
       entry['category'] = entry['category'] is String
-          ? entry['category'] : 'Uncategorized';
+          ? entry['category']
+          : 'Uncategorized';
       entry['favorite'] = entry['favorite'] == true;
       return entry;
     }).toList();
     final restoredCodes = (decoded['authenticatorCodes'] as List).map((item) {
-      if (item is! Map) throw const FormatException('Invalid authenticator record.');
+      if (item is! Map)
+        throw const FormatException('Invalid authenticator record.');
       final code = Map<String, dynamic>.from(item);
-      if (code['id'] is! String || code['issuer'] is! String ||
-          code['account'] is! String || code['secret'] is! String ||
-          code['digits'] is! int || code['period'] is! int) {
+      if (code['id'] is! String ||
+          code['issuer'] is! String ||
+          code['account'] is! String ||
+          code['secret'] is! String ||
+          code['digits'] is! int ||
+          code['period'] is! int) {
         throw const FormatException('An authenticator record is incomplete.');
       }
       final secret = code['secret'] as String;
       if (!RegExp(r'^[A-Z2-7]{16,}$').hasMatch(secret) ||
-          (code['digits'] as int) < 6 || (code['digits'] as int) > 8 ||
-          (code['period'] as int) < 15 || (code['period'] as int) > 120) {
+          (code['digits'] as int) < 6 ||
+          (code['digits'] as int) > 8 ||
+          (code['period'] as int) < 15 ||
+          (code['period'] as int) > 120) {
         throw const FormatException('An authenticator record is invalid.');
       }
       return code;
     }).toList();
-    final restoredDeleted = ((decoded['deletedEntries'] as List?) ?? []).map((item) {
+    final restoredDeleted = ((decoded['deletedEntries'] as List?) ?? []).map((
+      item,
+    ) {
       if (item is! Map) throw const FormatException('Invalid trash record.');
       final entry = Map<String, dynamic>.from(item);
-      if (entry['id'] is! String || entry['title'] is! String) throw const FormatException('A deleted record is incomplete.');
+      if (entry['id'] is! String || entry['title'] is! String)
+        throw const FormatException('A deleted record is incomplete.');
       return entry;
     }).toList();
-    return {'entries': restoredEntries, 'deletedEntries': restoredDeleted, 'authenticatorCodes': restoredCodes};
+    return {
+      'entries': restoredEntries,
+      'deletedEntries': restoredDeleted,
+      'authenticatorCodes': restoredCodes,
+    };
   }
 
   /// Imports into the currently unlocked vault, retaining its master password.
-  Future<void> restoreEncryptedBackup(String backup, String backupPassword) async {
+  Future<void> restoreEncryptedBackup(
+    String backup,
+    String backupPassword,
+  ) async {
     _requireUnlocked();
     final restored = await _decryptBackup(backup, backupPassword);
     await _commitMutation(() {
       entries = restored['entries'] as List<Map<String, dynamic>>;
       deletedEntries = restored['deletedEntries'] as List<Map<String, dynamic>>;
-      authenticatorCodes = restored['authenticatorCodes'] as List<Map<String, dynamic>>;
+      authenticatorCodes =
+          restored['authenticatorCodes'] as List<Map<String, dynamic>>;
     });
   }
-
 
   Map<String, dynamic> _portablePayload() {
     _requireUnlocked();
@@ -539,8 +588,10 @@ class VaultService extends ChangeNotifier {
 
   String _csvCell(Object? value) {
     final text = value?.toString() ?? '';
-    if (text.contains(',') || text.contains('"') ||
-        text.contains('\n') || text.contains('\r')) {
+    if (text.contains(',') ||
+        text.contains('"') ||
+        text.contains('\n') ||
+        text.contains('\r')) {
       return '"' + text.replaceAll('"', '""') + '"';
     }
     return text;
@@ -549,9 +600,20 @@ class VaultService extends ChangeNotifier {
   String exportPortableCsv() {
     _portablePayload();
     const columns = [
-      'type', 'title', 'username', 'password', 'website', 'notes',
-      'category', 'favorite', 'fields_json', 'issuer', 'account',
-      'secret', 'digits', 'period',
+      'type',
+      'title',
+      'username',
+      'password',
+      'website',
+      'notes',
+      'category',
+      'favorite',
+      'fields_json',
+      'issuer',
+      'account',
+      'secret',
+      'digits',
+      'period',
     ];
     final rows = <List<String>>[columns];
     for (final entry in entries) {
@@ -567,12 +629,25 @@ class VaultService extends ChangeNotifier {
         (entry['notes'] ?? '').toString(),
         (entry['category'] ?? 'Uncategorized').toString(),
         entry['favorite'] == true ? 'true' : 'false',
-        jsonEncode(fields), '', '', '', '', '',
+        jsonEncode(fields),
+        '',
+        '',
+        '',
+        '',
+        '',
       ]);
     }
     for (final code in authenticatorCodes) {
       rows.add([
-        'authenticator', '', '', '', '', '', '', 'false', '{}',
+        'authenticator',
+        '',
+        '',
+        '',
+        '',
+        '',
+        '',
+        'false',
+        '{}',
         (code['issuer'] ?? '').toString(),
         (code['account'] ?? '').toString(),
         (code['secret'] ?? '').toString(),
@@ -616,7 +691,8 @@ class VaultService extends ChangeNotifier {
         cell.write(char);
       }
     }
-    if (quoted) throw const FormatException('CSV contains an unfinished quoted field.');
+    if (quoted)
+      throw const FormatException('CSV contains an unfinished quoted field.');
     if (cell.isNotEmpty || row.isNotEmpty) {
       row.add(cell.toString());
       if (row.any((value) => value.isNotEmpty)) rows.add(row);
@@ -635,11 +711,11 @@ class VaultService extends ChangeNotifier {
       3 => 'paymentCard',
       4 => 'identity',
       _ => switch (rawType?.toString().toLowerCase()) {
-          'securenote' => 'secureNote',
-          'identity' => 'identity',
-          'paymentcard' || 'creditcard' => 'paymentCard',
-          _ => 'login',
-        },
+        'securenote' => 'secureNote',
+        'identity' => 'identity',
+        'paymentcard' || 'creditcard' => 'paymentCard',
+        _ => 'login',
+      },
     };
     final fields = <String, String>{};
     final rawFields = item['fields'];
@@ -650,33 +726,58 @@ class VaultService extends ChangeNotifier {
         }
       }
     }
-    var website = (item['website'] ?? item['login_uri'] ?? item['url'] ?? '').toString();
+    var website = (item['website'] ?? item['login_uri'] ?? item['url'] ?? '')
+        .toString();
     final uris = login['uris'];
-    if (website.isEmpty && uris is List && uris.isNotEmpty && uris.first is Map) {
+    if (website.isEmpty &&
+        uris is List &&
+        uris.isNotEmpty &&
+        uris.first is Map) {
       website = (uris.first as Map)['uri']?.toString() ?? '';
     }
     if (website.isNotEmpty) fields['website'] = website;
     final rawHistory = item['passwordHistory'];
     final passwordHistory = rawHistory is List
-        ? rawHistory.whereType<Map>()
-            .map((historyItem) => Map<String, dynamic>.from(historyItem))
-            .where((historyItem) =>
-                historyItem['password'] is String &&
-                (historyItem['password'] as String).isNotEmpty)
-            .take(10)
-            .toList()
+        ? rawHistory
+              .whereType<Map>()
+              .map((historyItem) => Map<String, dynamic>.from(historyItem))
+              .where(
+                (historyItem) =>
+                    historyItem['password'] is String &&
+                    (historyItem['password'] as String).isNotEmpty,
+              )
+              .take(10)
+              .toList()
         : <Map<String, dynamic>>[];
-    final title = (item['title'] ?? item['name'] ?? 'Imported item').toString().trim();
-    if (title.isEmpty) throw const FormatException('An imported item has no title.');
+    final title = (item['title'] ?? item['name'] ?? 'Imported item')
+        .toString()
+        .trim();
+    if (title.isEmpty)
+      throw const FormatException('An imported item has no title.');
     return {
-      'id': 'import-' + DateTime.now().microsecondsSinceEpoch.toString() + '-' + index.toString(),
+      'id':
+          'import-' +
+          DateTime.now().microsecondsSinceEpoch.toString() +
+          '-' +
+          index.toString(),
       'type': type,
       'fields': fields,
       'title': title,
-      'username': (item['username'] ?? item['login_username'] ?? login['username'] ?? '').toString(),
-      'password': (item['password'] ?? item['login_password'] ?? login['password'] ?? '').toString(),
+      'username':
+          (item['username'] ??
+                  item['login_username'] ??
+                  login['username'] ??
+                  '')
+              .toString(),
+      'password':
+          (item['password'] ??
+                  item['login_password'] ??
+                  login['password'] ??
+                  '')
+              .toString(),
       'notes': (item['notes'] ?? item['notesPlain'] ?? '').toString(),
-      'category': (item['category'] ?? item['folder'] ?? 'Uncategorized').toString(),
+      'category': (item['category'] ?? item['folder'] ?? 'Uncategorized')
+          .toString(),
       'favorite': item['favorite'] == true || item['favorite'] == 'true',
       'passwordHistory': passwordHistory,
     };
@@ -684,16 +785,25 @@ class VaultService extends ChangeNotifier {
 
   Map<String, dynamic> _portableAuthenticator(Map raw, int index) {
     final code = Map<String, dynamic>.from(raw);
-    final secret = (code['secret'] ?? code['totp'] ?? '').toString()
-        .replaceAll(RegExp(r'[\s=-]'), '').toUpperCase();
+    final secret = (code['secret'] ?? code['totp'] ?? '')
+        .toString()
+        .replaceAll(RegExp(r'[\s=-]'), '')
+        .toUpperCase();
     final digits = int.tryParse((code['digits'] ?? 6).toString()) ?? 6;
     final period = int.tryParse((code['period'] ?? 30).toString()) ?? 30;
     if (!RegExp(r'^[A-Z2-7]{16,}$').hasMatch(secret) ||
-        digits < 6 || digits > 8 || period < 15 || period > 120) {
+        digits < 6 ||
+        digits > 8 ||
+        period < 15 ||
+        period > 120) {
       throw const FormatException('An imported authenticator code is invalid.');
     }
     return {
-      'id': 'import-totp-' + DateTime.now().microsecondsSinceEpoch.toString() + '-' + index.toString(),
+      'id':
+          'import-totp-' +
+          DateTime.now().microsecondsSinceEpoch.toString() +
+          '-' +
+          index.toString(),
       'issuer': (code['issuer'] ?? 'Authenticator').toString(),
       'account': (code['account'] ?? code['username'] ?? '').toString(),
       'secret': secret,
@@ -706,34 +816,53 @@ class VaultService extends ChangeNotifier {
     final decoded = jsonDecode(source);
     if (decoded is List) {
       return {
-        'entries': decoded.asMap().entries
-            .map((item) => _portableEntry(item.value as Map, item.key)).toList(),
+        'entries': decoded
+            .asMap()
+            .entries
+            .map((item) => _portableEntry(item.value as Map, item.key))
+            .toList(),
         'authenticatorCodes': <Map<String, dynamic>>[],
       };
     }
     if (decoded is! Map) {
-      throw const FormatException('JSON export must contain an object or array.');
+      throw const FormatException(
+        'JSON export must contain an object or array.',
+      );
     }
-    if (decoded['format'] == '2password-portable-export' && decoded['version'] != 1) {
+    if (decoded['format'] == '2password-portable-export' &&
+        decoded['version'] != 1) {
       throw const FormatException('Unsupported 2Password export version.');
     }
-    final entriesRaw = decoded['entries'] ?? decoded['items'] ?? decoded['logins'] ?? [];
-    final codesRaw = decoded['authenticatorCodes'] ?? decoded['authenticators'] ?? [];
+    final entriesRaw =
+        decoded['entries'] ?? decoded['items'] ?? decoded['logins'] ?? [];
+    final codesRaw =
+        decoded['authenticatorCodes'] ?? decoded['authenticators'] ?? [];
     if (entriesRaw is! List || codesRaw is! List) {
       throw const FormatException('JSON export has invalid record lists.');
     }
     return {
-      'entries': entriesRaw.asMap().entries
-          .map((item) => _portableEntry(item.value as Map, item.key)).toList(),
-      'authenticatorCodes': codesRaw.asMap().entries
-          .map((item) => _portableAuthenticator(item.value as Map, item.key)).toList(),
+      'entries': entriesRaw
+          .asMap()
+          .entries
+          .map((item) => _portableEntry(item.value as Map, item.key))
+          .toList(),
+      'authenticatorCodes': codesRaw
+          .asMap()
+          .entries
+          .map((item) => _portableAuthenticator(item.value as Map, item.key))
+          .toList(),
     };
   }
 
   Map<String, dynamic> _decodePortableCsv(String source) {
     final rows = _parseCsv(source.replaceFirst('\uFEFF', ''));
-    if (rows.length < 2) throw const FormatException('CSV export is empty or missing records.');
-    final headers = rows.first.map((value) => value.trim().toLowerCase().replaceAll(RegExp(r'\s+'), '_')).toList();
+    if (rows.length < 2)
+      throw const FormatException('CSV export is empty or missing records.');
+    final headers = rows.first
+        .map(
+          (value) => value.trim().toLowerCase().replaceAll(RegExp(r'\s+'), '_'),
+        )
+        .toList();
     int indexOf(List<String> aliases) {
       for (final alias in aliases) {
         final index = headers.indexOf(alias);
@@ -741,24 +870,34 @@ class VaultService extends ChangeNotifier {
       }
       return -1;
     }
+
     String valueAt(List<String> row, List<String> aliases) {
       final index = indexOf(aliases);
       return index >= 0 && index < row.length ? row[index] : '';
     }
+
     final items = <Map<String, dynamic>>[];
     final codes = <Map<String, dynamic>>[];
     for (final row in rows.skip(1)) {
-      final type = valueAt(row, ['type']).toLowerCase().replaceAll(RegExp(r'[\s_-]+'), '');
+      final type = valueAt(row, [
+        'type',
+      ]).toLowerCase().replaceAll(RegExp(r'[\s_-]+'), '');
       final secret = valueAt(row, ['secret', 'totp', 'login_totp']);
       if (type == 'authenticator') {
         if (secret.isNotEmpty) {
-          codes.add(_portableAuthenticator({
-            'issuer': valueAt(row, ['issuer']),
-            'account': valueAt(row, ['account', 'username', 'login_username']),
-            'secret': secret,
-            'digits': valueAt(row, ['digits']),
-            'period': valueAt(row, ['period']),
-          }, codes.length));
+          codes.add(
+            _portableAuthenticator({
+              'issuer': valueAt(row, ['issuer']),
+              'account': valueAt(row, [
+                'account',
+                'username',
+                'login_username',
+              ]),
+              'secret': secret,
+              'digits': valueAt(row, ['digits']),
+              'period': valueAt(row, ['period']),
+            }, codes.length),
+          );
         }
         continue;
       }
@@ -767,13 +906,19 @@ class VaultService extends ChangeNotifier {
       final password = valueAt(row, ['password', 'login_password']);
       if (name.isEmpty && username.isEmpty && password.isEmpty) {
         if (secret.isNotEmpty) {
-          codes.add(_portableAuthenticator({
-            'issuer': valueAt(row, ['issuer']),
-            'account': valueAt(row, ['account', 'username', 'login_username']),
-            'secret': secret,
-            'digits': valueAt(row, ['digits']),
-            'period': valueAt(row, ['period']),
-          }, codes.length));
+          codes.add(
+            _portableAuthenticator({
+              'issuer': valueAt(row, ['issuer']),
+              'account': valueAt(row, [
+                'account',
+                'username',
+                'login_username',
+              ]),
+              'secret': secret,
+              'digits': valueAt(row, ['digits']),
+              'period': valueAt(row, ['period']),
+            }, codes.length),
+          );
         }
         continue;
       }
@@ -781,7 +926,10 @@ class VaultService extends ChangeNotifier {
       final rawFields = valueAt(row, ['fields_json']);
       if (rawFields.isNotEmpty) {
         final parsed = jsonDecode(rawFields);
-        if (parsed is! Map) throw const FormatException('CSV fields_json must contain an object.');
+        if (parsed is! Map)
+          throw const FormatException(
+            'CSV fields_json must contain an object.',
+          );
         fields.addAll(Map<String, dynamic>.from(parsed));
       }
       final website = valueAt(row, ['website', 'url', 'login_uri', 'uri']);
@@ -792,24 +940,28 @@ class VaultService extends ChangeNotifier {
         'paymentcard' => 'paymentCard',
         _ => 'login',
       };
-      items.add(_portableEntry({
-        'type': mappedType,
-        'title': name.isEmpty ? 'Imported login' : name,
-        'username': username,
-        'password': password,
-        'notes': valueAt(row, ['notes', 'note']),
-        'category': valueAt(row, ['category', 'folder']),
-        'favorite': valueAt(row, ['favorite']) == 'true',
-        'fields': fields,
-      }, items.length));
+      items.add(
+        _portableEntry({
+          'type': mappedType,
+          'title': name.isEmpty ? 'Imported login' : name,
+          'username': username,
+          'password': password,
+          'notes': valueAt(row, ['notes', 'note']),
+          'category': valueAt(row, ['category', 'folder']),
+          'favorite': valueAt(row, ['favorite']) == 'true',
+          'fields': fields,
+        }, items.length),
+      );
       if (secret.isNotEmpty) {
-        codes.add(_portableAuthenticator({
-          'issuer': valueAt(row, ['issuer']),
-          'account': valueAt(row, ['account', 'username', 'login_username']),
-          'secret': secret,
-          'digits': valueAt(row, ['digits']),
-          'period': valueAt(row, ['period']),
-        }, codes.length));
+        codes.add(
+          _portableAuthenticator({
+            'issuer': valueAt(row, ['issuer']),
+            'account': valueAt(row, ['account', 'username', 'login_username']),
+            'secret': secret,
+            'digits': valueAt(row, ['digits']),
+            'period': valueAt(row, ['period']),
+          }, codes.length),
+        );
       }
     }
     return {'entries': items, 'authenticatorCodes': codes};
@@ -824,20 +976,29 @@ class VaultService extends ChangeNotifier {
     late final Map<String, dynamic> decoded;
     if (normalized == 'zip') {
       final archive = ZipDecoder().decodeBytes(bytes);
-      final expandedBytes = archive.files.fold<int>(0, (total, file) => total + file.size);
+      final expandedBytes = archive.files.fold<int>(
+        0,
+        (total, file) => total + file.size,
+      );
       if (expandedBytes > 100 * 1024 * 1024) {
-        throw const FormatException('ZIP expands beyond the 100 MB import limit.');
+        throw const FormatException(
+          'ZIP expands beyond the 100 MB import limit.',
+        );
       }
       ArchiveFile? findFile(String extension) {
         for (final file in archive.files) {
-          if (file.isFile && file.name.toLowerCase().endsWith(extension)) return file;
+          if (file.isFile && file.name.toLowerCase().endsWith(extension))
+            return file;
         }
         return null;
       }
+
       final jsonFile = findFile('.json');
       final csvFile = findFile('.csv');
       if (jsonFile != null) {
-        decoded = _decodePortableJson(utf8.decode(jsonFile.content as List<int>));
+        decoded = _decodePortableJson(
+          utf8.decode(jsonFile.content as List<int>),
+        );
       } else if (csvFile != null) {
         decoded = _decodePortableCsv(utf8.decode(csvFile.content as List<int>));
       } else {
@@ -852,7 +1013,9 @@ class VaultService extends ChangeNotifier {
     }
     await _commitMutation(() {
       entries.addAll(decoded['entries'] as List<Map<String, dynamic>>);
-      authenticatorCodes.addAll(decoded['authenticatorCodes'] as List<Map<String, dynamic>>);
+      authenticatorCodes.addAll(
+        decoded['authenticatorCodes'] as List<Map<String, dynamic>>,
+      );
     });
   }
 
@@ -876,17 +1039,25 @@ class VaultService extends ChangeNotifier {
     required String newMasterPassword,
   }) async {
     if (newMasterPassword.length < 12) {
-      throw ArgumentError('Use at least 12 characters for the new master password.');
+      throw ArgumentError(
+        'Use at least 12 characters for the new master password.',
+      );
     }
     final restored = await _decryptBackup(backup, backupPassword);
     final salt = _randomBytes(16);
     final newKey = await _derive(newMasterPassword, salt);
-    final payload = utf8.encode(jsonEncode({
-      'entries': restored['entries'],
-      'deletedEntries': restored['deletedEntries'],
-      'authenticatorCodes': restored['authenticatorCodes'],
-    }));
-    final box = await _cipher.encrypt(payload, secretKey: SecretKey(newKey), nonce: _cipher.newNonce());
+    final payload = utf8.encode(
+      jsonEncode({
+        'entries': restored['entries'],
+        'deletedEntries': restored['deletedEntries'],
+        'authenticatorCodes': restored['authenticatorCodes'],
+      }),
+    );
+    final box = await _cipher.encrypt(
+      payload,
+      secretKey: SecretKey(newKey),
+      nonce: _cipher.newNonce(),
+    );
     final envelope = jsonEncode({
       'version': _formatVersion,
       'kdf': 'argon2id',
@@ -905,17 +1076,24 @@ class VaultService extends ChangeNotifier {
     _key = newKey;
     entries = restored['entries'] as List<Map<String, dynamic>>;
     deletedEntries = restored['deletedEntries'] as List<Map<String, dynamic>>;
-    authenticatorCodes = restored['authenticatorCodes'] as List<Map<String, dynamic>>;
+    authenticatorCodes =
+        restored['authenticatorCodes'] as List<Map<String, dynamic>>;
     hasVault = true;
     isUnlocked = true;
     notifyListeners();
   }
+
   Future<void> _commitMutation(void Function() mutation) async {
     _requireUnlocked();
-    final previousEntries =
-        entries.map((entry) => Map<String, dynamic>.from(entry)).toList();
-    final previousTrash = deletedEntries.map((entry) => Map<String, dynamic>.from(entry)).toList();
-    final previousCodes = authenticatorCodes.map((code) => Map<String, dynamic>.from(code)).toList();
+    final previousEntries = entries
+        .map((entry) => Map<String, dynamic>.from(entry))
+        .toList();
+    final previousTrash = deletedEntries
+        .map((entry) => Map<String, dynamic>.from(entry))
+        .toList();
+    final previousCodes = authenticatorCodes
+        .map((code) => Map<String, dynamic>.from(code))
+        .toList();
     mutation();
     try {
       await _persist();
@@ -934,34 +1112,29 @@ class VaultService extends ChangeNotifier {
     required String secret,
     int digits = 6,
     int period = 30,
-  }) =>
-      _commitMutation(() {
-        final normalized =
-            secret.replaceAll(RegExp(r'[\s=-]'), '').toUpperCase();
-        if (normalized.length < 16 ||
-            !RegExp(r'^[A-Z2-7]+$').hasMatch(normalized)) {
-          throw const FormatException('Invalid Base32 secret.');
-        }
-        if (digits < 6 || digits > 8 || period < 15 || period > 120) {
-          throw ArgumentError('Unsupported TOTP settings.');
-        }
-        authenticatorCodes.removeWhere(
-            (code) => code['secret'] == normalized);
-        authenticatorCodes.insert(0, {
-          'id': DateTime.now().microsecondsSinceEpoch.toString(),
-          'issuer':
-              issuer.trim().isEmpty ? 'Authenticator' : issuer.trim(),
-          'account': account.trim(),
-          'secret': normalized,
-          'digits': digits,
-          'period': period,
-        });
-      });
+  }) => _commitMutation(() {
+    final normalized = secret.replaceAll(RegExp(r'[\s=-]'), '').toUpperCase();
+    if (normalized.length < 16 ||
+        !RegExp(r'^[A-Z2-7]+$').hasMatch(normalized)) {
+      throw const FormatException('Invalid Base32 secret.');
+    }
+    if (digits < 6 || digits > 8 || period < 15 || period > 120) {
+      throw ArgumentError('Unsupported TOTP settings.');
+    }
+    authenticatorCodes.removeWhere((code) => code['secret'] == normalized);
+    authenticatorCodes.insert(0, {
+      'id': DateTime.now().microsecondsSinceEpoch.toString(),
+      'issuer': issuer.trim().isEmpty ? 'Authenticator' : issuer.trim(),
+      'account': account.trim(),
+      'secret': normalized,
+      'digits': digits,
+      'period': period,
+    });
+  });
 
-  Future<void> deleteAuthenticatorCode(String id) =>
-      _commitMutation(() {
-        authenticatorCodes.removeWhere((code) => code['id'] == id);
-      });
+  Future<void> deleteAuthenticatorCode(String id) => _commitMutation(() {
+    authenticatorCodes.removeWhere((code) => code['id'] == id);
+  });
 
   Future<void> addEntry({
     required String title,
@@ -971,24 +1144,28 @@ class VaultService extends ChangeNotifier {
     String category = 'Uncategorized',
     String type = 'login',
     Map<String, String> fields = const {},
-  }) =>
-      _commitMutation(() {
-        if (!const ['login', 'secureNote', 'identity', 'paymentCard'].contains(type)) {
-          throw ArgumentError('Unsupported vault item type.');
-        }
-        entries.insert(0, {
-          'id': DateTime.now().microsecondsSinceEpoch.toString(),
-          'type': type,
-          'fields': Map<String, String>.from(fields),
-          'title': title,
-          'username': username,
-          'password': password,
-          'notes': notes,
-          'category': category.trim().isEmpty ? 'Uncategorized' : category.trim(),
-          'passwordHistory': <Map<String, dynamic>>[],
-          'favorite': false,
-        });
-      });
+  }) => _commitMutation(() {
+    if (!const [
+      'login',
+      'secureNote',
+      'identity',
+      'paymentCard',
+    ].contains(type)) {
+      throw ArgumentError('Unsupported vault item type.');
+    }
+    entries.insert(0, {
+      'id': DateTime.now().microsecondsSinceEpoch.toString(),
+      'type': type,
+      'fields': Map<String, String>.from(fields),
+      'title': title,
+      'username': username,
+      'password': password,
+      'notes': notes,
+      'category': category.trim().isEmpty ? 'Uncategorized' : category.trim(),
+      'passwordHistory': <Map<String, dynamic>>[],
+      'favorite': false,
+    });
+  });
 
   Future<void> updateEntry({
     required String id,
@@ -999,76 +1176,129 @@ class VaultService extends ChangeNotifier {
     required String category,
     String? type,
     Map<String, String>? fields,
-  }) =>
-      _commitMutation(() {
-        final index = entries.indexWhere((entry) => entry['id'] == id);
-        if (index < 0) throw StateError('Vault item no longer exists.');
-        final nextType = type ?? entries[index]['type'] ?? 'login';
-        if (!const ['login', 'secureNote', 'identity', 'paymentCard'].contains(nextType)) {
-          throw ArgumentError('Unsupported vault item type.');
-        }
-        final current = entries[index];
-        final previousPassword = current['password']?.toString() ?? '';
-        final history = ((current['passwordHistory'] as List?) ?? const [])
-            .whereType<Map>()
-            .map((item) => Map<String, dynamic>.from(item))
-            .toList();
-        if (previousPassword.isNotEmpty && previousPassword != password) {
-          history.insert(0, {
-            'password': previousPassword,
-            'changedAt': DateTime.now().toUtc().toIso8601String(),
-          });
-          if (history.length > 10) history.removeRange(10, history.length);
-        }
-        entries[index] = {
-          ...current,
-          'passwordHistory': history,
-          'type': nextType,
-          'fields': fields ?? Map<String, String>.from(
-            (entries[index]['fields'] as Map?)?.map((k, v) => MapEntry(k.toString(), v.toString())) ?? const {},
-          ),
-          'title': title,
-          'username': username,
-          'password': password,
-          'notes': notes,
-          'category': category.trim().isEmpty ? 'Uncategorized' : category.trim(),
-        };
+  }) => _commitMutation(() {
+    final index = entries.indexWhere((entry) => entry['id'] == id);
+    if (index < 0) throw StateError('Vault item no longer exists.');
+    final nextType = type ?? entries[index]['type'] ?? 'login';
+    if (!const [
+      'login',
+      'secureNote',
+      'identity',
+      'paymentCard',
+    ].contains(nextType)) {
+      throw ArgumentError('Unsupported vault item type.');
+    }
+    final current = entries[index];
+    final previousPassword = current['password']?.toString() ?? '';
+    final history = ((current['passwordHistory'] as List?) ?? const [])
+        .whereType<Map>()
+        .map((item) => Map<String, dynamic>.from(item))
+        .toList();
+    if (previousPassword.isNotEmpty && previousPassword != password) {
+      history.insert(0, {
+        'password': previousPassword,
+        'changedAt': DateTime.now().toUtc().toIso8601String(),
       });
+      if (history.length > 10) history.removeRange(10, history.length);
+    }
+    entries[index] = {
+      ...current,
+      'passwordHistory': history,
+      'type': nextType,
+      'fields':
+          fields ??
+          Map<String, String>.from(
+            (entries[index]['fields'] as Map?)?.map(
+                  (k, v) => MapEntry(k.toString(), v.toString()),
+                ) ??
+                const {},
+          ),
+      'title': title,
+      'username': username,
+      'password': password,
+      'notes': notes,
+      'category': category.trim().isEmpty ? 'Uncategorized' : category.trim(),
+    };
+  });
 
   Future<void> toggleFavorite(String id) => _commitMutation(() {
-        final item = entries.firstWhere((entry) => entry['id'] == id);
-        item['favorite'] = !(item['favorite'] as bool? ?? false);
-      });
+    final item = entries.firstWhere((entry) => entry['id'] == id);
+    item['favorite'] = !(item['favorite'] as bool? ?? false);
+  });
 
   Future<void> deleteEntry(String id) => _commitMutation(() {
-        final index = entries.indexWhere((entry) => entry['id'] == id);
-        if (index < 0) throw StateError('Vault item no longer exists.');
-        final removed = Map<String, dynamic>.from(entries.removeAt(index));
-        removed['deletedAt'] = DateTime.now().toUtc().toIso8601String();
-        deletedEntries.insert(0, removed);
-      });
+    final index = entries.indexWhere((entry) => entry['id'] == id);
+    if (index < 0) throw StateError('Vault item no longer exists.');
+    final removed = Map<String, dynamic>.from(entries.removeAt(index));
+    removed['deletedAt'] = DateTime.now().toUtc().toIso8601String();
+    deletedEntries.insert(0, removed);
+  });
 
   Future<void> restoreEntry(String id) => _commitMutation(() {
     final index = deletedEntries.indexWhere((entry) => entry['id'] == id);
     if (index < 0) throw StateError('Deleted item no longer exists.');
-    final restored = Map<String, dynamic>.from(deletedEntries.removeAt(index))..remove('deletedAt');
+    final restored = Map<String, dynamic>.from(deletedEntries.removeAt(index))
+      ..remove('deletedAt');
     entries.insert(0, restored);
   });
-  Future<void> permanentlyDeleteEntry(String id) => _commitMutation(() { deletedEntries.removeWhere((entry) => entry['id'] == id); });
+  Future<void> permanentlyDeleteEntry(String id) => _commitMutation(() {
+    deletedEntries.removeWhere((entry) => entry['id'] == id);
+  });
   Future<void> emptyTrash() => _commitMutation(() => deletedEntries.clear());
 
   List<Map<String, String>> passwordMonitorFindings() {
     _requireUnlocked();
-    const common = <String>{'password','password123','123456','123456789','qwerty','qwerty123','admin','letmein','welcome','iloveyou','12345678','abc123','111111','monkey','dragon'};
-    final logins = entries.where((e) => (e['type'] == null || e['type'] == 'login') && (e['password'] as String? ?? '').isNotEmpty).toList();
-    final counts = <String,int>{};
-    for (final e in logins) { final p = e['password'] as String; counts[p] = (counts[p] ?? 0) + 1; }
-    final findings = <Map<String,String>>[];
+    const common = <String>{
+      'password',
+      'password123',
+      '123456',
+      '123456789',
+      'qwerty',
+      'qwerty123',
+      'admin',
+      'letmein',
+      'welcome',
+      'iloveyou',
+      '12345678',
+      'abc123',
+      '111111',
+      'monkey',
+      'dragon',
+    };
+    final logins = entries
+        .where(
+          (e) =>
+              (e['type'] == null || e['type'] == 'login') &&
+              (e['password'] as String? ?? '').isNotEmpty,
+        )
+        .toList();
+    final counts = <String, int>{};
     for (final e in logins) {
-      final p = e['password'] as String, title = e['title']?.toString() ?? 'Untitled login';
-      if (counts[p]! > 1) findings.add({'title':title,'kind':'Reused password','detail':'Used by ${counts[p]} entries.'});
-      if (p.length < 12) findings.add({'title':title,'kind':'Weak password','detail':'Use at least 12 characters.'});
-      if (common.contains(p.toLowerCase())) findings.add({'title':title,'kind':'Common password','detail':'Matches a commonly known weak password.'});
+      final p = e['password'] as String;
+      counts[p] = (counts[p] ?? 0) + 1;
+    }
+    final findings = <Map<String, String>>[];
+    for (final e in logins) {
+      final p = e['password'] as String,
+          title = e['title']?.toString() ?? 'Untitled login';
+      if (counts[p]! > 1)
+        findings.add({
+          'title': title,
+          'kind': 'Reused password',
+          'detail': 'Used by ${counts[p]} entries.',
+        });
+      if (p.length < 12)
+        findings.add({
+          'title': title,
+          'kind': 'Weak password',
+          'detail': 'Use at least 12 characters.',
+        });
+      if (common.contains(p.toLowerCase()))
+        findings.add({
+          'title': title,
+          'kind': 'Common password',
+          'detail': 'Matches a commonly known weak password.',
+        });
     }
     return findings;
   }
