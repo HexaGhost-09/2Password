@@ -223,12 +223,16 @@ void main() {
     },
   );
 
-  testWidgets('password strength summary is exposed to screen readers', (tester) async {
+  testWidgets('password strength summary is exposed to screen readers', (
+    tester,
+  ) async {
     final semantics = tester.ensureSemantics();
     await tester.pumpWidget(
       const MaterialApp(
         home: Scaffold(
-          body: PasswordStrengthIndicator(password: 'Maple!Orbit7-Cobalt-River'),
+          body: PasswordStrengthIndicator(
+            password: 'Maple!Orbit7-Cobalt-River',
+          ),
         ),
       ),
     );
