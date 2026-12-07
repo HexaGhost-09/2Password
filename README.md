@@ -14,7 +14,7 @@
 - Create, view, search, favorite, and delete login entries.
 - Password generator with configurable length, numbers, and symbols.
 - Manual vault lock; no account, cloud sync, or network backend.
-- Android application ID: `two.password.app`; launcher name: **2Password**.
+- Android application ID: `com.two.password.app`; launcher name: **2Password**.
 
 The master password is never stored. Losing it means the vault cannot be unlocked. There is no recovery or export feature yet.
 
