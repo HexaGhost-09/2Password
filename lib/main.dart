@@ -3,6 +3,9 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_autofill_service/flutter_autofill_service.dart';
+import 'package:mobile_scanner/mobile_scanner.dart';
+import 'package:package_info_plus/package_info_plus.dart';
+import 'app_update_service.dart';
 
 import 'totp_service.dart';
 import 'vault_service.dart';
@@ -380,7 +383,7 @@ class _VaultHomeState extends State<VaultHome> {
     final secret = TextEditingController(text: entry?['password']?.toString() ?? '');
     final notes = TextEditingController(text: entry?['notes']?.toString() ?? '');
     final category = TextEditingController(text: entry?['category']?.toString() ?? 'Uncategorized');
-    final totp = TextEditingController(text: entry?['totpSecret']?.toString() ?? '');
+
     final key = GlobalKey<FormState>();
     await showDialog<void>(context: context, builder: (d) => AlertDialog(
       scrollable: true,
@@ -395,9 +398,6 @@ class _VaultHomeState extends State<VaultHome> {
         TextField(controller: secret, obscureText: true, enableSuggestions: false, autocorrect: false,
           decoration: const InputDecoration(labelText: 'Password')),
         const SizedBox(height: 10),
-        TextField(controller: totp, autocorrect: false, enableSuggestions: false,
-          decoration: const InputDecoration(labelText: 'Authenticator secret (Base32, optional)')),
-        const SizedBox(height: 10),
         TextField(controller: category, textCapitalization: TextCapitalization.words,
           decoration: const InputDecoration(labelText: 'Category', hintText: 'Personal, Work, Finance…')),
         const SizedBox(height: 10),
@@ -410,11 +410,11 @@ class _VaultHomeState extends State<VaultHome> {
           try {
             if (entry == null) {
               await widget.service.addEntry(title: title.text.trim(), username: user.text.trim(),
-                password: secret.text, notes: notes.text.trim(), category: category.text.trim(), totpSecret: totp.text.trim());
+                password: secret.text, notes: notes.text.trim(), category: category.text.trim());
             } else {
               await widget.service.updateEntry(id: entry['id'] as String, title: title.text.trim(),
                 username: user.text.trim(), password: secret.text, notes: notes.text.trim(),
-                category: category.text.trim(), totpSecret: totp.text.trim());
+                category: category.text.trim());
             }
             if (d.mounted) Navigator.pop(d);
           } catch (_) {
@@ -424,7 +424,7 @@ class _VaultHomeState extends State<VaultHome> {
         }, child: Text(entry == null ? 'Save securely' : 'Save changes')),
       ],
     ));
-    title.dispose(); user.dispose(); secret.dispose(); notes.dispose(); category.dispose(); totp.dispose();
+    title.dispose(); user.dispose(); secret.dispose(); notes.dispose(); category.dispose();
   }
 
   void _details(Map<String,dynamic> e) => showModalBottomSheet<void>(
@@ -495,7 +495,8 @@ class _VaultHomeState extends State<VaultHome> {
         ),
       ),
     ),
-    const ListTile(leading: Icon(Icons.info_outline),title: Text('About 2Password'),subtitle: Text('Version 0.0.9 · Early access')),
+    const _AppUpdateTile(),
+    const ListTile(leading: Icon(Icons.info_outline),title: Text('About 2Password'),subtitle: Text('Version 0.1.0 · Early access')),
     const SizedBox(height: 16),
     FilledButton.tonalIcon(onPressed: widget.service.lock,icon: const Icon(Icons.lock_outline),label: const Text('Lock vault')),
     const SizedBox(height: 18),
@@ -560,9 +561,7 @@ class _AuthenticatorPanelState extends State<AuthenticatorPanel> {
 
   @override
   Widget build(BuildContext context) {
-    final accounts = widget.service.entries
-        .where((entry) => (entry['totpSecret'] as String?)?.isNotEmpty == true)
-        .toList();
+    final accounts = widget.service.authenticatorCodes;
     return ListView(
       padding: const EdgeInsets.all(22),
       children: [
@@ -571,7 +570,9 @@ class _AuthenticatorPanelState extends State<AuthenticatorPanel> {
                   fontWeight: FontWeight.w800,
                 )),
         const SizedBox(height: 8),
-        const Text('Time-based one-time codes stored in your encrypted vault.'),
+        const Text('Time-based one-time codes stored separately from login entries.'),
+        const SizedBox(height: 14),
+        Row(children: [Expanded(child: FilledButton.icon(onPressed: _scan, icon: const Icon(Icons.qr_code_scanner), label: const Text('Scan QR code'))), const SizedBox(width: 10), OutlinedButton.icon(onPressed: _manual, icon: const Icon(Icons.add), label: const Text('Add manually'))]),
         const SizedBox(height: 22),
         if (accounts.isEmpty)
           const Padding(
@@ -583,7 +584,7 @@ class _AuthenticatorPanelState extends State<AuthenticatorPanel> {
                 Text('No authenticator codes yet'),
                 SizedBox(height: 6),
                 Text(
-                  'Add a Base32 authenticator secret to a login entry.',
+                  'Scan an authenticator QR code or add a secret manually.',
                   textAlign: TextAlign.center,
                   style: TextStyle(color: Colors.grey, fontSize: 12),
                 ),
@@ -595,15 +596,34 @@ class _AuthenticatorPanelState extends State<AuthenticatorPanel> {
     );
   }
 
+  Future<void> _scan() async {
+    final result = await Navigator.of(context).push<String>(MaterialPageRoute(builder: (_) => const _OtpScanner()));
+    if (result == null || !mounted) return;
+    try {
+      final parsed = TotpService.parseUri(result);
+      await widget.service.addAuthenticatorCode(issuer: parsed.issuer, account: parsed.account, secret: parsed.secret, digits: parsed.digits, period: parsed.period);
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Authenticator code added securely.')));
+    } catch (e) { if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Could not add QR code: $e'))); }
+  }
+
+  Future<void> _manual() async {
+    final issuer = TextEditingController(); final account = TextEditingController(); final secret = TextEditingController();
+    final form = GlobalKey<FormState>();
+    await showDialog<void>(context: context, builder: (dialog) => AlertDialog(title: const Text('Add authenticator'), content: Form(key: form, child: Column(mainAxisSize: MainAxisSize.min, children: [TextFormField(controller: issuer, decoration: const InputDecoration(labelText: 'Service / issuer'), validator: (v) => v == null || v.trim().isEmpty ? 'Enter a service name' : null), TextFormField(controller: account, decoration: const InputDecoration(labelText: 'Account (optional)')), TextFormField(controller: secret, autocorrect: false, enableSuggestions: false, decoration: const InputDecoration(labelText: 'Secret key (Base32)'), validator: (v) { try { TotpService.normalizeSecret(v ?? ''); return null; } catch (_) { return 'Enter a valid Base32 secret'; } })])), actions: [TextButton(onPressed: () => Navigator.pop(dialog), child: const Text('Cancel')), FilledButton(onPressed: () async { if (!form.currentState!.validate()) return; try { await widget.service.addAuthenticatorCode(issuer: issuer.text, account: account.text, secret: secret.text); if (dialog.mounted) Navigator.pop(dialog); } catch (_) { if (dialog.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Could not save authenticator.'))); } }, child: const Text('Save securely'))]));
+    issuer.dispose(); account.dispose(); secret.dispose();
+  }
+
   Widget _codeCard(Map<String, dynamic> entry) {
-    final secret = entry['totpSecret'] as String;
+    final secret = entry['secret'] as String;
+    final digits = entry['digits'] as int? ?? 6;
+    final period = entry['period'] as int? ?? 30;
     String code;
     try {
-      code = TotpService.generate(secret);
+      code = TotpService.generate(secret, digits: digits, period: period);
     } on FormatException {
       code = 'Invalid secret';
     }
-    final remaining = TotpService.secondsRemaining();
+    final remaining = TotpService.secondsRemaining(period: period);
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(18),
@@ -614,11 +634,11 @@ class _AuthenticatorPanelState extends State<AuthenticatorPanel> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(entry['title']?.toString() ?? 'Authenticator',
-              style: const TextStyle(fontWeight: FontWeight.w700)),
-          if ((entry['username'] as String?)?.isNotEmpty == true) ...[
+          Row(children: [Expanded(child: Text(entry['issuer']?.toString() ?? 'Authenticator',
+              style: const TextStyle(fontWeight: FontWeight.w700))), IconButton(tooltip: 'Remove authenticator', onPressed: () => _confirmDelete(entry), icon: const Icon(Icons.delete_outline))]),
+          if ((entry['account'] as String?)?.isNotEmpty == true) ...[
             const SizedBox(height: 4),
-            Text(entry['username'].toString(),
+            Text(entry['account'].toString(),
                 style: const TextStyle(color: Colors.grey, fontSize: 12)),
           ],
           const SizedBox(height: 18),
@@ -645,7 +665,7 @@ class _AuthenticatorPanelState extends State<AuthenticatorPanel> {
           ),
           const SizedBox(height: 10),
           LinearProgressIndicator(
-            value: remaining / 30,
+            value: remaining / period,
             color: accent,
             backgroundColor: Colors.white12,
           ),
@@ -656,6 +676,17 @@ class _AuthenticatorPanelState extends State<AuthenticatorPanel> {
       ),
     );
   }
+
+  Future<void> _confirmDelete(Map<String, dynamic> entry) async {
+    final yes = await showDialog<bool>(context: context, builder: (dialog) => AlertDialog(title: const Text('Remove authenticator?'), content: Text('Remove ${entry['issuer']} from this vault?'), actions: [TextButton(onPressed: () => Navigator.pop(dialog, false), child: const Text('Cancel')), FilledButton(onPressed: () => Navigator.pop(dialog, true), child: const Text('Remove'))]));
+    if (yes == true) await widget.service.deleteAuthenticatorCode(entry['id'] as String);
+  }
+}
+
+class _OtpScanner extends StatelessWidget {
+  const _OtpScanner();
+  @override Widget build(BuildContext context) => Scaffold(appBar: AppBar(title: const Text('Scan authenticator QR')),
+    body: MobileScanner(onDetect: (capture) { for (final barcode in capture.barcodes) { final value = barcode.rawValue; if (value != null && value.startsWith('otpauth://')) { Navigator.of(context).pop(value); break; } } }));
 }
 
 class GeneratorPanel extends StatefulWidget {
