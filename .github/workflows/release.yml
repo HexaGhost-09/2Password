@@ -90,7 +90,7 @@ jobs:
           content = manifest.read_text()
           permission = '    <uses-permission android:name="android.permission.USE_BIOMETRIC" />'
           if "android.permission.USE_BIOMETRIC" not in content:
-              content = content.replace("<application", permission + "\\n    <application", 1)
+              content = content.replace("<application", permission + "\n    <application", 1)
 
           autofill_activity = """
                   <activity
@@ -116,7 +116,7 @@ jobs:
                       android:value="Choose another login" />
           """
           if "com.keevault.flutter_autofill_service.ACTIVITY_NAME" not in content:
-              content = content.replace("</application>", autofill_activity + "\\n    </application>")
+              content = content.replace("</application>", autofill_activity + "\n    </application>")
           manifest.write_text(content)
 
           kotlin = Path("android/app/src/main/kotlin/com/two/password/app/AutofillActivity.kt")
