@@ -23,10 +23,17 @@ class FailingVaultStorage implements VaultStorage {
 }
 
 class TestBiometricAuthenticator implements BiometricAuthenticator {
-  TestBiometricAuthenticator({this.result = true});
-  final bool result;
+  TestBiometricAuthenticator({List<bool> results = const [true]})
+      : _results = results;
+  final List<bool> _results;
+  int _index = 0;
+
   @override
-  Future<bool> authenticate({required String reason}) async => result;
+  Future<bool> authenticate({required String reason}) async {
+    final index = _index < _results.length ? _index : _results.length - 1;
+    _index++;
+    return _results[index];
+  }
 }
 
 class MemoryBiometricKeyStorage implements BiometricKeyStorage {
@@ -76,7 +83,7 @@ void main() {
     final service = VaultService(
       storage: storage,
       biometricStorage: biometric,
-      biometricAuthenticator: TestBiometricAuthenticator(result: false),
+      biometricAuthenticator: TestBiometricAuthenticator(results: [true, false]),
       memoryKiB: 1024,
       iterations: 1,
     );
