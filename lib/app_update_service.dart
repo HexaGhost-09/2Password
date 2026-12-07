@@ -25,11 +25,12 @@ class AppUpdateService {
     if (response.statusCode != 200) throw HttpException('GitHub returned ${response.statusCode}.');
     final data = jsonDecode(response.body) as Map<String, dynamic>;
     final tag = (data['tag_name'] as String? ?? '').replaceFirst(RegExp(r'^v'), '');
-    final apk = (data['assets'] as List<dynamic>? ?? []).cast<Map<String, dynamic>>().where((asset) => (asset['name'] as String? ?? '').endsWith('-android.apk')).firstOrNull;
-    if (tag.isEmpty || apk == null || apk['browser_download_url'] is! String) {
+    final apk = (data['assets'] as List<dynamic>? ?? []).cast<Map<String, dynamic>>().where((asset) => (asset['name'] as String? ?? '').endsWith('-android.apk')).cast<Map<String, dynamic>>().toList();
+    final apkAsset = apk.isEmpty ? null : apk.first;
+    if (tag.isEmpty || apkAsset == null || apkAsset['browser_download_url'] is! String) {
       throw const FormatException('The latest GitHub release does not contain an Android APK.');
     }
-    return AppRelease(version: tag, url: data['html_url'] as String? ?? 'https://github.com/HexaGhost-09/2Password/releases/latest', apkUrl: apk['browser_download_url'] as String, hasUpdate: _compare(tag, info.version) > 0);
+    return AppRelease(version: tag, url: data['html_url'] as String? ?? 'https://github.com/HexaGhost-09/2Password/releases/latest', apkUrl: apkAsset['browser_download_url'] as String, hasUpdate: _compare(tag, info.version) > 0);
   }
 
   int _compare(String a, String b) {
