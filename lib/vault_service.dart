@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:cryptography/cryptography.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:local_auth/local_auth.dart';
 
 abstract interface class VaultStorage {
   Future<String?> read();
@@ -24,6 +25,22 @@ class SecureVaultStorage implements VaultStorage {
   Future<void> delete() => _storage.delete(key: _key);
 }
 
+abstract interface class BiometricAuthenticator {
+  Future<bool> authenticate({required String reason});
+}
+
+class LocalBiometricAuthenticator implements BiometricAuthenticator {
+  final LocalAuthentication _authentication = LocalAuthentication();
+
+  @override
+  Future<bool> authenticate({required String reason}) =>
+      _authentication.authenticate(
+        localizedReason: reason,
+        biometricOnly: true,
+        persistAcrossBackgrounding: true,
+      );
+}
+
 abstract interface class BiometricKeyStorage {
   Future<bool> get isEnabled;
   Future<void> write(String key);
@@ -36,9 +53,7 @@ abstract interface class BiometricKeyStorage {
 class SecureBiometricKeyStorage implements BiometricKeyStorage {
   SecureBiometricKeyStorage()
       : _protected = FlutterSecureStorage(
-          aOptions: AndroidOptions.biometric(
-            enforceBiometrics: true,
-            requireBiometricConfirmation: true,
+          aOptions: AndroidOptions(
             storageNamespace: '2password_biometric',
             biometricPromptTitle: 'Unlock 2Password',
             biometricPromptSubtitle: 'Authenticate to access your vault key',
@@ -85,10 +100,12 @@ class VaultService extends ChangeNotifier {
   VaultService({
     VaultStorage? storage,
     BiometricKeyStorage? biometricStorage,
+    BiometricAuthenticator? biometricAuthenticator,
     int memoryKiB = _argonMemory,
     int iterations = _argonIterations,
   })  : _storage = storage ?? SecureVaultStorage(),
         _biometricStorage = biometricStorage ?? SecureBiometricKeyStorage(),
+        _biometricAuthenticator = biometricAuthenticator ?? LocalBiometricAuthenticator(),
         _memoryKiB = memoryKiB,
         _iterations = iterations,
         _kdf = Argon2id(
@@ -100,6 +117,7 @@ class VaultService extends ChangeNotifier {
 
   final VaultStorage _storage;
   final BiometricKeyStorage _biometricStorage;
+  final BiometricAuthenticator _biometricAuthenticator;
   static const _formatVersion = 1;
   static const _argonMemory = 19456;
   static const _argonIterations = 2;
@@ -154,7 +172,7 @@ class VaultService extends ChangeNotifier {
       _validateEnvelope(envelope);
       final salt = base64Decode(envelope['salt'] as String);
       final key = await _derive(password, salt);
-      return _restoreWithKey(raw, key);
+      return await _restoreWithKey(raw, key);
     } catch (_) {
       return false;
     }
@@ -162,12 +180,16 @@ class VaultService extends ChangeNotifier {
 
   Future<bool> unlockWithBiometrics() async {
     try {
+      final authenticated = await _biometricAuthenticator.authenticate(
+        reason: 'Unlock your 2Password vault',
+      );
+      if (!authenticated) return false;
       final encodedKey = await _biometricStorage.read();
       final raw = await _storage.read();
       if (encodedKey == null || raw == null) return false;
       final key = base64Decode(encodedKey);
       if (key.length != 32) return false;
-      return _restoreWithKey(raw, key);
+      return await _restoreWithKey(raw, key);
     } catch (_) {
       return false;
     }
@@ -177,6 +199,12 @@ class VaultService extends ChangeNotifier {
 
   Future<void> enableBiometricUnlock() async {
     _requireUnlocked();
+    final authenticated = await _biometricAuthenticator.authenticate(
+      reason: 'Confirm your biometrics to enable biometric unlock',
+    );
+    if (!authenticated) {
+      throw StateError('Biometric authentication was not completed.');
+    }
     await _biometricStorage.write(base64Encode(_key!));
   }
 
