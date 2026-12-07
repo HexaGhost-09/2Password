@@ -52,9 +52,12 @@ The app uses a clean, dark interface with a lime-green identity and focuses on k
 | Timed clipboard clearing | <img src="https://img.shields.io/badge/READY-B7F36B?style=flat-square&labelColor=10150C" alt="Ready" /> |
 | Favorites | <img src="https://img.shields.io/badge/READY-B7F36B?style=flat-square&labelColor=10150C" alt="Ready" /> |
 | Password generator with four independent character groups | <img src="https://img.shields.io/badge/READY-B7F36B?style=flat-square&labelColor=10150C" alt="Ready" /> |
-| Save-failure rollback and vault metadata validation | <img src="https://img.shields.io/badge/IMPLEMENTED-B7F36B?style=flat-square&labelColor=10150C" alt="Ready" />\n| Manual vault lock | <img src="https://img.shields.io/badge/READY-B7F36B?style=flat-square&labelColor=10150C" alt="Ready" /> |
+| Save-failure rollback and vault metadata validation | <img src="https://img.shields.io/badge/IMPLEMENTED-B7F36B?style=flat-square&labelColor=10150C" alt="Ready" />
+| Manual vault lock | <img src="https://img.shields.io/badge/READY-B7F36B?style=flat-square&labelColor=10150C" alt="Ready" /> |
 
-The v0.0.7 device checklist passed all 19 tested items. v0.0.8 adds storage-failure rollback and stricter vault-envelope checks, with automated regression coverage.\n\n## Release roadmap
+The v0.0.7 device checklist passed all 19 tested items. v0.0.8 adds storage-failure rollback and stricter vault-envelope checks, with automated regression coverage.
+
+## Release roadmap
 
 A lightweight sprint-style view of the project. These are feature milestones, not dated delivery promises.
 
