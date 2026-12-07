@@ -288,6 +288,7 @@ class VaultService extends ChangeNotifier {
     required String password,
     required String notes,
     String category = 'Uncategorized',
+    String? totpSecret,
   }) =>
       _commitMutation(() {
         entries.insert(0, {
@@ -299,6 +300,8 @@ class VaultService extends ChangeNotifier {
           'category':
               category.trim().isEmpty ? 'Uncategorized' : category.trim(),
           'favorite': false,
+          if (totpSecret != null && totpSecret.trim().isNotEmpty)
+            'totpSecret': totpSecret.replaceAll(' ', '').toUpperCase(),
         });
       });
 
@@ -309,6 +312,7 @@ class VaultService extends ChangeNotifier {
     required String password,
     required String notes,
     required String category,
+    String? totpSecret,
   }) =>
       _commitMutation(() {
         final index = entries.indexWhere((entry) => entry['id'] == id);
@@ -321,6 +325,10 @@ class VaultService extends ChangeNotifier {
           'notes': notes,
           'category':
               category.trim().isEmpty ? 'Uncategorized' : category.trim(),
+          if (totpSecret != null && totpSecret.trim().isNotEmpty)
+            'totpSecret': totpSecret.replaceAll(' ', '').toUpperCase(),
+          if (totpSecret != null && totpSecret.trim().isEmpty)
+            'totpSecret': null,
         };
       });
 
