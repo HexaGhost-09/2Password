@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.1.1] - 2026-12-07
+
+### Added
+- Portable encrypted backup files using Argon2id key derivation and AES-256-GCM authenticated encryption.
+- Backup passwords are independent from the device master password; plaintext vault contents are never written into the backup file.
+- Restore into an unlocked vault, with confirmation before replacing current entries and authenticator records.
+- Recovery from the unlock screen using a backup file and its backup password, followed by setting a new master password.
+- Recovery resets the previous device-bound biometric key before replacing the local vault.
+- Automated coverage for encrypted backup confidentiality, restore, incorrect backup passwords, master-password recovery, and Settings navigation.
+
+### Changed
+- Removed the duplicate Settings shortcut from the top-right of the home screen. Settings remains available in bottom navigation.
+- Updated the app version to 0.1.1.
+
+### Security status
+- Backup and recovery have automated test coverage, but still require physical-device testing.
+- No independent security review or audit has been performed. See [SECURITY_REVIEW.md](SECURITY_REVIEW.md).
+
+
 ## [0.1.0] - 2026-12-07
 
 ### Added
