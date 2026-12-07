@@ -1,73 +1,176 @@
+<div align="center">
+
+<img src="assets/branding/2password-icon.svg" alt="2Password logo" width="132" />
+
 # 2Password
 
-**A free and open-source, local-first password manager built with Flutter.**
+### Your passwords. Your device. Your control.
 
-> **Early access:** v0.0.4 includes the official app branding and Android launcher icon, alongside the first encrypted local vault foundation. It has not undergone an independent security audit. Do not use it as the only place for irreplaceable credentials.
+A free and open-source, local-first password manager built with Flutter.
 
-## Branding
+[![Latest release](https://img.shields.io/github/v/release/HexaGhost-09/2Password?style=flat-square&color=B7F36B&label=release)](https://github.com/HexaGhost-09/2Password/releases/latest)
+[![Stars](https://img.shields.io/github/stars/HexaGhost-09/2Password?style=flat-square&color=B7F36B&label=stars)](https://github.com/HexaGhost-09/2Password/stargazers)
+[![License](https://img.shields.io/github/license/HexaGhost-09/2Password?style=flat-square&color=B7F36B)](LICENSE)
+[![CI](https://img.shields.io/github/actions/workflow/status/HexaGhost-09/2Password/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/HexaGhost-09/2Password/actions/workflows/ci.yml)
+[![Downloads](https://img.shields.io/github/downloads/HexaGhost-09/2Password/total?style=flat-square&color=B7F36B&label=downloads)](https://github.com/HexaGhost-09/2Password/releases)
 
-The official 2Password identity is the lime-green key mark on a black background. Its vector source is [assets/branding/2password-icon.svg](assets/branding/2password-icon.svg). Android launcher icon assets are generated from this source during release builds.
+<br />
 
-## v0.0.4
+<a href="https://github.com/HexaGhost-09/2Password/releases/latest">
+  <img src="https://img.shields.io/badge/GET%20IT%20ON-GITHUB-10150C?style=for-the-badge&logo=github&logoColor=B7F36B&labelColor=B7F36B&color=10150C" alt="Get it on GitHub" />
+</a>
+<a href="https://github.com/HexaGhost-09/2Password">
+  <img src="https://img.shields.io/badge/VIEW-SOURCE-10150C?style=for-the-badge&logo=github&logoColor=white&labelColor=30382A&color=10150C" alt="View source code" />
+</a>
 
-- Official 2Password key logo and generated Android adaptive launcher icon.
-- Transparent Android status and gesture-navigation system bars with edge-to-edge rendering.
-- Master-password vault creation and unlock.
-- Argon2id key derivation (19 MiB memory, 2 iterations, parallelism 1).
-- AES-256-GCM authenticated encryption with a fresh nonce for each save.
-- Encrypted vault envelope stored locally through Android Keystore-backed secure storage.
-- Create, view, search, favorite, and delete login entries.
-- Password generator with configurable length, numbers, and symbols.
-- Manual vault lock; no account, cloud sync, or network backend.
-- Android application ID: `com.two.password.app`; launcher name: **2Password**.
+**Latest version: [v0.0.4](https://github.com/HexaGhost-09/2Password/releases/tag/v0.0.4)** · Android APK
 
-The master password is never stored. Losing it means the vault cannot be unlocked. There is no recovery or export feature yet.
+</div>
 
-## Run locally
+---
 
-Install Flutter stable, then:
+> [!IMPORTANT]
+> **Early access software.** The encrypted vault foundation is implemented, but this project has not received an independent security audit. Do not use it as the only storage location for irreplaceable credentials. Read the [security status](#security-status) before use.
 
-```sh
+## ✦ What is 2Password?
+
+2Password is a local-first password manager. Your vault is encrypted on your device; there is no account requirement, cloud sync service, or remote backend.
+
+The app uses a clean, dark interface with a lime-green identity and focuses on keeping the core experience simple.
+
+## Features
+
+| Feature | Status |
+|---|---|
+| Master-password setup and unlock | <img src="https://img.shields.io/badge/READY-B7F36B?style=flat-square&labelColor=10150C" alt="Ready" /> |
+| Argon2id key derivation | <img src="https://img.shields.io/badge/IMPLEMENTED-B7F36B?style=flat-square&labelColor=10150C" alt="Implemented" /> |
+| AES-256-GCM authenticated encryption | <img src="https://img.shields.io/badge/IMPLEMENTED-B7F36B?style=flat-square&labelColor=10150C" alt="Implemented" /> |
+| Encrypted local vault persistence | <img src="https://img.shields.io/badge/IMPLEMENTED-B7F36B?style=flat-square&labelColor=10150C" alt="Implemented" /> |
+| Create, view, search and delete logins | <img src="https://img.shields.io/badge/IMPLEMENTED-B7F36B?style=flat-square&labelColor=10150C" alt="Implemented" /> |
+| Favorites | <img src="https://img.shields.io/badge/IMPLEMENTED-B7F36B?style=flat-square&labelColor=10150C" alt="Implemented" /> |
+| Password generator | <img src="https://img.shields.io/badge/IMPLEMENTED-B7F36B?style=flat-square&labelColor=10150C" alt="Implemented" /> |
+| Manual vault lock | <img src="https://img.shields.io/badge/IMPLEMENTED-B7F36B?style=flat-square&labelColor=10150C" alt="Implemented" /> |
+
+## Release roadmap
+
+A lightweight sprint-style view of the project. These are feature milestones, not dated delivery promises.
+
+<details open>
+<summary><strong>Milestone 01 — Encrypted vault foundation</strong> · v0.0.2–v0.0.4</summary>
+
+- [x] Master-password setup and unlock
+- [x] Argon2id key derivation
+- [x] AES-256-GCM encryption
+- [x] Encrypted local persistence
+- [x] Login entry creation, viewing and deletion
+- [x] Search and favorites
+- [x] Password generator
+- [x] Official 2Password launcher branding
+</details>
+
+<details>
+<summary><strong>Milestone 02 — Everyday usability</strong> · Planned</summary>
+
+- [ ] Edit entries and organize categories
+- [ ] Inactivity auto-lock
+- [ ] Clipboard clearing
+- [ ] Improved accessibility and UI polish
+</details>
+
+<details>
+<summary><strong>Milestone 03 — Platform integration</strong> · Planned</summary>
+
+- [ ] Android biometric unlock
+- [ ] Android Autofill integration
+- [ ] TOTP authenticator support
+</details>
+
+<details>
+<summary><strong>Milestone 04 — Backup and review</strong> · Planned</summary>
+
+- [ ] Encrypted backup and restore
+- [ ] Recovery workflow
+- [ ] Independent security review
+</details>
+
+## ⭐ Star history
+
+If you find 2Password useful, consider giving the project a star. It helps others discover the project.
+
+<div align="center">
+  <a href="https://star-history.com/#HexaGhost-09/2Password&Date">
+    <img src="https://api.star-history.com/svg?repos=HexaGhost-09/2Password&type=Date" alt="2Password GitHub star history chart" width="700" />
+  </a>
+</div>
+
+## Download
+
+<div align="center">
+
+<a href="https://github.com/HexaGhost-09/2Password/releases/latest">
+  <img src="https://img.shields.io/badge/⬇%20DOWNLOAD%20ANDROID%20APK-v0.0.4-B7F36B?style=for-the-badge&labelColor=10150C" alt="Download 2Password for Android" />
+</a>
+
+**[Open all releases](https://github.com/HexaGhost-09/2Password/releases)** · **[View release notes](CHANGELOG.md)**
+
+</div>
+
+Install the APK from GitHub Releases. Android may ask you to allow installation from your browser or file manager.
+
+## Build from source
+
+Requirements: Flutter stable and the Android SDK.
+
+```bash
+git clone https://github.com/HexaGhost-09/2Password.git
+cd 2Password
 flutter pub get
 flutter run
 ```
 
 ## Security status
 
-The cryptographic operations use the maintained `cryptography` package. The encrypted envelope is stored using `flutter_secure_storage`, which uses platform secure-storage facilities on Android. This is an early implementation, not a completed password manager security design.
+The current implementation uses:
+
+- **Argon2id** for master-password-based key derivation (19 MiB memory, 2 iterations, parallelism 1).
+- **AES-256-GCM** for authenticated encryption, with a fresh nonce for each save.
+- **flutter_secure_storage** for storing the encrypted vault envelope using Android secure-storage facilities.
+
+Important limitations:
 
 - No independent security audit has been performed.
-- No encrypted backup or recovery exists.
+- The master password is not stored. If it is lost, the vault cannot currently be recovered.
+- Encrypted backup and recovery are not available yet.
 - Clipboard clearing and inactivity auto-lock are not implemented yet.
-- Android Autofill, biometrics, TOTP, and cloud sync are not implemented.
-- Do not reuse a weak master password.
+- Biometrics, Android Autofill, TOTP and cloud sync are not implemented yet.
 
-Report security issues privately using the instructions in [SECURITY.md](SECURITY.md).
+Please read [SECURITY.md](SECURITY.md) before reporting or relying on security claims. Never reuse a weak master password.
 
-## Development status
+## Contributing
 
-| Area | Status |
+Issues, bug reports and thoughtful contributions are welcome.
+
+- [Open an issue](https://github.com/HexaGhost-09/2Password/issues)
+- [Read the contributing guide](CONTRIBUTING.md)
+- [View the roadmap](ROADMAP.md)
+
+## Project details
+
+| | |
 |---|---|
-| Master password setup and unlock | Implemented |
-| Argon2id + AES-256-GCM vault core | Initial implementation |
-| Encrypted local persistence | Implemented |
-| Login entry create/view/delete | Implemented |
-| Search and favorites | Implemented |
-| Password generator | Implemented |
-| Edit entries and categories | Planned |
-| Auto-lock and clipboard clearing | Planned |
-| Encrypted backup and recovery | Planned |
-| Biometrics and Android Autofill | Planned |
-| Independent security review | Not started |
+| App name | 2Password |
+| Current release | [v0.0.4](https://github.com/HexaGhost-09/2Password/releases/tag/v0.0.4) |
+| Platform | Android |
+| Application ID | `com.two.password.app` |
+| License | [GNU GPL v3.0](LICENSE) |
+| Source | [GitHub repository](https://github.com/HexaGhost-09/2Password) |
 
-## License
+---
 
-GNU General Public License v3.0. See [LICENSE](LICENSE).
+<div align="center">
 
-## Project links
+**Built with care. Kept under your control.**
 
-- [Roadmap](ROADMAP.md)
-- [Security policy](SECURITY.md)
-- [Contributing guide](CONTRIBUTING.md)
-- [Changelog](CHANGELOG.md)
-- [Releases](https://github.com/HexaGhost-09/2Password/releases)
+<sub>2Password · Open source · Local first</sub>
+
+</div>
