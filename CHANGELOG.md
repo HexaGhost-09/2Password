@@ -13,6 +13,7 @@ This project follows [Semantic Versioning](https://semver.org/).
 - Reduced KDF cost only in automated tests; production remains Argon2id at 19 MiB and 2 iterations.
 
 ### Fixed
+- Made the generator navigation widget test deterministic so CI cannot stall on animation settling.
 - Removed the immutable-buffer exception from the vault lock test.
 - Prevented long-running tests from repeatedly executing production-cost Argon2id derivation.
 
