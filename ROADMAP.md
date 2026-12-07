@@ -1,16 +1,12 @@
 # Roadmap
 
-Only unfinished work is listed below. Completed milestones have been removed from this active roadmap.
+Only unfinished work is listed below. Completed milestones and implemented features are intentionally omitted.
 
-## v0.1.2 — Vault organization and item types
+## v0.1.2 — Verification
 
-- [ ] Structured Settings page with nested sections and clear sub-settings
-- [ ] User-selectable inactivity auto-lock timeout
-- [ ] Secure notes stored in the encrypted vault
-- [ ] Identity records stored in the encrypted vault
-- [ ] Payment cards stored in the encrypted vault, with card number and security code masked by default
-- [ ] Regression tests for persistence, editing, backup/restore compatibility, and timeout selection
-- [ ] Physical-device verification on Android
+- [ ] Verify nested Settings navigation and timeout persistence on a physical Android device
+- [ ] Verify secure note, identity, and payment card create/edit/delete flows on-device
+- [ ] Verify card number and security code masking across details, editing, and app lifecycle states
 
 ## v0.2.0 — Everyday password-manager features
 
