@@ -50,7 +50,8 @@ class _AppState extends State<TwoPasswordApp> with WidgetsBindingObserver {
   late final VaultService service;
   Timer? _idleTimer;
   DateTime? _lastInteractionAt;
-  static const _idleLimit = Duration(minutes: 5);
+  int _idleTimeoutMinutes = 5;
+  Duration get _idleLimit => Duration(minutes: _idleTimeoutMinutes);
   DateTime _now() => widget.clock?.call() ?? DateTime.now();
 
   @override
@@ -60,6 +61,11 @@ class _AppState extends State<TwoPasswordApp> with WidgetsBindingObserver {
     service = widget.service ?? VaultService();
     service.addListener(_handleServiceChange);
     service.initialize();
+    service.getIdleTimeoutMinutes().then((minutes) {
+      if (!mounted) return;
+      _idleTimeoutMinutes = minutes;
+      _scheduleIdleLock();
+    });
   }
 
   void _handleServiceChange() {
@@ -70,6 +76,13 @@ class _AppState extends State<TwoPasswordApp> with WidgetsBindingObserver {
       _idleTimer?.cancel();
       _lastInteractionAt = null;
     }
+  }
+
+  void _updateIdleTimeout(int minutes) {
+    _idleTimeoutMinutes = minutes;
+    _lastInteractionAt = _now();
+    _scheduleIdleLock();
+    if (mounted) setState(() {});
   }
 
   void _resetIdleTimer() {
@@ -511,76 +524,55 @@ class _VaultHomeState extends State<VaultHome> {
 
   Widget _authenticator() => AuthenticatorPanel(service: widget.service);
 
-  Widget _settings() => ListView(padding: const EdgeInsets.all(22),children: [
-    Text('Settings',style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w800)),
-    const SizedBox(height: 20),
-    const ListTile(leading: Icon(Icons.enhanced_encryption_outlined),title: Text('Vault encryption'),subtitle: Text('Argon2id + AES-256-GCM')),
-    const ListTile(leading: Icon(Icons.phone_android_rounded),title: Text('Storage'),subtitle: Text('Encrypted local storage · No cloud account')),
-    const ListTile(leading: Icon(Icons.timer_outlined),title: Text('Inactivity lock'),subtitle: Text('Locks after 5 minutes without interaction or in background')),
-    const ListTile(leading: Icon(Icons.content_paste_off_outlined),title: Text('Clipboard protection'),subtitle: Text('Copied passwords clear after 30 seconds when supported')),
-    FutureBuilder<bool>(
-      future: widget.service.biometricUnlockEnabled,
-      builder: (context, snapshot) => ListTile(
-        leading: const Icon(Icons.fingerprint),
-        title: const Text('Biometric unlock'),
-        subtitle: Text(snapshot.data == true ? 'Enabled · Android Keystore protected' : 'Use fingerprint or device authentication'),
-        trailing: snapshot.connectionState == ConnectionState.waiting
-            ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-            : TextButton(
-                onPressed: () async {
-                  try {
-                    if (snapshot.data == true) {
-                      await widget.service.disableBiometricUnlock();
-                    } else {
-                      await widget.service.enableBiometricUnlock();
-                    }
-                    if (mounted) setState(() {});
-                  } catch (_) {
-                    if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Biometric setup failed. Check your device lock and biometrics.')));
-                  }
-                },
-                child: Text(snapshot.data == true ? 'Disable' : 'Enable'),
-              ),
-      ),
-    ),
-    FutureBuilder<AutofillServiceStatus>(
-      future: AutofillService().status,
-      builder: (context, snapshot) => ListTile(
-        leading: const Icon(Icons.password_rounded),
-        title: const Text('Android Autofill'),
-        subtitle: Text(snapshot.data == AutofillServiceStatus.enabled
-            ? 'Enabled · Select 2Password in Android settings'
-            : 'Use saved logins in supported apps and browsers'),
-        trailing: TextButton(
-          onPressed: () async {
-            try {
-              await AutofillService().requestSetAutofillService();
-            } catch (_) {
-              if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Could not open Android Autofill settings.')));
-            }
-          },
-          child: Text(snapshot.data == AutofillServiceStatus.enabled ? 'Settings' : 'Enable'),
-        ),
-      ),
-    ),
-    ListTile(
-      leading: const Icon(Icons.backup_outlined),
-      title: const Text('Backup & recovery'),
-      subtitle: const Text('Create encrypted backups or restore your vault'),
-      trailing: const Icon(Icons.chevron_right),
-      onTap: () => Navigator.of(context).push(MaterialPageRoute(
-        builder: (_) => BackupRecoveryPage(service: widget.service),
-      )),
-    ),
-    const _AppUpdateTile(),
-    const ListTile(leading: Icon(Icons.info_outline),title: Text('About 2Password'),subtitle: Text('Version 0.1.1 · Early access')),
-    const SizedBox(height: 16),
-    FilledButton.tonalIcon(onPressed: widget.service.lock,icon: const Icon(Icons.lock_outline),label: const Text('Lock vault')),
+  Widget _settings() => ListView(padding: const EdgeInsets.fromLTRB(18, 18, 18, 100), children: [
+    Text('Settings', style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w800)),
+    const SizedBox(height: 6),
+    const Text('Security, vault, and app preferences', style: TextStyle(color: Colors.grey)),
     const SizedBox(height: 18),
-    const Text('Keep your master password safe. It cannot be recovered if lost.',textAlign: TextAlign.center,style: TextStyle(fontSize: 12,color: Colors.grey)),
+    _settingsGroup('SECURITY', Icons.shield_outlined, [
+      ListTile(contentPadding: const EdgeInsets.symmetric(horizontal: 12), leading: const Icon(Icons.timer_outlined),
+        title: const Text('Auto-lock timeout'), subtitle: const Text('Lock after inactivity or when returning from background'),
+        trailing: DropdownButton<int>(value: _appIdleTimeout(context), underline: const SizedBox.shrink(),
+          items: const [1, 5, 10, 15, 30, 60].map((v) => DropdownMenuItem(value: v, child: Text(v == 60 ? '1 hour' : '$v min'))).toList(),
+          onChanged: (value) async { if (value == null) return; try { await widget.service.setIdleTimeoutMinutes(value);
+            context.findAncestorStateOfType<_AppState>()?._updateIdleTimeout(value);
+          } catch (_) { if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Could not save auto-lock timeout.'))); } }),
+      FutureBuilder<bool>(future: widget.service.biometricUnlockEnabled, builder: (context, snapshot) => ListTile(
+        contentPadding: const EdgeInsets.symmetric(horizontal: 12), leading: const Icon(Icons.fingerprint), title: const Text('Biometric unlock'),
+        subtitle: Text(snapshot.data == true ? 'Enabled · Android Keystore protected' : 'Use fingerprint or device authentication'),
+        trailing: snapshot.connectionState == ConnectionState.waiting ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+          : TextButton(onPressed: () async { try { if (snapshot.data == true) { await widget.service.disableBiometricUnlock(); } else { await widget.service.enableBiometricUnlock(); } if (mounted) setState(() {});
+            } catch (_) { if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Biometric setup failed. Check your device lock and biometrics.'))); } }, child: Text(snapshot.data == true ? 'Disable' : 'Enable')))),
+      FutureBuilder<AutofillServiceStatus>(future: AutofillService().status, builder: (context, snapshot) => ListTile(
+        contentPadding: const EdgeInsets.symmetric(horizontal: 12), leading: const Icon(Icons.password_rounded), title: const Text('Android Autofill'),
+        subtitle: Text(snapshot.data == AutofillServiceStatus.enabled ? 'Enabled · Select 2Password in Android settings' : 'Use saved logins in supported apps and browsers'),
+        trailing: TextButton(onPressed: () async { try { await AutofillService().requestSetAutofillService(); } catch (_) { if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Could not open Android Autofill settings.'))); } }, child: const Text('Open')))),
+      const ListTile(contentPadding: EdgeInsets.symmetric(horizontal: 12), leading: Icon(Icons.content_paste_off_outlined), title: Text('Clipboard clearing'), subtitle: Text('Copied passwords clear after 30 seconds when supported')),
+    ]),
+    _settingsGroup('VAULT', Icons.lock_outline, [
+      const ListTile(contentPadding: EdgeInsets.symmetric(horizontal: 12), leading: Icon(Icons.enhanced_encryption_outlined), title: Text('Encryption'), subtitle: Text('Argon2id + AES-256-GCM')),
+      const ListTile(contentPadding: EdgeInsets.symmetric(horizontal: 12), leading: Icon(Icons.phone_android_rounded), title: Text('Storage'), subtitle: Text('Encrypted on this device · No cloud account')),
+      ListTile(contentPadding: const EdgeInsets.symmetric(horizontal: 12), leading: const Icon(Icons.backup_outlined), title: const Text('Backup & recovery'), subtitle: const Text('Create encrypted backups or restore your vault'), trailing: const Icon(Icons.chevron_right), onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => BackupRecoveryPage(service: widget.service)))),
+    ]),
+    _settingsGroup('APP', Icons.tune_rounded, [
+      const _AppUpdateTile(),
+      const ListTile(contentPadding: EdgeInsets.symmetric(horizontal: 12), leading: Icon(Icons.info_outline), title: Text('About 2Password'), subtitle: Text('Version 0.1.2 · Early access')),
+    ]),
+    const SizedBox(height: 14),
+    FilledButton.tonalIcon(onPressed: widget.service.lock, icon: const Icon(Icons.lock_outline), label: const Text('Lock vault')),
+    const SizedBox(height: 14),
+    const Text('Keep your master password safe. It cannot be recovered without your encrypted backup.', textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: Colors.grey)),
   ]);
+
+  Widget _settingsGroup(String title, IconData icon, List<Widget> children) => Card(
+    margin: const EdgeInsets.only(bottom: 10), clipBehavior: Clip.antiAlias,
+    child: Theme(data: Theme.of(context).copyWith(dividerColor: Colors.transparent), child: ExpansionTile(
+      initiallyExpanded: title == 'SECURITY', leading: Icon(icon, color: accent),
+      title: Text(title, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1.3)),
+      childrenPadding: const EdgeInsets.fromLTRB(8, 0, 8, 8), children: children)),
+  );
+
+  int _appIdleTimeout(BuildContext context) => context.findAncestorStateOfType<_AppState>()?._idleTimeoutMinutes ?? 5;
 }
 
 
