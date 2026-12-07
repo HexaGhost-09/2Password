@@ -96,24 +96,19 @@ void main() {
     service.dispose();
   });
 
-  test('TOTP secret remains inside the encrypted vault', () async {
+  test('standalone authenticator secrets remain inside encrypted vault', () async {
     const seed = 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ';
     final storage = MemoryVaultStorage();
     final service = VaultService(storage: storage, memoryKiB: 1024, iterations: 1);
     await service.initialize();
     await service.createVault('correct horse battery staple');
-    await service.addEntry(
-      title: 'Mail',
-      username: 'me@example.com',
-      password: 'login-secret',
-      notes: '',
-      totpSecret: seed,
-    );
-    expect(service.entries.single['totpSecret'], seed);
+    await service.addAuthenticatorCode(issuer: 'Mail', account: 'me@example.com', secret: seed);
+    expect(service.entries, isEmpty);
+    expect(service.authenticatorCodes.single['secret'], seed);
     expect(storage.value, isNot(contains(seed)));
     await service.lock();
     expect(await service.unlock('correct horse battery staple'), isTrue);
-    expect(service.entries.single['totpSecret'], seed);
+    expect(service.authenticatorCodes.single['secret'], seed);
     service.dispose();
   });
 
