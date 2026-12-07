@@ -1,33 +1,23 @@
 # Roadmap
 
-## v0.1.5 — Home, recovery, and portable data
+Only unfinished work is listed. Completed features are intentionally omitted.
 
-- [ ] Verify Trash shortcut and deleted-item count on Home
-- [ ] Verify recent notification preview and full notification centre navigation
-- [ ] Verify encrypted backup recovery on first launch before vault creation
-- [ ] Verify CSV import/export and common password-manager headers
-- [ ] Verify JSON import/export and malformed-file rejection
-- [ ] Verify ZIP import/export and archive integrity
-- [ ] Confirm imports append without replacing existing vault records
-- [ ] Confirm existing encrypted vaults remain compatible
-- [ ] Complete regression review and physical-device testing
-- [ ] Verify release workflow build-time improvements
+## v0.1.5 — verification
 
+- [ ] Verify Home Trash shortcut and live deleted-item count
+- [ ] Verify recent security-notification preview and notification-centre navigation
+- [ ] Verify encrypted backup recovery before first vault creation
+- [ ] Verify CSV import/export with common password-manager headers
+- [ ] Verify JSON import/export, including nested login records
+- [ ] Verify ZIP archive import/export and size-limit handling
+- [ ] Verify malformed imports leave the vault unchanged
+- [ ] Confirm existing v0.1.4 vaults remain compatible
+- [ ] Complete Android physical-device file-picker and recovery tests
 
-Only unfinished work is listed below. Completed features are intentionally omitted.
-
-## v0.1.4 — Website field and security centre
-
-- [ ] Verify website URL create/edit/display on Android
-- [ ] Verify Password Monitor scan for duplicate, short, and common weak passwords
-- [ ] Verify notification centre security alerts and manual GitHub update check
-- [ ] Confirm existing v0.1.3 vaults open without migration or data loss
-
-## v0.2.0 — Local-first improvements
+## v0.2.0 — local-first improvements
 
 - [ ] Password history
 - [ ] Password strength feedback
-- [ ] Safe import/export using a documented format
 - [ ] Autofill save flow for newly created credentials
 - [ ] Accessibility and compact-screen testing
 

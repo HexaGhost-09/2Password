@@ -30,7 +30,7 @@ A free and open-source, local-first password manager built with Flutter.
 ---
 
 > [!IMPORTANT]
-> **Early access software.** v0.1.1 includes encrypted backup and recovery. v0.1.2 adds new vault item types and settings controls; these changes are awaiting release verification. The 19-item device checklist covered earlier vault functionality; the QR scanner, APK updater, and backup/restore flows still require physical-device verification. The project has not received an independent security audit. Do not use it as the only storage location for irreplaceable credentials. Read the [security status](#security-status) before use.
+> **Early access software.** v0.1.5 is under development and requires CI plus Android device verification before publication. Core vault encryption, backup recovery, QR scanning, Autofill, and the release updater have automated coverage, but this project has not received an independent security audit. Keep a separate encrypted backup of important credentials. Read the [security status](#security-status) before use.
 
 ## ✦ What is 2Password?
 
@@ -60,7 +60,6 @@ The app uses a clean, dark interface with a lime-green identity and focuses on k
 Only unfinished work is listed here. Completed foundation and platform features are intentionally omitted.
 
 - [ ] Password history and strength feedback
-- [ ] Safe import/export from documented formats
 - [ ] Password-manager Autofill save flow
 - [ ] Accessibility and compact-screen verification
 - [ ] Independent cryptographic and threat-model review
@@ -77,17 +76,17 @@ Interoperable website passkeys are deferred. WebAuthn requires a relying-party v
 
 ## Release roadmap
 
-### Milestone 08 — Vault web origins and security centre · v0.1.5
+### v0.1.5 — Home and portable data
 
-- [ ] Verify website field on login entries
-- [ ] Verify manual Password Monitor scans
-- [ ] Verify security and app-update notifications
-- [ ] Verify v0.1.3 vault compatibility
+- [ ] Verify Home Trash and recent-notification areas
+- [ ] Verify first-run encrypted backup recovery
+- [ ] Verify CSV, JSON, and ZIP import/export
+- [ ] Verify compatibility with existing encrypted vaults
+- [ ] Complete regression and Android device testing
 
 ### Later milestones
 
 - [ ] Password history and strength feedback
-- [ ] Safe import/export
 - [ ] Autofill save flow
 - [ ] Interoperable passkeys only if a trusted relying-party service is approved
 - [ ] Independent security review and release hardening
