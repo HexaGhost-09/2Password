@@ -48,15 +48,13 @@ abstract interface class BiometricKeyStorage {
   Future<void> delete();
 }
 
-/// The vault key is stored separately behind Android Keystore biometric
-/// authentication. The master password is never persisted.
+/// The derived vault key is stored in a separate Android Keystore-backed
+/// encrypted namespace. Access is gated by a fresh system biometric challenge.
 class SecureBiometricKeyStorage implements BiometricKeyStorage {
   SecureBiometricKeyStorage()
       : _protected = FlutterSecureStorage(
           aOptions: AndroidOptions(
             storageNamespace: '2password_biometric',
-            biometricPromptTitle: 'Unlock 2Password',
-            biometricPromptSubtitle: 'Authenticate to access your vault key',
           ),
         ),
         _settings = const FlutterSecureStorage();
