@@ -7,6 +7,8 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter_autofill_service/flutter_autofill_service.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'app_update_service.dart';
+import 'autofill_matching.dart';
+import 'password_strength.dart';
 
 import 'totp_service.dart';
 import 'vault_service.dart';
@@ -365,30 +367,275 @@ class VaultHome extends StatefulWidget {
   @override
   State<VaultHome> createState() => _VaultHomeState();
 }
-class _VaultHomeState extends State<VaultHome> {
+class _VaultHomeState extends State<VaultHome> with WidgetsBindingObserver {
   int tab = 0;
   bool _autofillResponded = false;
 
   @override
   void initState() {
     super.initState();
-    if (widget.autofillMode) {
-      WidgetsBinding.instance.addPostFrameCallback((_) => _respondToAutofill());
+    WidgetsBinding.instance.addObserver(this);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _respondToAutofill());
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && !_autofillResponded) {
+      _respondToAutofill();
     }
   }
 
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  String _cleanAutofillValue(String? value) {
+    if (value == null || value == 'null') return '';
+    return value;
+  }
+
+  Future<void> _handleAutofillSaveRequest(
+    AutofillService autofill,
+    AutofillMetadata metadata,
+    SaveInfoMetadata saveInfo,
+  ) async {
+    final domain = metadata.focusedWebDomain;
+    final verifiedWebsite = metadata.isWebOrigin && domain?.dalVerified == true
+        ? domain!.domain
+        : '';
+    final trustedPackage = metadata.appIdTrusted && !metadata.appIsBrowser
+        ? (metadata.appId ?? '')
+        : '';
+    final suggestedTitle = verifiedWebsite.isNotEmpty
+        ? verifiedWebsite
+        : trustedPackage.isNotEmpty
+            ? trustedPackage
+            : 'New login';
+    final title = TextEditingController(text: suggestedTitle);
+    final username = TextEditingController(text: _cleanAutofillValue(saveInfo.username));
+    final password = TextEditingController(text: _cleanAutofillValue(saveInfo.password));
+    final website = TextEditingController(text: verifiedWebsite);
+    final appPackage = TextEditingController(text: trustedPackage);
+    final form = GlobalKey<FormState>();
+    try {
+      final accepted = await showDialog<bool>(
+        context: context,
+        barrierDismissible: false,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('Save login to 2Password?'),
+          content: SingleChildScrollView(
+            child: Form(
+              key: form,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Text('Review the details before saving. Nothing is stored until you confirm.'),
+                  if (metadata.isWebOrigin && verifiedWebsite.isEmpty) ...[
+                    const SizedBox(height: 10),
+                    const Text(
+                      'This website could not be verified by Android. Check the destination carefully; its address has been left blank.',
+                      style: TextStyle(color: Colors.orangeAccent, fontSize: 12),
+                    ),
+                  ],
+                  if (!metadata.isWebOrigin && trustedPackage.isEmpty) ...[
+                    const SizedBox(height: 10),
+                    const Text(
+                      'The app identity was not verified. Check the destination carefully before saving.',
+                      style: TextStyle(color: Colors.orangeAccent, fontSize: 12),
+                    ),
+                  ],
+                  const SizedBox(height: 14),
+                  TextFormField(
+                    controller: title,
+                    autofocus: true,
+                    decoration: const InputDecoration(labelText: 'Entry name'),
+                    validator: (value) => value == null || value.trim().isEmpty
+                        ? 'Enter a name'
+                        : null,
+                  ),
+                  const SizedBox(height: 10),
+                  TextFormField(
+                    controller: username,
+                    keyboardType: TextInputType.emailAddress,
+                    decoration: const InputDecoration(labelText: 'Username / email'),
+                  ),
+                  const SizedBox(height: 10),
+                  TextFormField(
+                    controller: password,
+                    obscureText: true,
+                    autocorrect: false,
+                    enableSuggestions: false,
+                    decoration: const InputDecoration(labelText: 'Password'),
+                  ),
+                  const SizedBox(height: 10),
+                  TextFormField(
+                    controller: website,
+                    keyboardType: TextInputType.url,
+                    decoration: const InputDecoration(labelText: 'Website (optional)'),
+                  ),
+                  const SizedBox(height: 10),
+                  TextFormField(
+                    controller: appPackage,
+                    decoration: const InputDecoration(labelText: 'Android app package (optional)'),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('Don’t save'),
+            ),
+            FilledButton(
+              onPressed: () {
+                if (form.currentState!.validate() &&
+                    (username.text.trim().isNotEmpty || password.text.isNotEmpty)) {
+                  Navigator.pop(dialogContext, true);
+                }
+              },
+              child: const Text('Save securely'),
+            ),
+          ],
+        ),
+      );
+      if (accepted == true && mounted) {
+        await widget.service.addEntry(
+          title: title.text.trim(),
+          username: username.text.trim(),
+          password: password.text,
+          notes: '',
+          category: 'Uncategorized',
+          type: 'login',
+          fields: {
+            'username': username.text.trim(),
+            'password': password.text,
+            'website': website.text.trim(),
+            'appPackage': appPackage.text.trim(),
+            'notes': '',
+          },
+        );
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Login saved securely in your vault.')),
+          );
+        }
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Could not save this login. Your vault was not changed.')),
+        );
+      }
+    } finally {
+      title.dispose();
+      username.dispose();
+      password.dispose();
+      website.dispose();
+      appPackage.dispose();
+      try {
+        await autofill.onSaveComplete();
+      } catch (_) {
+        // Do not log save-request metadata or credential values.
+      }
+    }
+  }
+
+  List<Map<String, dynamic>> _matchingAutofillEntries(AutofillMetadata? metadata) {
+    if (metadata == null) return [];
+    final logins = widget.service.entries.where((entry) =>
+        entry['type'] == null || entry['type'] == 'login').toList();
+    if (metadata.isWebOrigin) {
+      final domain = metadata.focusedWebDomain;
+      if (domain == null || !domain.dalVerified) return [];
+      return logins.where((entry) {
+        final fields = Map<String, dynamic>.from((entry['fields'] as Map?) ?? const {});
+        return matchesVerifiedWebDomain(
+          (fields['website'] ?? entry['website'] ?? '').toString(),
+          domain.domain,
+        );
+      }).take(10).toList();
+    }
+    if (metadata.appIdTrusted && !metadata.appIsBrowser && metadata.appId != null) {
+      return logins.where((entry) {
+        final fields = Map<String, dynamic>.from((entry['fields'] as Map?) ?? const {});
+        return matchesTrustedAppPackage(
+          (fields['appPackage'] ?? '').toString(),
+          metadata.appId!,
+        );
+      }).take(10).toList();
+    }
+    return [];
+  }
+
+  Future<Map<String, dynamic>?> _chooseAutofillEntry(
+    List<Map<String, dynamic>> entries,
+  ) => showDialog<Map<String, dynamic>>(
+    context: context,
+    builder: (dialogContext) => AlertDialog(
+      title: const Text('Choose a login'),
+      content: SizedBox(
+        width: double.maxFinite,
+        child: ListView(
+          shrinkWrap: true,
+          children: [
+            for (final entry in entries)
+              ListTile(
+                title: Text(entry['title']?.toString() ?? 'Login'),
+                subtitle: Text(entry['username']?.toString() ?? ''),
+                onTap: () => Navigator.pop(dialogContext, entry),
+              ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(dialogContext),
+          child: const Text('Cancel'),
+        ),
+      ],
+    ),
+  );
+
   Future<void> _respondToAutofill() async {
     if (_autofillResponded || !mounted || !widget.service.isUnlocked) return;
-    _autofillResponded = true;
     try {
       final autofill = AutofillService();
+      final metadata = await autofill.autofillMetadata;
+      final saveInfo = metadata?.saveInfo;
+      if (saveInfo != null && metadata != null) {
+        _autofillResponded = true;
+        await _handleAutofillSaveRequest(autofill, metadata, saveInfo);
+        return;
+      }
+      if (!widget.autofillMode) return;
       final automatic = await autofill.fillRequestedAutomatic;
       final interactive = await autofill.fillRequestedInteractive;
       if (!automatic && !interactive) return;
-      final datasets = widget.service.entries
-          .where((entry) => entry['type'] == null || entry['type'] == 'login')
-          .take(10)
-          .map((entry) => PwDataset(
+      _autofillResponded = true;
+      final matches = _matchingAutofillEntries(metadata);
+      if (matches.isEmpty) {
+        await autofill.resultWithDatasets(null);
+        return;
+      }
+      if (interactive) {
+        final selected = await _chooseAutofillEntry(matches);
+        if (selected == null) {
+          await autofill.resultWithDatasets(null);
+          return;
+        }
+        await autofill.resultWithDataset(
+          id: selected['id']?.toString(),
+          label: selected['title']?.toString() ?? 'Login',
+          username: selected['username']?.toString() ?? '',
+          password: selected['password']?.toString() ?? '',
+        );
+        return;
+      }
+      final datasets = matches.map((entry) => PwDataset(
+        id: entry['id']?.toString(),
         label: entry['title']?.toString() ?? 'Login',
         username: entry['username']?.toString() ?? '',
         password: entry['password']?.toString() ?? '',
@@ -594,7 +841,7 @@ class _VaultHomeState extends State<VaultHome> {
     final title = TextEditingController(text: entry?['title']?.toString() ?? '');
     final category = TextEditingController(text: entry?['category']?.toString() ?? 'Uncategorized');
     final specs = <String, List<List<Object>>>{
-      'login': [['Username / email', 'username', false], ['Password', 'password', true], ['Website', 'website', false], ['Notes', 'notes', false]],
+      'login': [['Username / email', 'username', false], ['Password', 'password', true], ['Website', 'website', false], ['Android app package', 'appPackage', false], ['Notes', 'notes', false]],
       'secureNote': [['Note', 'note', false]],
       'identity': [['Full name', 'fullName', false], ['Email', 'email', false], ['Phone', 'phone', false], ['Address', 'address', false], ['Date of birth', 'dateOfBirth', false], ['Notes', 'notes', false]],
       'paymentCard': [['Cardholder name', 'cardholder', false], ['Card number', 'cardNumber', true], ['Expiry (MM/YY)', 'expiry', false], ['Security code', 'securityCode', true], ['Billing address', 'billingAddress', false], ['Notes', 'notes', false]],
@@ -633,8 +880,20 @@ class _VaultHomeState extends State<VaultHome> {
             keyboardType: spec[1] == 'email' ? TextInputType.emailAddress
                 : spec[1] == 'website' ? TextInputType.url
                 : const ['phone', 'cardNumber', 'securityCode'].contains(spec[1]) ? TextInputType.number : TextInputType.text,
-            decoration: InputDecoration(labelText: spec[0] as String, hintText: spec[1] == 'website' ? 'https://example.com' : null),
+            decoration: InputDecoration(
+              labelText: spec[0] as String,
+              hintText: spec[1] == 'website' ? 'https://example.com'
+                  : spec[1] == 'appPackage' ? 'com.example.app' : null,
+            ),
           ),
+          if (itemType == 'login' && spec[1] == 'password')
+            AnimatedBuilder(
+              animation: controllers['password']!,
+              builder: (context, _) => Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: PasswordStrengthIndicator(password: controllers['password']!.text),
+              ),
+            ),
           const SizedBox(height: 10),
         ],
         TextField(controller: category, decoration: const InputDecoration(labelText: 'Folder / category')),
@@ -1096,7 +1355,7 @@ class _DetailsState extends State<_Details> {
     final type = e['type']?.toString() ?? 'login';
     final fields = Map<String, dynamic>.from((e['fields'] as Map?) ?? const {});
     final labels = <String, String>{
-      'username': 'USERNAME', 'password': 'PASSWORD', 'website': 'WEBSITE', 'notes': 'NOTES',
+      'username': 'USERNAME', 'password': 'PASSWORD', 'website': 'WEBSITE', 'appPackage': 'ANDROID APP', 'notes': 'NOTES',
       'fullName': 'FULL NAME', 'email': 'EMAIL', 'phone': 'PHONE', 'address': 'ADDRESS',
       'dateOfBirth': 'DATE OF BIRTH', 'cardholder': 'CARDHOLDER', 'cardNumber': 'CARD NUMBER',
       'expiry': 'EXPIRY', 'securityCode': 'SECURITY CODE', 'billingAddress': 'BILLING ADDRESS',
@@ -1104,7 +1363,7 @@ class _DetailsState extends State<_Details> {
     };
     final values = <String, dynamic>{};
     if (type == 'login') {
-      values.addAll({'username': e['username'], 'password': e['password'], 'website': fields['website'] ?? e['website'], 'notes': e['notes']});
+      values.addAll({'username': e['username'], 'password': e['password'], 'website': fields['website'] ?? e['website'], 'appPackage': fields['appPackage'], 'notes': e['notes']});
     } else {
       values.addAll(fields);
     }
@@ -1117,19 +1376,144 @@ class _DetailsState extends State<_Details> {
         for (final field in values.entries.where((field) => (field.value?.toString() ?? '').isNotEmpty)) ...[
           Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Expanded(child: _value(labels[field.key] ?? field.key.toUpperCase(), protectedFields.contains(field.key) && !reveal ? '••••••••••••' : field.value.toString())),
-            if (protectedFields.contains(field.key)) IconButton(onPressed: () => setState(() => reveal = !reveal), icon: Icon(reveal ? Icons.visibility_off : Icons.visibility)),
-            if (protectedFields.contains(field.key)) IconButton(onPressed: () => copySensitiveText(context, field.value.toString()), icon: const Icon(Icons.copy)),
+            if (protectedFields.contains(field.key)) IconButton(tooltip: reveal ? 'Hide secret' : 'Reveal secret', onPressed: () => setState(() => reveal = !reveal), icon: Icon(reveal ? Icons.visibility_off : Icons.visibility)),
+            if (protectedFields.contains(field.key)) IconButton(tooltip: 'Copy secret', onPressed: () => copySensitiveText(context, field.value.toString()), icon: const Icon(Icons.copy)),
           ]),
           const SizedBox(height: 12),
         ],
+        final history = (e['passwordHistory'] as List?)
+            ?.whereType<Map>().map((item) => Map<String, dynamic>.from(item)).toList() ?? const <Map<String, dynamic>>[],
+        if (type == 'login' && history.isNotEmpty)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: () => showModalBottomSheet<void>(
+                context: context,
+                isScrollControlled: true,
+                showDragHandle: true,
+                builder: (_) => _PasswordHistorySheet(history: history),
+              ),
+              icon: const Icon(Icons.history_rounded),
+              label: Text('Password history (${history.length})'),
+            ),
+          ),
         const SizedBox(height: 14),
-        Row(children: [TextButton.icon(onPressed: widget.onEdit, icon: const Icon(Icons.edit_outlined), label: const Text('Edit')), const Spacer(), TextButton.icon(onPressed: widget.onDelete,icon: const Icon(Icons.delete_outline,color: Colors.redAccent), label: const Text('Delete',style: TextStyle(color: Colors.redAccent)))]),
+        Row(children: [
+          TextButton.icon(onPressed: widget.onEdit, icon: const Icon(Icons.edit_outlined), label: const Text('Edit')),
+          const Spacer(),
+          TextButton.icon(onPressed: widget.onDelete, icon: const Icon(Icons.delete_outline,color: Colors.redAccent), label: const Text('Delete',style: TextStyle(color: Colors.redAccent))),
+        ]),
       ])));
   }
   Widget _value(String label,String value) => Column(crossAxisAlignment: CrossAxisAlignment.start,children: [
     Text(label,style: const TextStyle(fontSize: 10,letterSpacing: 1.3,color: Colors.grey,fontWeight: FontWeight.w700)),
     const SizedBox(height: 7),SelectableText(value,style: const TextStyle(fontWeight: FontWeight.w600)),
   ]);
+}
+
+class _PasswordHistorySheet extends StatefulWidget {
+  const _PasswordHistorySheet({required this.history});
+  final List<Map<String, dynamic>> history;
+
+  @override
+  State<_PasswordHistorySheet> createState() => _PasswordHistorySheetState();
+}
+
+class _PasswordHistorySheetState extends State<_PasswordHistorySheet> {
+  final Set<int> _revealed = {};
+
+  @override
+  Widget build(BuildContext context) => SafeArea(
+    child: Padding(
+      padding: EdgeInsets.fromLTRB(20, 8, 20, MediaQuery.of(context).viewInsets.bottom + 24),
+      child: SingleChildScrollView(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text('Password history', style: Theme.of(context).textTheme.headlineSmall),
+            const SizedBox(height: 6),
+            const Text('Previous passwords are stored inside your encrypted vault. The latest 10 changes are kept.'),
+            const SizedBox(height: 12),
+            for (var index = 0; index < widget.history.length; index++) ...[
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                title: SelectableText(
+                  _revealed.contains(index)
+                      ? widget.history[index]['password']?.toString() ?? ''
+                      : '••••••••••••',
+                ),
+                subtitle: Text(() {
+                  final raw = widget.history[index]['changedAt']?.toString();
+                  final date = raw == null ? null : DateTime.tryParse(raw);
+                  return date == null ? 'Previous password' : 'Changed ${date.toLocal()}';
+                }()),
+                trailing: Wrap(
+                  children: [
+                    IconButton(
+                      tooltip: _revealed.contains(index) ? 'Hide password' : 'Reveal password',
+                      onPressed: () => setState(() {
+                        if (!_revealed.add(index)) _revealed.remove(index);
+                      }),
+                      icon: Icon(_revealed.contains(index) ? Icons.visibility_off : Icons.visibility),
+                    ),
+                    IconButton(
+                      tooltip: 'Copy previous password',
+                      onPressed: () => copySensitiveText(
+                        context,
+                        widget.history[index]['password']?.toString() ?? '',
+                      ),
+                      icon: const Icon(Icons.copy),
+                    ),
+                  ],
+                ),
+              ),
+              if (index + 1 < widget.history.length) const Divider(height: 1),
+            ],
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+class PasswordStrengthIndicator extends StatelessWidget {
+  const PasswordStrengthIndicator({required this.password, super.key});
+  final String password;
+
+  @override
+  Widget build(BuildContext context) {
+    final result = assessPasswordStrength(password);
+    final color = result.score <= 1
+        ? Colors.redAccent
+        : result.score == 2
+            ? Colors.orangeAccent
+            : accent;
+    return Semantics(
+      label: 'Password strength: ${result.label}. ${result.advice}',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Text('Strength estimate', style: TextStyle(fontSize: 12, color: Colors.grey)),
+              const Spacer(),
+              Text(result.label, style: TextStyle(fontSize: 12, color: color, fontWeight: FontWeight.w700)),
+            ],
+          ),
+          const SizedBox(height: 5),
+          LinearProgressIndicator(
+            value: result.score / 4,
+            minHeight: 5,
+            backgroundColor: Colors.white12,
+            valueColor: AlwaysStoppedAnimation<Color>(color),
+          ),
+          const SizedBox(height: 5),
+          Text(result.advice, style: const TextStyle(fontSize: 11, color: Colors.grey)),
+        ],
+      ),
+    );
+  }
 }
 
 class TrashPage extends StatefulWidget {
@@ -1428,6 +1812,11 @@ class _GeneratorState extends State<GeneratorPanel> {
       child: Column(crossAxisAlignment: CrossAxisAlignment.start,children: [
         const Text('GENERATED PASSWORD',style: TextStyle(fontSize: 10,letterSpacing: 1.4,color: Colors.grey,fontWeight: FontWeight.w700)),
         const SizedBox(height: 15),SelectableText(password,style: const TextStyle(fontSize: 17,height: 1.5,fontWeight: FontWeight.w700)),
+        if (!password.startsWith('Tap generate'))
+          Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: PasswordStrengthIndicator(password: password),
+          ),
         const SizedBox(height: 15),Row(children: [
           Expanded(child: FilledButton.icon(
             onPressed: _characterPool.isEmpty ? null : generate,

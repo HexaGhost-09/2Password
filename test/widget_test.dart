@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:app/main.dart';
 import 'package:app/vault_service.dart';
+import 'package:app/password_strength.dart';
+import 'package:app/autofill_matching.dart';
 
 class FailingVaultStorage implements VaultStorage {
   final MemoryVaultStorage inner = MemoryVaultStorage();
@@ -49,6 +51,103 @@ class MemoryBiometricKeyStorage implements BiometricKeyStorage {
 }
 
 void main() {
+  test('password changes retain the previous password inside the encrypted vault', () async {
+    final storage = MemoryVaultStorage();
+    final service = VaultService(storage: storage, memoryKiB: 1024, iterations: 1);
+    await service.initialize();
+    await service.createVault('correct horse battery staple');
+    await service.addEntry(
+      title: 'Mail',
+      username: 'user@example.com',
+      password: 'First-secret-123!',
+      notes: '',
+    );
+    final id = service.entries.single['id'] as String;
+    await service.updateEntry(
+      id: id,
+      title: 'Mail',
+      username: 'user@example.com',
+      password: 'Second-secret-456!',
+      notes: '',
+      category: 'Personal',
+    );
+    expect(service.entries.single['passwordHistory'], hasLength(1));
+    expect(service.entries.single['passwordHistory'].single['password'], 'First-secret-123!');
+    expect(storage.value, isNot(contains('First-secret-123!')));
+    await service.lock();
+    expect(await service.unlock('correct horse battery staple'), isTrue);
+    expect(service.entries.single['passwordHistory'].single['password'], 'First-secret-123!');
+    await service.updateEntry(
+      id: id,
+      title: 'Mail',
+      username: 'user@example.com',
+      password: 'Second-secret-456!',
+      notes: '',
+      category: 'Personal',
+    );
+    expect(service.entries.single['passwordHistory'], hasLength(1));
+    service.dispose();
+  });
+
+  test('password history is capped at ten previous values', () async {
+    final service = VaultService(storage: MemoryVaultStorage(), memoryKiB: 1024, iterations: 1);
+    await service.initialize();
+    await service.createVault('correct horse battery staple');
+    await service.addEntry(title: 'Mail', username: '', password: 'Password-00!', notes: '');
+    final id = service.entries.single['id'] as String;
+    for (var i = 1; i <= 12; i++) {
+      await service.updateEntry(
+        id: id,
+        title: 'Mail',
+        username: '',
+        password: 'Password-${i.toString().padLeft(2, '0')}!',
+        notes: '',
+        category: 'Uncategorized',
+      );
+    }
+    expect(service.entries.single['passwordHistory'], hasLength(10));
+    expect(service.entries.single['passwordHistory'].first['password'], 'Password-11!');
+    service.dispose();
+  });
+
+  test('password strength feedback flags common and rewards long varied passwords', () {
+    expect(assessPasswordStrength('').label, 'Not set');
+    expect(assessPasswordStrength('password123').score, 0);
+    expect(
+      assessPasswordStrength('Maple!Orbit7-Cobalt-River').score,
+      greaterThan(assessPasswordStrength('abc123').score),
+    );
+  });
+
+  test('Autofill matching requires exact verified domains and trusted package IDs', () {
+    expect(matchesVerifiedWebDomain('https://www.example.com/login', 'example.com'), isTrue);
+    expect(matchesVerifiedWebDomain('https://example.com.attacker.test', 'example.com'), isFalse);
+    expect(matchesVerifiedWebDomain('https://example.com', 'evil-example.com'), isFalse);
+    expect(matchesTrustedAppPackage('com.example.mail', 'com.example.mail'), isTrue);
+    expect(matchesTrustedAppPackage('com.example.mail', 'com.example.mail.fake'), isFalse);
+  });
+
+  testWidgets('password strength feedback fits a compact screen with larger text', (tester) async {
+    await tester.pumpWidget(
+      MediaQuery(
+        data: MediaQueryData(
+          size: const Size(320, 568),
+          textScaler: TextScaler.linear(1.5),
+        ),
+        child: const MaterialApp(
+          home: Scaffold(
+            body: SingleChildScrollView(
+              padding: EdgeInsets.all(12),
+              child: PasswordStrengthIndicator(password: 'Maple!Orbit7-Cobalt-River'),
+            ),
+          ),
+        ),
+      ),
+    );
+    expect(find.text('Strength estimate'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   test('biometric unlock restores the vault using a protected key', () async {
     final storage = MemoryVaultStorage();
     final biometric = MemoryBiometricKeyStorage();

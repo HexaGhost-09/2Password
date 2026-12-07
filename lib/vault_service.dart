@@ -283,6 +283,12 @@ class VaultService extends ChangeNotifier {
       final restoredEntries = rawEntries.map((item) {
         final entry = Map<String, dynamic>.from(item as Map);
         entry['category'] = (entry['category'] as String?) ?? 'Uncategorized';
+        final rawHistory = entry['passwordHistory'];
+        entry['passwordHistory'] = rawHistory is List
+            ? rawHistory.whereType<Map>().map((item) => Map<String, dynamic>.from(item))
+                .where((item) => item['password'] is String && (item['password'] as String).isNotEmpty)
+                .take(10).toList()
+            : <Map<String, dynamic>>[];
         final legacySecret = entry.remove('totpSecret') as String?;
         if (legacySecret != null && legacySecret.isNotEmpty) {
           restoredCodes.add({
@@ -968,6 +974,7 @@ class VaultService extends ChangeNotifier {
           'password': password,
           'notes': notes,
           'category': category.trim().isEmpty ? 'Uncategorized' : category.trim(),
+          'passwordHistory': <Map<String, dynamic>>[],
           'favorite': false,
         });
       });
@@ -989,8 +996,22 @@ class VaultService extends ChangeNotifier {
         if (!const ['login', 'secureNote', 'identity', 'paymentCard'].contains(nextType)) {
           throw ArgumentError('Unsupported vault item type.');
         }
+        final current = entries[index];
+        final previousPassword = current['password']?.toString() ?? '';
+        final history = ((current['passwordHistory'] as List?) ?? const [])
+            .whereType<Map>()
+            .map((item) => Map<String, dynamic>.from(item))
+            .toList();
+        if (previousPassword.isNotEmpty && previousPassword != password) {
+          history.insert(0, {
+            'password': previousPassword,
+            'changedAt': DateTime.now().toUtc().toIso8601String(),
+          });
+          if (history.length > 10) history.removeRange(10, history.length);
+        }
         entries[index] = {
-          ...entries[index],
+          ...current,
+          'passwordHistory': history,
           'type': nextType,
           'fields': fields ?? Map<String, String>.from(
             (entries[index]['fields'] as Map?)?.map((k, v) => MapEntry(k.toString(), v.toString())) ?? const {},
