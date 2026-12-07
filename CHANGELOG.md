@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.0.6] - 2026-12-07
+
+### Release
+- Published a review build based on the existing encrypted-vault implementation.
+- Updated Android package version metadata to 0.0.6 (build 6).
+
+### Not included yet
+- Android biometric unlock, Android Autofill, and TOTP authenticator support remain planned.
+- Encrypted backup/restore and a recovery workflow remain planned.
+- No independent security review has been performed.
+
 ## [0.0.5] - 2026-12-07
 
 ### Added
