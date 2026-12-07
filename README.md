@@ -45,7 +45,7 @@ The app uses a clean, dark interface with a lime-green identity and focuses on k
 - [ ] Verify Android Autofill saves only after explicit user confirmation
 - [ ] Verify Autofill matches exact verified website domains and trusted app package IDs
 - [ ] Complete compact-screen, text-scaling, and screen-reader checks
-- [ ] Resolve the dependency-license compatibility decision
+- [ ] Verify GPLv3/AGPLv3 notices and corresponding-source obligations
 - [ ] Configure and verify a persistent Android release-signing key
 - [ ] Obtain an independent cryptographic and threat-model review
 

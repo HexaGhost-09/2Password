@@ -659,6 +659,7 @@ class VaultHome extends StatefulWidget {
 class _VaultHomeState extends State<VaultHome> with WidgetsBindingObserver {
   int tab = 0;
   bool _autofillResponded = false;
+  bool _checkingAutofill = false;
 
   @override
   void initState() {
@@ -669,7 +670,9 @@ class _VaultHomeState extends State<VaultHome> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed && !_autofillResponded) {
+    if (state == AppLifecycleState.resumed && !widget.autofillMode) {
+      // MainActivity can receive multiple Android save intents in one session.
+      _autofillResponded = false;
       _respondToAutofill();
     }
   }
@@ -771,6 +774,17 @@ class _VaultHomeState extends State<VaultHome> with WidgetsBindingObserver {
                     autocorrect: false,
                     enableSuggestions: false,
                     decoration: const InputDecoration(labelText: 'Password'),
+                    validator: (value) =>
+                        (value == null || value.isEmpty) && username.text.trim().isEmpty
+                            ? 'Enter a username or password'
+                            : null,
+                  ),
+                  AnimatedBuilder(
+                    animation: password,
+                    builder: (context, _) => Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: PasswordStrengthIndicator(password: password.text),
+                    ),
                   ),
                   const SizedBox(height: 10),
                   TextFormField(
@@ -798,9 +812,7 @@ class _VaultHomeState extends State<VaultHome> with WidgetsBindingObserver {
             ),
             FilledButton(
               onPressed: () {
-                if (form.currentState!.validate() &&
-                    (username.text.trim().isNotEmpty ||
-                        password.text.isNotEmpty)) {
+                if (form.currentState!.validate()) {
                   Navigator.pop(dialogContext, true);
                 }
               },
@@ -907,6 +919,7 @@ class _VaultHomeState extends State<VaultHome> with WidgetsBindingObserver {
       title: const Text('Choose a login'),
       content: SizedBox(
         width: double.maxFinite,
+        height: MediaQuery.of(context).size.height * 0.45,
         child: ListView(
           shrinkWrap: true,
           children: [
@@ -929,7 +942,8 @@ class _VaultHomeState extends State<VaultHome> with WidgetsBindingObserver {
   );
 
   Future<void> _respondToAutofill() async {
-    if (_autofillResponded || !mounted || !widget.service.isUnlocked) return;
+    if (_autofillResponded || _checkingAutofill || !mounted || !widget.service.isUnlocked) return;
+    _checkingAutofill = true;
     try {
       final autofill = AutofillService();
       final metadata = await autofill.autofillMetadata;
@@ -976,6 +990,8 @@ class _VaultHomeState extends State<VaultHome> with WidgetsBindingObserver {
       await autofill.resultWithDatasets(datasets);
     } catch (_) {
       // Never log or expose credential data when an Autofill request fails.
+    } finally {
+      _checkingAutofill = false;
     }
   }
 
