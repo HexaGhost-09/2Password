@@ -414,7 +414,7 @@ class _VaultHomeState extends State<VaultHome> {
             } else {
               await widget.service.updateEntry(id: entry['id'] as String, title: title.text.trim(),
                 username: user.text.trim(), password: secret.text, notes: notes.text.trim(),
-                category: category.text.trim());
+                category: category.text.trim(), totpSecret: totp.text.trim());
             }
             if (d.mounted) Navigator.pop(d);
           } catch (_) {
