@@ -36,7 +36,7 @@ A free and open-source, local-first password manager built with Flutter.
 
 2Password is a local-first password manager. Your vault is encrypted on your device; there is no account requirement, cloud sync service, or remote backend.
 
-The app uses a clean, dark interface with a lime-green identity and focuses on keeping the core experience simple.
+The app uses a clean, dark interface with a lime-green identity and focuses on keeping the core experience simple. Settings includes a GitHub release checker that can download and hand the official Android APK to the system installer.
 
 ## Features
 
