@@ -63,6 +63,8 @@ jobs:
 
           manifest = Path("android/app/src/main/AndroidManifest.xml")
           content = manifest.read_text()
+          if "android:allowBackup=" not in content:
+              content = content.replace("<application", '<application android:allowBackup="false"', 1)
           if 'android:label="app"' not in content:
               raise SystemExit("Expected generated Android app label was not found.")
           manifest.write_text(content.replace('android:label="app"', 'android:label="2Password"'))
