@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.0.8] - 2026-12-07
+
+### Improved
+- Made vault mutations transactional: failed encrypted-storage writes restore the previous in-memory entries instead of leaving unsaved changes visible.
+- Prevented vault setup from reporting success when the initial encrypted write fails.
+- Validate the encrypted envelope version, algorithm identifiers, Argon2id parameters, salt, nonce, and authentication-tag lengths before attempting unlock.
+- Added regression tests for failed create, add, edit, favorite, and delete writes, plus unsupported vault metadata.
+- Updated the in-app version and README feature statuses using the completed v0.0.7 device checklist.
+
+### Notes
+- Existing v0.0.7 vaults retain the same version-1 encrypted format and remain compatible.
+- No independent security audit has been performed.
+
+# Changelog
+
 ## [0.0.7] - 2026-12-07
 
 ### Fixed
