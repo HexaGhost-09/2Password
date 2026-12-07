@@ -14,7 +14,7 @@
 - Added tests for provisioning URI parsing and encrypted standalone authenticator storage.
 
 ### Verification
-- Automated checks and physical-device testing of QR camera access and APK installation are required before treating these new Android flows as device-verified.
+- CI formatting, static analysis, and automated tests passed for this release. Physical-device testing of QR camera access and APK installation is still required before treating these new Android flows as device-verified.
 - No independent security audit has been performed.
 
 
