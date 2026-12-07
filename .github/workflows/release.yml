@@ -77,7 +77,7 @@ jobs:
           if gradle is None:
               raise SystemExit("Android app Gradle file was not generated.")
           gradle_text = gradle.read_text()
-          # flutter_autofill_service requires Android API 29 or newer.
+          # flutter_autofill_service requires Android API 29 or newer (Android 10).
           gradle_text, min_sdk_changes = re.subn(
               r"minSdk\\s*=\\s*flutter\\.minSdkVersion",
               "minSdk = 29",
