@@ -561,7 +561,7 @@ class _VaultHomeState extends State<VaultHome> {
       final field = spec[1] as String;
       controllers[field] = TextEditingController(
         text: itemType == 'login'
-            ? (entry?[field]?.toString() ?? '')
+            ? (entry?[field]?.toString() ?? existing[field]?.toString() ?? '')
             : (existing[field]?.toString() ?? ''),
       );
     }
@@ -661,6 +661,7 @@ class _VaultHomeState extends State<VaultHome> {
         _settingsSubgroup('Authentication', Icons.fingerprint, [
           _biometricSettingsTile(),
           _autofillSettingsTile(),
+          const ListTile(contentPadding: EdgeInsets.symmetric(horizontal: 12),leading: Icon(Icons.key_outlined),title: Text('Passkeys'),subtitle: Text('Not available in local-only mode. Website passkeys require a relying-party service and verified domain association.'),),
         ]),
       ]),
       _settingsGroup('VAULT', Icons.lock_outline, [
