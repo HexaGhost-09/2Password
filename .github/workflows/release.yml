@@ -79,13 +79,13 @@ jobs:
           gradle_text = gradle.read_text()
           # Disable Android's R8/minification explicitly. Flutter's --no-shrink flag
           # alone did not prevent AGP from invoking minifyReleaseWithR8.
-          build_types = re.search(r"(buildTypes\\s*\\{[\\s\\S]*?\\brelease\\s*\\{)", gradle_text)
+          build_types = re.search(r"(buildTypes\s*\{[\s\S]*?\brelease\s*\{)", gradle_text)
           if not build_types:
               raise SystemExit("Could not locate the generated Android release buildType.")
           if gradle.suffix == ".kts":
-              minify_config = "\\n            isMinifyEnabled = false\\n            isShrinkResources = false"
+              minify_config = "\n            isMinifyEnabled = false\n            isShrinkResources = false"
           else:
-              minify_config = "\\n            minifyEnabled false\\n            shrinkResources false"
+              minify_config = "\n            minifyEnabled false\n            shrinkResources false"
           gradle_text = gradle_text[:build_types.end()] + minify_config + gradle_text[build_types.end():]
           # flutter_autofill_service requires Android API 29 or newer (Android 10).
           gradle_text, min_sdk_changes = re.subn(
