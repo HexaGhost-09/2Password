@@ -223,6 +223,62 @@ void main() {
     },
   );
 
+  testWidgets('vault tabs remain usable at compact width and larger text', (tester) async {
+    final service = VaultService(
+      storage: MemoryVaultStorage(),
+      memoryKiB: 1024,
+      iterations: 1,
+    );
+    await service.initialize();
+    await service.createVault('compact screen test master password');
+    await service.addEntry(
+      title: 'Mail',
+      username: 'user@example.com',
+      password: 'Compact!Screen7-Password',
+      notes: '',
+    );
+    tester.view.physicalSize = const Size(320, 568);
+    tester.view.devicePixelRatio = 1;
+    await tester.pumpWidget(
+      MaterialApp(
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(
+            textScaler: TextScaler.linear(1.3),
+          ),
+          child: child!,
+        ),
+        home: VaultHome(service: service),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    for (final tabName in ['Generator', 'Codes', 'Monitor', 'Settings', 'Vault']) {
+      await tester.tap(find.text(tabName).last);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull, reason: '$tabName tab overflowed on a compact screen');
+    }
+    await tester.pumpWidget(const SizedBox.shrink());
+    service.dispose();
+    tester.view.resetPhysicalSize();
+    tester.view.resetDevicePixelRatio();
+  });
+
+  testWidgets('password strength summary is exposed to screen readers', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: PasswordStrengthIndicator(password: 'Maple!Orbit7-Cobalt-River'),
+        ),
+      ),
+    );
+    expect(
+      find.bySemanticsLabel(RegExp(r'Password strength: Very strong')),
+      findsOneWidget,
+    );
+    semantics.dispose();
+  });
+
   testWidgets(
     'password strength feedback fits a compact screen with larger text',
     (tester) async {

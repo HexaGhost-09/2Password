@@ -30,7 +30,7 @@ A free and open-source, local-first password manager built with Flutter.
 ---
 
 > [!IMPORTANT]
-> **Early access software.** v0.1.6 is in development. Password history, password-strength feedback, origin-aware Autofill matching, and an explicit Autofill save review are being added. Independent cryptographic review remains pending. Permanent APK signing and the dependency-license compatibility decision must be completed before a signed public release. Keep a separate encrypted backup of important credentials.
+> **Early access software.** v0.1.6 is in development. Password history, password-strength feedback, origin-aware Autofill matching, and an explicit Autofill save review are being added. Independent cryptographic review remains pending. Permanent APK signing and GPLv3/AGPLv3 notice and corresponding-source compliance must be completed before a signed public release. Keep a separate encrypted backup of important credentials.
 
 ## ✦ What is 2Password?
 
@@ -53,7 +53,7 @@ The app uses a clean, dark interface with a lime-green identity and focuses on k
 
 - Keep the latest 10 previous passwords inside the encrypted vault
 - Show a local password-strength estimate while editing and generating passwords
-- Review Android Autofill save requests before storing new logins
+- Review Android Autofill save requests before storing new logins; control this in Settings
 - Match website credentials only to exact Android-verified domains
 - Match native-app credentials only to trusted package IDs
 - Add compact-screen and larger-text regression coverage

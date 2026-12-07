@@ -6,6 +6,7 @@
 - Keep up to 10 previous passwords per login entry inside the encrypted vault. History is created only when a password actually changes.
 - Add a local password-strength estimate to login editing and the password generator.
 - Handle Android Autofill save requests with a review-and-confirm dialog; cancelling does not save credentials.
+- Add a Settings toggle for Android Autofill's new-login save prompts.
 - Match website Autofill entries only to an exact Android-verified domain and native-app entries only to a trusted exact package ID.
 - Add an optional Android app package field to login records for native-app Autofill matching.
 - Add regression tests for password history encryption/retention, Autofill origin matching, and compact-screen text scaling.

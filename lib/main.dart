@@ -2681,6 +2681,7 @@ class PasswordStrengthIndicator extends StatelessWidget {
         : accent;
     return Semantics(
       label: 'Password strength: ${result.label}. ${result.advice}',
+      excludeSemantics: true,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
