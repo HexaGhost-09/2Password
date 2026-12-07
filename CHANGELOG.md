@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.1.2] - Unreleased
+
+### Added
+- Add secure notes, identity records, and payment cards to the encrypted vault.
+- Mask payment card numbers and security codes by default in item details.
+- Add a selectable inactivity auto-lock timeout (1, 5, 10, 15, 30, or 60 minutes), persisted across app restarts.
+- Reorganize Settings into expandable Security, Vault, and App sections.
+
+### Changed
+- Search now includes the additional fields of typed vault items.
+- Preserve existing login and authenticator records when opening older vaults.
+- Keep all new item data inside the existing encrypted vault and encrypted backup format.
+
+### Verification
+- Automated regression tests and Android physical-device checks are required before marking this release complete.
+- Independent security review remains outstanding.
+
+
 ## [0.1.1] - 2026-12-07
 
 ### Added
