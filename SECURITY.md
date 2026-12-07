@@ -1,46 +1,38 @@
 # Security Policy
 
-## Current security status
+## Security status
 
-2Password is early-access software. The Android app has a working local encrypted vault using Argon2id key derivation and AES-256-GCM authenticated encryption. Core vault flows and storage-failure behavior have automated regression coverage, and the v0.0.7 device checklist was reported as passing.
+2Password is a local-first Android password manager. Vault data is encrypted on-device using:
 
-**There has been no independent security audit or external cryptographic review.** Do not use 2Password as the only copy of irreplaceable credentials. The master password is not stored; if it is lost, the vault cannot currently be recovered. Encrypted backup and restore are not available.
+- **Argon2id** for master-password-based key derivation.
+- **AES-256-GCM** for authenticated vault encryption, with a fresh nonce for each save.
+- **Android secure storage / Keystore-backed protection** for protected key material.
 
-Biometric unlock requires a fresh Android system biometric challenge before the app reads the derived vault key from separate Android Keystore-backed encrypted storage. The master password is never stored. If biometric authentication is unavailable or the stored key becomes invalid, the master-password unlock remains the recovery path.
+The master password is not stored by the app. Biometric unlock requires a fresh Android system biometric authentication before the protected vault key can be accessed. Autofill supplies saved login data only after the vault has been unlocked. TOTP secrets are stored inside the encrypted vault.
 
-Autofill datasets are supplied only after the user unlocks the encrypted vault. Android controls which application receives the selected dataset. The current release does not save new credentials submitted by other apps.
+Encrypted backup and restore are supported. Backups use a separate password with Argon2id and AES-256-GCM. Keep the backup file and its password separately; losing either means the backup cannot be restored.
 
-TOTP seeds are stored inside the AES-256-GCM encrypted vault and are not stored in a separate plaintext preference.
+Clipboard clearing is best-effort because Android and clipboard providers can restrict access. Do not assume copied secrets are always cleared automatically.
 
-Clipboard clearing is best-effort. Android versions and clipboard providers may restrict clipboard inspection, and a force-stopped process cannot run a timer until the app is opened again.
+**Independent security status:** 2Password has not yet received an independent security audit or external cryptographic review. Automated tests and maintainer fixes are not a substitute for an independent assessment. Treat the app as early-access software and keep a separate, secure backup of important credentials.
 
 ## Reporting a vulnerability
 
-Please do not report exploitable vulnerabilities in public issues.
+Please do not disclose exploitable vulnerabilities in public issues.
 
-Use GitHub's **Report a vulnerability** option in the repository's Security tab to submit a private report. Include a clear description and impact, reproduction steps or a safe proof of concept, affected commit/version/platform, and suggested mitigation.
+Use GitHub's **Report a vulnerability** option in this repository's Security tab to submit a private report. Include:
 
-Do not include real passwords, tokens, private keys, or personal data.
+- A concise description and potential impact.
+- Reproduction steps or a safe proof of concept.
+- The affected app version, commit, and Android version.
+- Any suggested mitigation, if known.
 
-## Response expectations
+Do not include real passwords, recovery codes, tokens, private keys, or personal data.
 
-We will acknowledge reports as soon as reasonably possible, investigate, coordinate a fix, and publish an advisory when appropriate. Please allow time for a fix before public disclosure.
+## Response and disclosure
 
-## Security design requirements
+We will acknowledge reports as soon as reasonably possible, investigate the issue, coordinate a fix, and publish a security advisory when appropriate. Please allow reasonable time for investigation and remediation before public disclosure.
 
-- No custom cryptographic algorithms.
-- Authenticated encryption and reviewed key derivation.
-- Unique random salts and nonces where required by the selected construction.
-- No plaintext secrets in logs, telemetry, crash reports, or exported diagnostic bundles.
-- Explicit vault locking, memory-handling, backup, and recovery behavior.
-- Dependency review and security-focused tests before stable release.
+## Supported versions
 
-
-## Backup and recovery
-
-Encrypted backup files use a separate user-supplied password, Argon2id key derivation, and AES-256-GCM authenticated encryption. The backup password is not stored by the app. A backup is only useful if both the file and its password are kept safe and available.
-
-Restoring into an unlocked vault replaces its current records after confirmation. The unlock-screen recovery path decrypts the backup first, then encrypts the recovered records under a newly chosen master password. Recovery disables the old device-bound biometric key before writing the replacement vault.
-
-Do not upload backups to untrusted services or share the backup password with the backup file. Keep at least one copy in a separate, trusted location.
-
+Security fixes are prioritized for the latest published release. Users should update from the official [GitHub Releases](https://github.com/HexaGhost-09/2Password/releases) page.
