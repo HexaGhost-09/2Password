@@ -28,11 +28,17 @@ This roadmap is directional. Security milestones require independent review befo
 - [x] Android Autofill service with vault authentication before credential disclosure (saving new credentials is future work)
 - [x] TOTP authenticator support with encrypted secret storage and RFC 6238-compatible codes
 
-## Phase 4 — Backup and recovery
+## Phase 4 — Updates and authenticator (v0.1.0)
+- [x] In-app GitHub latest-release checker
+- [x] Download and launch Android APK package installer
+- [x] Dedicated authenticator collection inside encrypted vault
+- [x] Scan standard TOTP `otpauth://` QR codes
+
+## Phase 5 — Backup and recovery
 - [ ] Encrypted backup and restore
 - [ ] Recovery workflow
 
-## Phase 5 — Release readiness
+## Phase 6 — Release readiness
 - [ ] Dependency and license audit
 - [ ] External security assessment
 - [ ] Reproducible, signed release builds
@@ -46,6 +52,7 @@ This roadmap is directional. Security milestones require independent review befo
 - `0.0.7` — verified core app behavior
 - `0.0.8` — vault write reliability and envelope validation
 - `0.0.9` — Android biometric unlock, Autofill filling, and TOTP
+- `0.1.0` — GitHub update checker, APK installer, and standalone QR-scannable authenticator
 - `0.1.0` — expanded local vault item types and import/export
 - `0.2.0` — encrypted backup and recovery
 - `0.3.0` — expanded platform integration and usability
