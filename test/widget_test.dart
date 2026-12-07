@@ -22,7 +22,67 @@ class FailingVaultStorage implements VaultStorage {
   Future<void> delete() => inner.delete();
 }
 
+class MemoryBiometricKeyStorage implements BiometricKeyStorage {
+  String? value;
+  @override
+  Future<bool> get isEnabled async => value != null;
+  @override
+  Future<void> write(String key) async => value = key;
+  @override
+  Future<String?> read() async => value;
+  @override
+  Future<void> delete() async => value = null;
+}
+
 void main() {
+  test('biometric unlock restores the vault using a protected key', () async {
+    final storage = MemoryVaultStorage();
+    final biometric = MemoryBiometricKeyStorage();
+    final service = VaultService(
+      storage: storage,
+      biometricStorage: biometric,
+      memoryKiB: 1024,
+      iterations: 1,
+    );
+    await service.initialize();
+    await service.createVault('correct horse battery staple');
+    await service.addEntry(
+      title: 'Biometric test',
+      username: 'user@example.com',
+      password: 'private-secret',
+      notes: '',
+    );
+    await service.enableBiometricUnlock();
+    expect(await service.biometricUnlockEnabled, isTrue);
+    await service.lock();
+    expect(await service.unlockWithBiometrics(), isTrue);
+    expect(service.entries.single['password'], 'private-secret');
+    await service.disableBiometricUnlock();
+    expect(await service.biometricUnlockEnabled, isFalse);
+    service.dispose();
+  });
+
+  test('TOTP secret remains inside the encrypted vault', () async {
+    const seed = 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ';
+    final storage = MemoryVaultStorage();
+    final service = VaultService(storage: storage, memoryKiB: 1024, iterations: 1);
+    await service.initialize();
+    await service.createVault('correct horse battery staple');
+    await service.addEntry(
+      title: 'Mail',
+      username: 'me@example.com',
+      password: 'login-secret',
+      notes: '',
+      totpSecret: seed,
+    );
+    expect(service.entries.single['totpSecret'], seed);
+    expect(storage.value, isNot(contains(seed)));
+    await service.lock();
+    expect(await service.unlock('correct horse battery staple'), isTrue);
+    expect(service.entries.single['totpSecret'], seed);
+    service.dispose();
+  });
+
   test('vault encrypts, locks, and restores saved entries', () async {
     final storage = MemoryVaultStorage();
     final first = VaultService(storage: storage, memoryKiB: 1024, iterations: 1);
