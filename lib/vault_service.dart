@@ -656,6 +656,16 @@ class VaultService extends ChangeNotifier {
       website = (uris.first as Map)['uri']?.toString() ?? '';
     }
     if (website.isNotEmpty) fields['website'] = website;
+    final rawHistory = item['passwordHistory'];
+    final passwordHistory = rawHistory is List
+        ? rawHistory.whereType<Map>()
+            .map((historyItem) => Map<String, dynamic>.from(historyItem))
+            .where((historyItem) =>
+                historyItem['password'] is String &&
+                (historyItem['password'] as String).isNotEmpty)
+            .take(10)
+            .toList()
+        : <Map<String, dynamic>>[];
     final title = (item['title'] ?? item['name'] ?? 'Imported item').toString().trim();
     if (title.isEmpty) throw const FormatException('An imported item has no title.');
     return {
@@ -668,6 +678,7 @@ class VaultService extends ChangeNotifier {
       'notes': (item['notes'] ?? item['notesPlain'] ?? '').toString(),
       'category': (item['category'] ?? item['folder'] ?? 'Uncategorized').toString(),
       'favorite': item['favorite'] == true || item['favorite'] == 'true',
+      'passwordHistory': passwordHistory,
     };
   }
 

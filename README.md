@@ -72,7 +72,7 @@ Interoperable website passkeys are deferred. WebAuthn requires a relying-party v
 
 ## Import and export
 
-2Password supports portable CSV, JSON, and ZIP transfer. Imports append records to the unlocked vault. CSV and JSON are plaintext, and ZIP contains plaintext JSON and CSV files. Use the encrypted `.2pvault` backup for protected recovery.
+2Password supports portable CSV, JSON, and ZIP transfer. Imports append records to the unlocked vault. CSV and JSON are plaintext, and ZIP contains plaintext JSON and CSV files. CSV cannot represent password history; use JSON or ZIP to retain that metadata. Use the encrypted `.2pvault` backup for protected recovery.
 
 ## Release roadmap
 

@@ -89,6 +89,31 @@ void main() {
     service.dispose();
   });
 
+  test('portable JSON preserves encrypted-vault password history metadata', () async {
+    final source = VaultService(storage: MemoryVaultStorage(), memoryKiB: 1024, iterations: 1);
+    await source.initialize();
+    await source.createVault('source master password 123');
+    await source.addEntry(title: 'Mail', username: 'a', password: 'Old-secret-123!', notes: '');
+    final id = source.entries.single['id'] as String;
+    await source.updateEntry(
+      id: id,
+      title: 'Mail',
+      username: 'a',
+      password: 'New-secret-456!',
+      notes: '',
+      category: 'Personal',
+    );
+    final json = source.exportPortableJson();
+    final destination = VaultService(storage: MemoryVaultStorage(), memoryKiB: 1024, iterations: 1);
+    await destination.initialize();
+    await destination.createVault('destination master password 456');
+    await destination.importPortableData('json', utf8.encode(json));
+    expect(destination.entries.single['passwordHistory'], hasLength(1));
+    expect(destination.entries.single['passwordHistory'].single['password'], 'Old-secret-123!');
+    source.dispose();
+    destination.dispose();
+  });
+
   test('password history is capped at ten previous values', () async {
     final service = VaultService(storage: MemoryVaultStorage(), memoryKiB: 1024, iterations: 1);
     await service.initialize();
