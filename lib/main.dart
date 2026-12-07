@@ -29,8 +29,9 @@ class TwoPasswordApp extends StatefulWidget {
 class _AppState extends State<TwoPasswordApp> with WidgetsBindingObserver {
   late final VaultService service;
   Timer? _idleTimer;
-  Timer? _backgroundTimer;
+  DateTime? _lastInteractionAt;
   static const _idleLimit = Duration(minutes: 5);
+
   @override
   void initState() {
     super.initState();
@@ -39,41 +40,68 @@ class _AppState extends State<TwoPasswordApp> with WidgetsBindingObserver {
     service.addListener(_handleServiceChange);
     service.initialize();
   }
+
   void _handleServiceChange() {
     if (service.isUnlocked) {
-      _resetIdleTimer();
+      _lastInteractionAt ??= DateTime.now();
+      _scheduleIdleLock();
     } else {
       _idleTimer?.cancel();
-      _backgroundTimer?.cancel();
+      _lastInteractionAt = null;
     }
   }
+
   void _resetIdleTimer() {
+    if (!service.isUnlocked) return;
+    _lastInteractionAt = DateTime.now();
+    _scheduleIdleLock();
+  }
+
+  void _scheduleIdleLock() {
     _idleTimer?.cancel();
     if (!service.isUnlocked) return;
-    _idleTimer = Timer(_idleLimit, () {
-      if (service.isUnlocked) service.lock();
+    final lastInteraction = _lastInteractionAt ?? DateTime.now();
+    final remaining = _idleLimit - DateTime.now().difference(lastInteraction);
+    if (remaining <= Duration.zero) {
+      service.lock();
+      return;
+    }
+    _idleTimer = Timer(remaining, () {
+      if (!service.isUnlocked) return;
+      if (DateTime.now().difference(lastInteraction) >= _idleLimit) {
+        service.lock();
+      } else {
+        _scheduleIdleLock();
+      }
     });
   }
+
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
-      _backgroundTimer?.cancel();
-      _resetIdleTimer();
-    } else if (state == AppLifecycleState.inactive || state == AppLifecycleState.paused) {
-      _idleTimer?.cancel();
-      _backgroundTimer?.cancel();
+      _clearExpiredSensitiveClipboard();
       if (service.isUnlocked) {
-        _backgroundTimer = Timer(_idleLimit, () {
-          if (service.isUnlocked) service.lock();
-        });
+        final lastInteraction = _lastInteractionAt;
+        if (lastInteraction != null &&
+            DateTime.now().difference(lastInteraction) >= _idleLimit) {
+          service.lock();
+        } else {
+          _scheduleIdleLock();
+        }
       }
+    } else if (state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.paused ||
+        state == AppLifecycleState.hidden) {
+      // Android may suspend Dart timers in the background. Check wall-clock
+      // elapsed time on resume instead of depending on a background timer.
+      _idleTimer?.cancel();
     }
   }
+
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _idleTimer?.cancel();
-    _backgroundTimer?.cancel();
     service.removeListener(_handleServiceChange);
     service.dispose();
     super.dispose();
@@ -91,6 +119,18 @@ class _AppState extends State<TwoPasswordApp> with WidgetsBindingObserver {
         colorScheme: ColorScheme.fromSeed(seedColor: accent, brightness: Brightness.dark, surface: const Color(0xFF1A1D19)),
         inputDecorationTheme: InputDecorationTheme(filled: true, fillColor: const Color(0xFF1A1D19),
           border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none))),
+      builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
+        value: const SystemUiOverlayStyle(
+          statusBarColor: Colors.transparent,
+          statusBarIconBrightness: Brightness.light,
+          statusBarBrightness: Brightness.dark,
+          systemNavigationBarColor: Colors.transparent,
+          systemNavigationBarDividerColor: Colors.transparent,
+          systemNavigationBarIconBrightness: Brightness.light,
+          systemNavigationBarContrastEnforced: false,
+        ),
+        child: child ?? const SizedBox.shrink(),
+      ),
       home: !service.isReady ? const Scaffold(body: Center(child: CircularProgressIndicator()))
         : service.isUnlocked ? VaultHome(service: service) : AccessScreen(service: service),
     ),
@@ -273,8 +313,10 @@ class _VaultHomeState extends State<VaultHome> {
     final category = TextEditingController(text: entry?['category']?.toString() ?? 'Uncategorized');
     final key = GlobalKey<FormState>();
     await showDialog<void>(context: context, builder: (d) => AlertDialog(
+      scrollable: true,
+      insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
       title: Text(entry == null ? 'New login' : 'Edit login'),
-      content: Form(key: key, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
+      content: Form(key: key, child: Column(mainAxisSize: MainAxisSize.min, children: [
         TextFormField(controller: title, textInputAction: TextInputAction.next,
           decoration: const InputDecoration(labelText: 'Name'), validator: (v) => v == null || v.trim().isEmpty ? 'Enter a name' : null),
         const SizedBox(height: 10),
@@ -287,7 +329,7 @@ class _VaultHomeState extends State<VaultHome> {
           decoration: const InputDecoration(labelText: 'Category', hintText: 'Personal, Work, Finance…')),
         const SizedBox(height: 10),
         TextField(controller: notes, maxLines: 2, decoration: const InputDecoration(labelText: 'Notes (optional)')),
-      ]))),
+      ])),
       actions: [
         TextButton(onPressed: () => Navigator.pop(d), child: const Text('Cancel')),
         FilledButton(onPressed: () async {
@@ -331,7 +373,7 @@ class _VaultHomeState extends State<VaultHome> {
     const ListTile(leading: Icon(Icons.phone_android_rounded),title: Text('Storage'),subtitle: Text('Encrypted local storage · No cloud account')),
     const ListTile(leading: Icon(Icons.timer_outlined),title: Text('Inactivity lock'),subtitle: Text('Locks after 5 minutes without interaction or in background')),
     const ListTile(leading: Icon(Icons.content_paste_off_outlined),title: Text('Clipboard protection'),subtitle: Text('Copied passwords clear after 30 seconds when supported')),
-    const ListTile(leading: Icon(Icons.info_outline),title: Text('About 2Password'),subtitle: Text('Version 0.0.5 · Early access')),
+    const ListTile(leading: Icon(Icons.info_outline),title: Text('About 2Password'),subtitle: Text('Version 0.0.7 · Early access')),
     const SizedBox(height: 16),
     FilledButton.tonalIcon(onPressed: widget.service.lock,icon: const Icon(Icons.lock_outline),label: const Text('Lock vault')),
     const SizedBox(height: 18),
@@ -374,13 +416,27 @@ class GeneratorPanel extends StatefulWidget {
   @override State<GeneratorPanel> createState() => _GeneratorState();
 }
 class _GeneratorState extends State<GeneratorPanel> {
-  int length = 20; bool numbers = true, symbols = true;
+  int length = 20;
+  bool uppercase = true, lowercase = true, numbers = true, symbols = true;
   String password = 'Tap generate to create a password';
+
+  String get _characterPool {
+    const lower = 'abcdefghijkmnpqrstuvwxyz';
+    const upper = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+    const nums = '23456789';
+    const syms = r'!@#$%&*_-+=?';
+    return (lowercase ? lower : '') +
+        (uppercase ? upper : '') +
+        (numbers ? nums : '') +
+        (symbols ? syms : '');
+  }
+
   void generate() {
-    const letters = 'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ', nums = '23456789', syms = r'!@#$%&*_-+=?';
-    final pool = letters + (numbers ? nums : '') + (symbols ? syms : '');
+    final pool = _characterPool;
+    if (pool.isEmpty) return;
     final random = Random.secure();
-    setState(() => password = List.generate(length, (_) => pool[random.nextInt(pool.length)]).join());
+    setState(() => password =
+        List.generate(length, (_) => pool[random.nextInt(pool.length)]).join());
   }
   @override Widget build(BuildContext context) => ListView(padding: const EdgeInsets.all(22),children: [
     Text('Password\ngenerator',style: Theme.of(context).textTheme.headlineLarge?.copyWith(fontWeight: FontWeight.w800,height: 1.05)),
@@ -390,7 +446,9 @@ class _GeneratorState extends State<GeneratorPanel> {
         const Text('GENERATED PASSWORD',style: TextStyle(fontSize: 10,letterSpacing: 1.4,color: Colors.grey,fontWeight: FontWeight.w700)),
         const SizedBox(height: 15),SelectableText(password,style: const TextStyle(fontSize: 17,height: 1.5,fontWeight: FontWeight.w700)),
         const SizedBox(height: 15),Row(children: [
-          Expanded(child: FilledButton.icon(onPressed: generate,icon: const Icon(Icons.refresh),label: const Text('Generate'))),
+          Expanded(child: FilledButton.icon(
+            onPressed: _characterPool.isEmpty ? null : generate,
+            icon: const Icon(Icons.refresh), label: const Text('Generate'))),
           const SizedBox(width: 8),IconButton.filledTonal(onPressed: () {
             if (password.startsWith('Tap generate')) return;
             copySensitiveText(context, password);
@@ -399,23 +457,72 @@ class _GeneratorState extends State<GeneratorPanel> {
       ])),
     const SizedBox(height: 24),Wrap(alignment: WrapAlignment.spaceBetween,crossAxisAlignment: WrapCrossAlignment.center,spacing: 8,runSpacing: 4,children: [const Text('Password length'),Text('$length characters',style: const TextStyle(color: accent))]),
     Slider(value: length.toDouble(),min: 8,max: 48,divisions: 40,onChanged: (v) => setState(() => length = v.round())),
-    SwitchListTile(contentPadding: EdgeInsets.zero,title: const Text('Include numbers'),value: numbers,onChanged: (v) => setState(() => numbers = v)),
-    SwitchListTile(contentPadding: EdgeInsets.zero,title: const Text('Include symbols'),value: symbols,onChanged: (v) => setState(() => symbols = v)),
+    const SizedBox(height: 8),
+    const Text('CHARACTER TYPES', style: TextStyle(
+      color: Colors.grey, fontSize: 10, letterSpacing: 1.3,
+      fontWeight: FontWeight.w700)),
+    SwitchListTile(
+      dense: true, contentPadding: EdgeInsets.zero,
+      title: const Text('Include uppercase (A–Z)'),
+      value: uppercase,
+      onChanged: (v) => setState(() => uppercase = v)),
+    SwitchListTile(
+      dense: true, contentPadding: EdgeInsets.zero,
+      title: const Text('Include lowercase (a–z)'),
+      value: lowercase,
+      onChanged: (v) => setState(() => lowercase = v)),
+    SwitchListTile(
+      dense: true, contentPadding: EdgeInsets.zero,
+      title: const Text('Include numbers (0–9)'),
+      value: numbers,
+      onChanged: (v) => setState(() => numbers = v)),
+    SwitchListTile(
+      dense: true, contentPadding: EdgeInsets.zero,
+      title: const Text('Include symbols (!@#)'),
+      value: symbols,
+      onChanged: (v) => setState(() => symbols = v)),
+    if (_characterPool.isEmpty)
+      const Padding(
+        padding: EdgeInsets.only(top: 8),
+        child: Text('Select at least one character type.',
+          style: TextStyle(color: Colors.orange, fontSize: 12))),
   ]);
 }
 
-final Map<String, Timer> _clipboardTimers = {};
+Timer? _clipboardClearTimer;
+DateTime? _clipboardExpiresAt;
+String? _clipboardExpectedValue;
+
+Future<void> _clearExpiredSensitiveClipboard() async {
+  final expiresAt = _clipboardExpiresAt;
+  final expectedValue = _clipboardExpectedValue;
+  if (expiresAt == null ||
+      expectedValue == null ||
+      DateTime.now().isBefore(expiresAt)) {
+    return;
+  }
+  try {
+    final current = await Clipboard.getData(Clipboard.kTextPlain);
+    // Never erase unrelated text copied after the password.
+    if (current?.text == expectedValue) {
+      await Clipboard.setData(const ClipboardData(text: ''));
+    }
+    _clipboardExpiresAt = null;
+    _clipboardExpectedValue = null;
+    _clipboardClearTimer?.cancel();
+    _clipboardClearTimer = null;
+  } catch (_) {
+    // Keep the expiry so a resume can retry on restricted clipboard providers.
+  }
+}
 
 Future<void> copySensitiveText(BuildContext context, String value) async {
   await Clipboard.setData(ClipboardData(text: value));
-  _clipboardTimers['sensitive']?.cancel();
-  _clipboardTimers['sensitive'] = Timer(const Duration(seconds: 30), () async {
-    try {
-      final current = await Clipboard.getData(Clipboard.kTextPlain);
-      if (current?.text == value) await Clipboard.setData(const ClipboardData(text: ''));
-    } catch (_) {
-      // Some platforms restrict clipboard reads; the clipboard may remain populated.
-    }
+  _clipboardClearTimer?.cancel();
+  _clipboardExpectedValue = value;
+  _clipboardExpiresAt = DateTime.now().add(const Duration(seconds: 30));
+  _clipboardClearTimer = Timer(const Duration(seconds: 30), () {
+    _clearExpiredSensitiveClipboard();
   });
   if (context.mounted) {
     ScaffoldMessenger.of(context).showSnackBar(

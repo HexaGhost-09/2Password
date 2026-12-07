@@ -68,15 +68,42 @@ void main() {
     expect(find.text('Master password'), findsOneWidget);
   });
 
-  testWidgets('generates a password on request', (tester) async {
+  testWidgets('generator exposes all character groups and generates selected types', (tester) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
     await tester.pumpWidget(const MaterialApp(home: Scaffold(body: GeneratorPanel())));
-    expect(find.text('Generate'), findsOneWidget);
+    expect(find.text('Include uppercase (A–Z)'), findsOneWidget);
+    expect(find.text('Include lowercase (a–z)'), findsOneWidget);
+    expect(find.text('Include numbers (0–9)'), findsOneWidget);
+    expect(find.text('Include symbols (!@#)'), findsOneWidget);
+
+    await tester.tap(find.text('Include lowercase (a–z)'));
+    await tester.tap(find.text('Include numbers (0–9)'));
+    await tester.tap(find.text('Include symbols (!@#)'));
+    await tester.pump();
     await tester.tap(find.text('Generate'));
     await tester.pump();
-    expect(find.text('Tap generate to create a password'), findsNothing);
+    final generated = tester.widget<SelectableText>(find.byType(SelectableText).first).data!;
+    expect(generated, matches(RegExp(r'^[A-Z]+
+}
+)));
+  });
+
+  testWidgets('locks an unlocked vault after five background minutes on resume', (tester) async {
+    final service = VaultService(
+      storage: MemoryVaultStorage(), memoryKiB: 1024, iterations: 1);
+    await service.initialize();
+    await service.createVault('correct horse battery staple');
+    await tester.pumpWidget(TwoPasswordApp(service: service));
+    await tester.pump();
+    expect(service.isUnlocked, isTrue);
+
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    await tester.pump(const Duration(minutes: 5));
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pump();
+    expect(service.isUnlocked, isFalse);
   });
 }

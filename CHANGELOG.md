@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.0.7] - 2026-12-07
+
+### Fixed
+- Made five-minute background auto-lock reliable by measuring elapsed wall-clock time and checking it immediately when the app resumes.
+- Added independent uppercase, lowercase, number, and symbol controls to the password generator; generation is disabled if every group is turned off.
+- Made clipboard expiry resume-aware and protected unrelated clipboard contents by clearing only when the clipboard still contains the copied secret.
+- Re-applied transparent edge-to-edge system-bar styling through the app's overlay region.
+- Made login editing dialogs scrollable and keyboard-aware on compact screens.
+- Corrected the in-app version label to 0.0.7.
+- Added regression tests for selected password character groups and background auto-lock.
+- Added release-time checks for Android application ID, display name, and launcher icon resources.
+
+### Notes
+- Clipboard clearing remains best-effort because Android versions and clipboard providers can restrict clipboard inspection. A force-stopped process cannot run a timed clear until the app is opened again.
+- No independent security audit has been performed.
+
 ## [0.0.6] - 2026-12-07
 
 ### Release

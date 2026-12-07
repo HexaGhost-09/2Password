@@ -23,14 +23,14 @@ A free and open-source, local-first password manager built with Flutter.
   <img src="https://img.shields.io/badge/VIEW-SOURCE-10150C?style=for-the-badge&logo=github&logoColor=white&labelColor=30382A&color=10150C" alt="View source code" />
 </a>
 
-**Latest version: [v0.0.6](https://github.com/HexaGhost-09/2Password/releases/tag/v0.0.6)** · Android APK
+**Latest version: [v0.0.7](https://github.com/HexaGhost-09/2Password/releases/tag/v0.0.7)** · Android APK
 
 </div>
 
 ---
 
 > [!IMPORTANT]
-> **Early access software.** v0.0.6 is a review build of the existing encrypted-vault foundation. This release does not include the planned platform integrations or backup/recovery milestone. The project has not received an independent security audit. Do not use it as the only storage location for irreplaceable credentials. Read the [security status](#security-status) before use.
+> **Early access software.** v0.0.7 is a review build of the existing encrypted-vault foundation. This release does not include the planned platform integrations or backup/recovery milestone. The project has not received an independent security audit. Do not use it as the only storage location for irreplaceable credentials. Read the [security status](#security-status) before use.
 
 ## ✦ What is 2Password?
 
@@ -51,7 +51,7 @@ The app uses a clean, dark interface with a lime-green identity and focuses on k
 | Inactivity auto-lock | <img src="https://img.shields.io/badge/IMPLEMENTED-B7F36B?style=flat-square&labelColor=10150C" alt="Implemented" /> |
 | Timed clipboard clearing | <img src="https://img.shields.io/badge/IMPLEMENTED-B7F36B?style=flat-square&labelColor=10150C" alt="Implemented" /> |
 | Favorites | <img src="https://img.shields.io/badge/IMPLEMENTED-B7F36B?style=flat-square&labelColor=10150C" alt="Implemented" /> |
-| Password generator | <img src="https://img.shields.io/badge/IMPLEMENTED-B7F36B?style=flat-square&labelColor=10150C" alt="Implemented" /> |
+| Password generator with four independent character groups | <img src="https://img.shields.io/badge/IMPLEMENTED-B7F36B?style=flat-square&labelColor=10150C" alt="Implemented" /> |
 | Manual vault lock | <img src="https://img.shields.io/badge/IMPLEMENTED-B7F36B?style=flat-square&labelColor=10150C" alt="Implemented" /> |
 
 ## Release roadmap
@@ -76,7 +76,7 @@ A lightweight sprint-style view of the project. These are feature milestones, no
 
 - [x] Edit existing login entries
 - [x] Create custom categories and filter the vault by category
-- [x] Auto-lock after 5 minutes of inactivity or 5 minutes in the background
+- [x] Auto-lock after 5 minutes of inactivity, including elapsed background time checked on resume
 - [x] Clear copied passwords after 30 seconds when supported by the platform
 - [x] Improve accessibility labels and editing UI
 </details>
@@ -112,7 +112,7 @@ If you find 2Password useful, consider giving the project a star. It helps other
 <div align="center">
 
 <a href="https://github.com/HexaGhost-09/2Password/releases/latest">
-  <img src="https://img.shields.io/badge/⬇%20DOWNLOAD%20ANDROID%20APK-v0.0.6-B7F36B?style=for-the-badge&labelColor=10150C" alt="Download 2Password for Android" />
+  <img src="https://img.shields.io/badge/⬇%20DOWNLOAD%20ANDROID%20APK-v0.0.7-B7F36B?style=for-the-badge&labelColor=10150C" alt="Download 2Password for Android" />
 </a>
 
 **[Open all releases](https://github.com/HexaGhost-09/2Password/releases)** · **[View release notes](CHANGELOG.md)**
@@ -145,7 +145,7 @@ Important limitations:
 - No independent security audit has been performed.
 - The master password is not stored. If it is lost, the vault cannot currently be recovered.
 - Encrypted backup and recovery are not available yet.
-- Clipboard clearing is best-effort: some Android versions or clipboard providers may restrict clipboard reads, so clearing cannot be guaranteed.
+- Clipboard clearing is best-effort: some Android versions or clipboard providers may restrict clipboard reads, so clearing cannot be guaranteed. Expiry is checked again when the app resumes; a force-stopped process cannot execute a timer while stopped.
 - Biometrics, Android Autofill, TOTP and cloud sync are not implemented yet.
 
 Please read [SECURITY.md](SECURITY.md) before reporting or relying on security claims. Never reuse a weak master password.
@@ -163,7 +163,7 @@ Issues, bug reports and thoughtful contributions are welcome.
 | | |
 |---|---|
 | App name | 2Password |
-| Current release | [v0.0.6](https://github.com/HexaGhost-09/2Password/releases/tag/v0.0.6) |
+| Current release | [v0.0.7](https://github.com/HexaGhost-09/2Password/releases/tag/v0.0.7) |
 | Platform | Android |
 | Application ID | `com.two.password.app` |
 | License | [GNU GPL v3.0](LICENSE) |

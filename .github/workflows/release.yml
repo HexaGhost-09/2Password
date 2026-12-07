@@ -55,15 +55,31 @@ jobs:
         run: timeout 5m flutter test --no-pub --reporter expanded --timeout 3m
       - name: Generate Android project
         run: flutter create --platforms=android --org com.two.password --project-name app .
-      - name: Set Android display name
+      - name: Set and verify Android app identity
         run: |
           python3 - <<'PY'
           from pathlib import Path
+          import re
+
           manifest = Path("android/app/src/main/AndroidManifest.xml")
           content = manifest.read_text()
           if 'android:label="app"' not in content:
               raise SystemExit("Expected generated Android app label was not found.")
           manifest.write_text(content.replace('android:label="app"', 'android:label="2Password"'))
+
+          gradle_files = [
+              Path("android/app/build.gradle.kts"),
+              Path("android/app/build.gradle"),
+          ]
+          gradle = next((path for path in gradle_files if path.exists()), None)
+          if gradle is None:
+              raise SystemExit("Android app Gradle file was not generated.")
+          gradle_text = gradle.read_text()
+          if not re.search(r'applicationId\s*(?:=\s*)?["\']com\.two\.password\.app["\']', gradle_text):
+              raise SystemExit("Android applicationId is not com.two.password.app.")
+          if 'android:label="2Password"' not in manifest.read_text():
+              raise SystemExit("Android display name was not set to 2Password.")
+          print("Verified applicationId com.two.password.app and app label 2Password.")
           PY
       - name: Generate and install launcher icon
         run: |
@@ -71,6 +87,8 @@ jobs:
           sudo apt-get install -y librsvg2-bin
           rsvg-convert -w 1024 -h 1024 assets/branding/2password-icon.svg > assets/branding/2password-icon.png
           dart run flutter_launcher_icons
+          test -f android/app/src/main/res/mipmap-hdpi/ic_launcher.png
+          test -f android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
       - name: Build release APK
         shell: bash
         run: |
