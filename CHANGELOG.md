@@ -3,7 +3,7 @@
 ## [0.0.9] - 2026-12-07
 
 ### Added
-- Android biometric unlock backed by a separate Android Keystore-protected storage entry containing only the derived vault key. The master password is never stored.
+- Android biometric unlock requires a fresh system biometric challenge before reading the derived vault key from separate Android Keystore-backed encrypted storage. The master password is never stored.
 - Android Autofill service integration. Saved login datasets are returned only after the user unlocks the vault; Android must have 2Password selected as the Autofill provider.
 - TOTP authenticator tab with Base32 secret validation, RFC 6238 SHA-1 codes, six-digit/30-second defaults, and timed refresh.
 - TOTP secrets are persisted inside the existing AES-256-GCM encrypted vault.
