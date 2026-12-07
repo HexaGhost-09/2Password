@@ -117,6 +117,22 @@ class VaultService extends ChangeNotifier {
         );
 
   final VaultStorage _storage;
+  final FlutterSecureStorage _preferences = const FlutterSecureStorage();
+  static const _idleTimeoutKey = '2password.security.idle-timeout-minutes.v1';
+  static const supportedIdleTimeouts = <int>[1, 5, 10, 15, 30, 60];
+
+  Future<int> getIdleTimeoutMinutes() async {
+    final raw = await _preferences.read(key: _idleTimeoutKey);
+    final value = int.tryParse(raw ?? '') ?? 5;
+    return supportedIdleTimeouts.contains(value) ? value : 5;
+  }
+
+  Future<void> setIdleTimeoutMinutes(int minutes) async {
+    if (!supportedIdleTimeouts.contains(minutes)) {
+      throw ArgumentError('Unsupported inactivity timeout.');
+    }
+    await _preferences.write(key: _idleTimeoutKey, value: minutes.toString());
+  }
   final BiometricKeyStorage _biometricStorage;
   final BiometricAuthenticator _biometricAuthenticator;
   static const _formatVersion = 1;
@@ -422,11 +438,29 @@ class VaultService extends ChangeNotifier {
     final restoredEntries = (decoded['entries'] as List).map((item) {
       if (item is! Map) throw const FormatException('Invalid login record.');
       final entry = Map<String, dynamic>.from(item);
-      if (entry['id'] is! String || entry['title'] is! String ||
-          entry['username'] is! String || entry['password'] is! String ||
-          entry['notes'] is! String) {
-        throw const FormatException('A login record is incomplete.');
+      if (entry['id'] is! String || entry['title'] is! String) {
+        throw const FormatException('A vault record is incomplete.');
       }
+      final type = entry['type'] ?? 'login';
+      if (!const ['login', 'secureNote', 'identity', 'paymentCard'].contains(type)) {
+        throw const FormatException('Unsupported vault item type.');
+      }
+      entry['type'] = type;
+      entry['username'] = entry['username'] is String ? entry['username'] : '';
+      entry['password'] = entry['password'] is String ? entry['password'] : '';
+      entry['notes'] = entry['notes'] is String ? entry['notes'] : '';
+      final rawFields = entry['fields'];
+      if (rawFields != null && rawFields is! Map) {
+        throw const FormatException('Invalid vault item fields.');
+      }
+      entry['fields'] = rawFields == null
+          ? <String, String>{}
+          : rawFields.map((key, value) {
+              if (key is! String || value is! String) {
+                throw const FormatException('Invalid vault item field.');
+              }
+              return MapEntry(key, value);
+            });
       entry['category'] = entry['category'] is String
           ? entry['category'] : 'Uncategorized';
       entry['favorite'] = entry['favorite'] == true;
@@ -559,10 +593,16 @@ class VaultService extends ChangeNotifier {
     required String password,
     required String notes,
     String category = 'Uncategorized',
+    String type = 'login',
+    Map<String, String> fields = const {},
   }) =>
       _commitMutation(() {
         entries.insert(0, {
           'id': DateTime.now().microsecondsSinceEpoch.toString(),
+          'type': type,
+          'fields': Map<String, String>.from(fields),
+          'type': type ?? entries[index]['type'] ?? 'login',
+          'fields': fields ?? Map<String, String>.from((entries[index]['fields'] as Map?)?.map((k, v) => MapEntry(k.toString(), v.toString())) ?? const {}),
           'title': title,
           'username': username,
           'password': password,
@@ -580,6 +620,8 @@ class VaultService extends ChangeNotifier {
     required String password,
     required String notes,
     required String category,
+    String? type,
+    Map<String, String>? fields,
   }) =>
       _commitMutation(() {
         final index = entries.indexWhere((entry) => entry['id'] == id);
