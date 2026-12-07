@@ -324,6 +324,311 @@ class VaultService extends ChangeNotifier {
     }));
   }
 
+
+  /// Creates a portable backup encrypted with a password independent from
+  /// the device's master password. The plaintext vault is never written to disk.
+  Future<String> exportEncryptedBackup(String backupPassword) async {
+    _requireUnlocked();
+    if (backupPassword.length < 12) {
+      throw ArgumentError('Use at least 12 characters for the backup password.');
+    }
+    final salt = _randomBytes(16);
+    final kdf = Argon2id(
+      memory: _argonMemory,
+      parallelism: 1,
+      iterations: _argonIterations,
+      hashLength: 32,
+    );
+    final key = await kdf.deriveKeyFromPassword(
+      password: backupPassword,
+      nonce: salt,
+    );
+    final nonce = _cipher.newNonce();
+    final payload = utf8.encode(jsonEncode({
+      'schemaVersion': 1,
+      'createdAt': DateTime.now().toUtc().toIso8601String(),
+      'entries': entries,
+      'authenticatorCodes': authenticatorCodes,
+    }));
+    final box = await _cipher.encrypt(
+      payload,
+      secretKey: key,
+      nonce: nonce,
+    );
+    return jsonEncode({
+      'format': '2password-encrypted-backup',
+      'version': 1,
+      'kdf': 'argon2id',
+      'memory_kib': _argonMemory,
+      'iterations': _argonIterations,
+      'parallelism': 1,
+      'salt': base64Encode(salt),
+      'cipher': 'aes-256-gcm',
+      'nonce': base64Encode(box.nonce),
+      'ciphertext': base64Encode(box.cipherText),
+      'mac': base64Encode(box.mac.bytes),
+    });
+  }
+
+  Future<Map<String, dynamic>> _decryptBackup(
+    String backup,
+    String backupPassword,
+  ) async {
+    final envelope = jsonDecode(backup);
+    if (envelope is! Map<String, dynamic> ||
+        envelope['format'] != '2password-encrypted-backup' ||
+        envelope['version'] != 1 ||
+        envelope['kdf'] != 'argon2id' ||
+        envelope['memory_kib'] != _argonMemory ||
+        envelope['iterations'] != _argonIterations ||
+        envelope['parallelism'] != 1 ||
+        envelope['cipher'] != 'aes-256-gcm') {
+      throw const FormatException('Unsupported backup format or parameters.');
+    }
+    final salt = base64Decode(envelope['salt'] as String);
+    final nonce = base64Decode(envelope['nonce'] as String);
+    final mac = base64Decode(envelope['mac'] as String);
+    final ciphertext = base64Decode(envelope['ciphertext'] as String);
+    if (salt.length != 16 || nonce.length != 12 || mac.length != 16 ||
+        ciphertext.isEmpty) {
+      throw const FormatException('Invalid encrypted backup.');
+    }
+    final kdf = Argon2id(
+      memory: _argonMemory,
+      parallelism: 1,
+      iterations: _argonIterations,
+      hashLength: 32,
+    );
+    final key = await kdf.deriveKeyFromPassword(
+      password: backupPassword,
+      nonce: salt,
+    );
+    final clear = await _cipher.decrypt(
+      SecretBox(ciphertext, nonce: nonce, mac: Mac(mac)),
+      secretKey: key,
+    );
+    final decoded = jsonDecode(utf8.decode(clear));
+    if (decoded is! Map<String, dynamic> || decoded['schemaVersion'] != 1 ||
+        decoded['entries'] is! List ||
+        decoded['authenticatorCodes'] is! List) {
+      throw const FormatException('Backup contents are invalid.');
+    }
+    final restoredEntries = (decoded['entries'] as List).map((item) {
+      if (item is! Map) throw const FormatException('Invalid login record.');
+      final entry = Map<String, dynamic>.from(item);
+      if (entry['id'] is! String || entry['title'] is! String ||
+          entry['username'] is! String || entry['password'] is! String ||
+          entry['notes'] is! String) {
+        throw const FormatException('A login record is incomplete.');
+      }
+      entry['category'] = entry['category'] is String
+          ? entry['category'] : 'Uncategorized';
+      entry['favorite'] = entry['favorite'] == true;
+      return entry;
+    }).toList();
+    final restoredCodes = (decoded['authenticatorCodes'] as List).map((item) {
+      if (item is! Map) throw const FormatException('Invalid authenticator record.');
+      final code = Map<String, dynamic>.from(item);
+      if (code['id'] is! String || code['issuer'] is! String ||
+          code['account'] is! String || code['secret'] is! String ||
+          code['digits'] is! int || code['period'] is! int) {
+        throw const FormatException('An authenticator record is incomplete.');
+      }
+      final secret = code['secret'] as String;
+      if (!RegExp(r'^[A-Z2-7]{16,}
+    _requireUnlocked();
+    final previousEntries =
+        entries.map((entry) => Map<String, dynamic>.from(entry)).toList();
+    final previousCodes = authenticatorCodes
+        .map((code) => Map<String, dynamic>.from(code))
+        .toList();
+    mutation();
+    try {
+      await _persist();
+    } catch (_) {
+      entries = previousEntries;
+      authenticatorCodes = previousCodes;
+      rethrow;
+    }
+    notifyListeners();
+  }
+
+  Future<void> addAuthenticatorCode({
+    required String issuer,
+    required String account,
+    required String secret,
+    int digits = 6,
+    int period = 30,
+  }) =>
+      _commitMutation(() {
+        final normalized =
+            secret.replaceAll(RegExp(r'[\s=-]'), '').toUpperCase();
+        if (normalized.length < 16 ||
+            !RegExp(r'^[A-Z2-7]+$').hasMatch(normalized)) {
+          throw const FormatException('Invalid Base32 secret.');
+        }
+        if (digits < 6 || digits > 8 || period < 15 || period > 120) {
+          throw ArgumentError('Unsupported TOTP settings.');
+        }
+        authenticatorCodes.removeWhere(
+            (code) => code['secret'] == normalized);
+        authenticatorCodes.insert(0, {
+          'id': DateTime.now().microsecondsSinceEpoch.toString(),
+          'issuer':
+              issuer.trim().isEmpty ? 'Authenticator' : issuer.trim(),
+          'account': account.trim(),
+          'secret': normalized,
+          'digits': digits,
+          'period': period,
+        });
+      });
+
+  Future<void> deleteAuthenticatorCode(String id) =>
+      _commitMutation(() {
+        authenticatorCodes.removeWhere((code) => code['id'] == id);
+      });
+
+  Future<void> addEntry({
+    required String title,
+    required String username,
+    required String password,
+    required String notes,
+    String category = 'Uncategorized',
+  }) =>
+      _commitMutation(() {
+        entries.insert(0, {
+          'id': DateTime.now().microsecondsSinceEpoch.toString(),
+          'title': title,
+          'username': username,
+          'password': password,
+          'notes': notes,
+          'category':
+              category.trim().isEmpty ? 'Uncategorized' : category.trim(),
+          'favorite': false,
+        });
+      });
+
+  Future<void> updateEntry({
+    required String id,
+    required String title,
+    required String username,
+    required String password,
+    required String notes,
+    required String category,
+  }) =>
+      _commitMutation(() {
+        final index = entries.indexWhere((entry) => entry['id'] == id);
+        if (index < 0) throw StateError('Login entry no longer exists.');
+        entries[index] = {
+          ...entries[index],
+          'title': title,
+          'username': username,
+          'password': password,
+          'notes': notes,
+          'category':
+              category.trim().isEmpty ? 'Uncategorized' : category.trim(),
+        };
+      });
+
+  Future<void> toggleFavorite(String id) => _commitMutation(() {
+        final item = entries.firstWhere((entry) => entry['id'] == id);
+        item['favorite'] = !(item['favorite'] as bool? ?? false);
+      });
+
+  Future<void> deleteEntry(String id) => _commitMutation(() {
+        entries.removeWhere((entry) => entry['id'] == id);
+      });
+
+  Future<void> lock() async {
+    _key = null;
+    entries = [];
+    authenticatorCodes = [];
+    isUnlocked = false;
+    notifyListeners();
+  }
+
+  void _requireUnlocked() {
+    if (!isUnlocked || _key == null) {
+      throw StateError('Unlock the vault first.');
+    }
+  }
+}
+).hasMatch(secret) ||
+          (code['digits'] as int) < 6 || (code['digits'] as int) > 8 ||
+          (code['period'] as int) < 15 || (code['period'] as int) > 120) {
+        throw const FormatException('An authenticator record is invalid.');
+      }
+      return code;
+    }).toList();
+    return {'entries': restoredEntries, 'authenticatorCodes': restoredCodes};
+  }
+
+  /// Imports into the currently unlocked vault, retaining its master password.
+  Future<void> restoreEncryptedBackup(
+    String backup,
+    String backupPassword,
+  ) async {
+    _requireUnlocked();
+    final restored = await _decryptBackup(backup, backupPassword);
+    await _commitMutation(() {
+      entries = restored['entries'] as List<Map<String, dynamic>>;
+      authenticatorCodes =
+          restored['authenticatorCodes'] as List<Map<String, dynamic>>;
+    });
+  }
+
+  /// Recovery path for a forgotten/lost device master password. The backup
+  /// password decrypts the portable backup; a new master password protects
+  /// the recovered data on this device.
+  Future<void> recoverEncryptedBackup({
+    required String backup,
+    required String backupPassword,
+    required String newMasterPassword,
+  }) async {
+    if (newMasterPassword.length < 12) {
+      throw ArgumentError('Use at least 12 characters for the new master password.');
+    }
+    final restored = await _decryptBackup(backup, backupPassword);
+    final salt = _randomBytes(16);
+    final newKey = await _derive(newMasterPassword, salt);
+    final payload = utf8.encode(jsonEncode({
+      'entries': restored['entries'],
+      'authenticatorCodes': restored['authenticatorCodes'],
+    }));
+    final box = await _cipher.encrypt(
+      payload,
+      secretKey: SecretKey(newKey),
+      nonce: _cipher.newNonce(),
+    );
+    final envelope = jsonEncode({
+      'version': _formatVersion,
+      'kdf': 'argon2id',
+      'memory_kib': _memoryKiB,
+      'iterations': _iterations,
+      'parallelism': 1,
+      'salt': base64Encode(salt),
+      'cipher': 'aes-256-gcm',
+      'nonce': base64Encode(box.nonce),
+      'ciphertext': base64Encode(box.cipherText),
+      'mac': base64Encode(box.mac.bytes),
+    });
+    // Write the fully encrypted replacement before changing in-memory state.
+    await _storage.write(envelope);
+    try {
+      await _biometricStorage.delete();
+    } catch (_) {
+      // A stale biometric key cannot decrypt the new vault; password unlock
+      // remains available and the user can re-enable biometrics afterwards.
+    }
+    _key = newKey;
+    entries = restored['entries'] as List<Map<String, dynamic>>;
+    authenticatorCodes =
+        restored['authenticatorCodes'] as List<Map<String, dynamic>>;
+    hasVault = true;
+    isUnlocked = true;
+    notifyListeners();
+  }
+
   Future<void> _commitMutation(void Function() mutation) async {
     _requireUnlocked();
     final previousEntries =
