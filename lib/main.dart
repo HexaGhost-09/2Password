@@ -458,56 +458,106 @@ class _VaultHomeState extends State<VaultHome> {
           icon: Icon(e['favorite'] == true ? Icons.star_rounded : Icons.star_outline_rounded,color: e['favorite'] == true ? accent : null)),
       ]))));
 
-  Future<void> _add() => _editEntry();
+  Future<void> _add() async {
+    final type = await showModalBottomSheet<String>(
+      context: context, showDragHandle: true,
+      builder: (sheet) => SafeArea(child: Padding(
+        padding: const EdgeInsets.fromLTRB(18, 8, 18, 24),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          const Align(alignment: Alignment.centerLeft, child: Text('Add to your vault', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800))),
+          const SizedBox(height: 12),
+          _itemTypeChoice(sheet, 'login', 'Login', 'Passwords and sign-in details', Icons.key_outlined),
+          _itemTypeChoice(sheet, 'secureNote', 'Secure note', 'Private text and sensitive notes', Icons.note_alt_outlined),
+          _itemTypeChoice(sheet, 'identity', 'Identity', 'Personal and contact information', Icons.badge_outlined),
+          _itemTypeChoice(sheet, 'paymentCard', 'Payment card', 'Card details stored encrypted', Icons.credit_card_outlined),
+        ]),
+      )),
+    );
+    if (type != null && mounted) await _editEntry(null, type: type);
+  }
 
-  Future<void> _editEntry([Map<String, dynamic>? entry]) async {
+  Widget _itemTypeChoice(BuildContext sheet, String type, String title, String subtitle, IconData icon) =>
+      ListTile(leading: Icon(icon, color: accent), title: Text(title), subtitle: Text(subtitle),
+        onTap: () => Navigator.pop(sheet, type));
+
+
+  Future<void> _editEntry([Map<String, dynamic>? entry, {String? type}]) async {
+    final itemType = entry?['type']?.toString() ?? type ?? 'login';
+    final existing = Map<String, dynamic>.from((entry?['fields'] as Map?) ?? const {});
     final title = TextEditingController(text: entry?['title']?.toString() ?? '');
-    final user = TextEditingController(text: entry?['username']?.toString() ?? '');
-    final secret = TextEditingController(text: entry?['password']?.toString() ?? '');
-    final notes = TextEditingController(text: entry?['notes']?.toString() ?? '');
     final category = TextEditingController(text: entry?['category']?.toString() ?? 'Uncategorized');
-
-    final key = GlobalKey<FormState>();
-    await showDialog<void>(context: context, builder: (d) => AlertDialog(
+    final specs = <String, List<List<Object>>>{
+      'login': [['Username / email', 'username', false], ['Password', 'password', true], ['Notes', 'notes', false]],
+      'secureNote': [['Note', 'note', false]],
+      'identity': [['Full name', 'fullName', false], ['Email', 'email', false], ['Phone', 'phone', false], ['Address', 'address', false], ['Date of birth', 'dateOfBirth', false], ['Notes', 'notes', false]],
+      'paymentCard': [['Cardholder name', 'cardholder', false], ['Card number', 'cardNumber', true], ['Expiry (MM/YY)', 'expiry', false], ['Security code', 'securityCode', true], ['Billing address', 'billingAddress', false], ['Notes', 'notes', false]],
+    }[itemType]!;
+    final controllers = <String, TextEditingController>{};
+    for (final spec in specs) {
+      final field = spec[1] as String;
+      controllers[field] = TextEditingController(text: itemType == 'login'
+          ? entry?[field]?.toString() ?? ''
+          : existing[field]?.toString() ?? '');
+    }
+    final name = switch (itemType) {
+      'secureNote' => 'Secure note',
+      'identity' => 'Identity',
+      'paymentCard' => 'Payment card',
+      _ => 'Login',
+    };
+    final form = GlobalKey<FormState>();
+    await showDialog<void>(context: context, builder: (dialog) => AlertDialog(
       scrollable: true,
       insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
-      title: Text(entry == null ? 'New login' : 'Edit login'),
-      content: Form(key: key, child: Column(mainAxisSize: MainAxisSize.min, children: [
-        TextFormField(controller: title, textInputAction: TextInputAction.next,
-          decoration: const InputDecoration(labelText: 'Name'), validator: (v) => v == null || v.trim().isEmpty ? 'Enter a name' : null),
+      title: Text(entry == null ? 'New $name' : 'Edit $name'),
+      content: Form(key: form, child: Column(mainAxisSize: MainAxisSize.min, children: [
+        TextFormField(controller: title, decoration: const InputDecoration(labelText: 'Name'),
+          validator: (v) => v == null || v.trim().isEmpty ? 'Enter a name' : null),
         const SizedBox(height: 10),
-        TextField(controller: user, textInputAction: TextInputAction.next, decoration: const InputDecoration(labelText: 'Username / email')),
-        const SizedBox(height: 10),
-        TextField(controller: secret, obscureText: true, enableSuggestions: false, autocorrect: false,
-          decoration: const InputDecoration(labelText: 'Password')),
-        const SizedBox(height: 10),
-        TextField(controller: category, textCapitalization: TextCapitalization.words,
-          decoration: const InputDecoration(labelText: 'Category', hintText: 'Personal, Work, Finance…')),
-        const SizedBox(height: 10),
-        TextField(controller: notes, maxLines: 2, decoration: const InputDecoration(labelText: 'Notes (optional)')),
+        for (final spec in specs) ...[
+          TextFormField(
+            controller: controllers[spec[1] as String],
+            obscureText: spec[2] as bool,
+            autocorrect: !(spec[2] as bool),
+            enableSuggestions: !(spec[2] as bool),
+            maxLines: const ['note', 'notes', 'address', 'billingAddress'].contains(spec[1]) ? 3 : 1,
+            keyboardType: spec[1] == 'email' ? TextInputType.emailAddress
+                : const ['phone', 'cardNumber', 'securityCode'].contains(spec[1]) ? TextInputType.number : TextInputType.text,
+            decoration: InputDecoration(labelText: spec[0] as String),
+          ),
+          const SizedBox(height: 10),
+        ],
+        TextField(controller: category, decoration: const InputDecoration(labelText: 'Folder / category')),
       ])),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(d), child: const Text('Cancel')),
+        TextButton(onPressed: () => Navigator.pop(dialog), child: const Text('Cancel')),
         FilledButton(onPressed: () async {
-          if (!key.currentState!.validate()) return;
+          if (!form.currentState!.validate()) return;
+          final values = <String, String>{for (final spec in specs) spec[1] as String: controllers[spec[1] as String]!.text};
           try {
             if (entry == null) {
-              await widget.service.addEntry(title: title.text.trim(), username: user.text.trim(),
-                password: secret.text, notes: notes.text.trim(), category: category.text.trim());
+              await widget.service.addEntry(
+                title: title.text.trim(), username: values['username'] ?? '',
+                password: values['password'] ?? '', notes: values['notes'] ?? values['note'] ?? '',
+                category: category.text.trim(), type: itemType, fields: values,
+              );
             } else {
-              await widget.service.updateEntry(id: entry['id'] as String, title: title.text.trim(),
-                username: user.text.trim(), password: secret.text, notes: notes.text.trim(),
-                category: category.text.trim());
+              await widget.service.updateEntry(
+                id: entry['id'] as String, title: title.text.trim(),
+                username: values['username'] ?? '', password: values['password'] ?? '',
+                notes: values['notes'] ?? values['note'] ?? '', category: category.text.trim(),
+                type: itemType, fields: values,
+              );
             }
-            if (d.mounted) Navigator.pop(d);
+            if (dialog.mounted) Navigator.pop(dialog);
           } catch (_) {
-            if (d.mounted) ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('Could not save this login. Please try again.')));
+            if (dialog.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Could not save this vault item.')));
           }
-        }, child: Text(entry == null ? 'Save securely' : 'Save changes')),
+        }, child: const Text('Save securely')),
       ],
     ));
-    title.dispose(); user.dispose(); secret.dispose(); notes.dispose(); category.dispose();
+    title.dispose(); category.dispose();
+    for (final controller in controllers.values) { controller.dispose(); }
   }
 
   void _details(Map<String,dynamic> e) => showModalBottomSheet<void>(
