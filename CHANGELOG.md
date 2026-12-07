@@ -7,6 +7,8 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ### Changed
 - Made Android status bar and gesture-navigation area transparent using edge-to-edge rendering.
+- Corrected the Android application ID to `com.two.password.app`.
+- Fixed a narrow-screen overflow in the password generator.
 - Made the bottom navigation surface transparent so the app background continues behind the system gesture area.
 - Updated version metadata and release documentation to 0.0.3.
 - Fixed vault locking to safely drop the immutable key reference.
