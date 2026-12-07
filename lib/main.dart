@@ -102,7 +102,7 @@ class _AppState extends State<TwoPasswordApp> with WidgetsBindingObserver {
     }
     _idleTimer = Timer(remaining, () {
       if (!service.isUnlocked) return;
-      if (isIdleLockExpired(lastInteraction, _now())) {
+      if (_now().difference(lastInteraction) >= _idleLimit) {
         service.lock();
       } else {
         _scheduleIdleLock();
@@ -356,7 +356,10 @@ class _VaultHomeState extends State<VaultHome> {
       final automatic = await autofill.fillRequestedAutomatic;
       final interactive = await autofill.fillRequestedInteractive;
       if (!automatic && !interactive) return;
-      final datasets = widget.service.entries.take(10).map((entry) => PwDataset(
+      final datasets = widget.service.entries
+          .where((entry) => entry['type'] == null || entry['type'] == 'login')
+          .take(10)
+          .map((entry) => PwDataset(
         label: entry['title']?.toString() ?? 'Login',
         username: entry['username']?.toString() ?? '',
         password: entry['password']?.toString() ?? '',
