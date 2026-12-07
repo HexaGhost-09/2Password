@@ -82,9 +82,11 @@ class MemoryVaultStorage implements VaultStorage {
 class VaultService extends ChangeNotifier {
   VaultService({
     VaultStorage? storage,
+    BiometricKeyStorage? biometricStorage,
     int memoryKiB = _argonMemory,
     int iterations = _argonIterations,
   })  : _storage = storage ?? SecureVaultStorage(),
+        _biometricStorage = biometricStorage ?? SecureBiometricKeyStorage(),
         _memoryKiB = memoryKiB,
         _iterations = iterations,
         _kdf = Argon2id(
@@ -94,7 +96,8 @@ class VaultService extends ChangeNotifier {
           hashLength: 32,
         );
 
-  final VaultStorage _storage;\n  final BiometricKeyStorage _biometricStorage;
+  final VaultStorage _storage;
+  final BiometricKeyStorage _biometricStorage;
   static const _formatVersion = 1;
   static const _argonMemory = 19456;
   static const _argonIterations = 2;
