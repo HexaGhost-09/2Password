@@ -3,6 +3,8 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'vault_service.dart';
+import 'totp_service.dart';
+import 'package:flutter_autofill_service/flutter_autofill_service.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -18,14 +20,21 @@ void main() {
   ));
   runApp(const TwoPasswordApp());
 }
+
+@pragma('vm:entry-point')
+void autofillEntryPoint() {
+  WidgetsFlutterBinding.ensureInitialized();
+  runApp(const TwoPasswordApp(autofillMode: true));
+}
 const accent = Color(0xFFB7F36B);
 bool isIdleLockExpired(DateTime lastInteraction, DateTime now) =>
     now.difference(lastInteraction) >= const Duration(minutes: 5);
 
 
 class TwoPasswordApp extends StatefulWidget {
-  const TwoPasswordApp({super.key, this.service, this.clock});
+  const TwoPasswordApp({super.key, this.service, this.clock, this.autofillMode = false});
   final VaultService? service;
+  final bool autofillMode;
   // Injectable wall clock keeps lifecycle timeout tests deterministic.
   final DateTime Function()? clock;
   @override
@@ -138,7 +147,7 @@ class _AppState extends State<TwoPasswordApp> with WidgetsBindingObserver {
         child: child ?? const SizedBox.shrink(),
       ),
       home: !service.isReady ? const Scaffold(body: Center(child: CircularProgressIndicator()))
-        : service.isUnlocked ? VaultHome(service: service) : AccessScreen(service: service),
+        : service.isUnlocked ? VaultHome(service: service, autofillMode: widget.autofillMode) : AccessScreen(service: service),
     ),
   ));
 }
@@ -204,6 +213,29 @@ class _AccessState extends State<AccessScreen> {
           style: FilledButton.styleFrom(backgroundColor: accent, foregroundColor: const Color(0xFF17200F), padding: const EdgeInsets.all(16)),
           child: busy ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
             : Text(setup ? 'Create encrypted vault' : 'Unlock vault'))),
+        if (!setup) ...[
+          const SizedBox(height: 12),
+          FutureBuilder<bool>(
+            future: widget.service.biometricUnlockEnabled,
+            builder: (context, snapshot) => snapshot.data == true
+                ? SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton.icon(
+                      onPressed: busy ? null : () async {
+                        setState(() { busy = true; error = null; });
+                        final ok = await widget.service.unlockWithBiometrics();
+                        if (mounted) setState(() {
+                          busy = false;
+                          if (!ok) error = 'Biometric unlock was cancelled or unavailable.';
+                        });
+                      },
+                      icon: const Icon(Icons.fingerprint),
+                      label: const Text('Unlock with biometrics'),
+                    ),
+                  )
+                : const SizedBox.shrink(),
+          ),
+        ],
         const SizedBox(height: 22),
         const Center(child: Text('Stored on this device · No account · No cloud sync', style: TextStyle(fontSize: 11, color: Colors.grey))),
       ]))))));
@@ -211,13 +243,43 @@ class _AccessState extends State<AccessScreen> {
 }
 
 class VaultHome extends StatefulWidget {
-  const VaultHome({required this.service, super.key});
+  const VaultHome({required this.service, this.autofillMode = false, super.key});
   final VaultService service;
+  final bool autofillMode;
   @override
   State<VaultHome> createState() => _VaultHomeState();
 }
 class _VaultHomeState extends State<VaultHome> {
   int tab = 0;
+  bool _autofillResponded = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.autofillMode) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _respondToAutofill());
+    }
+  }
+
+  Future<void> _respondToAutofill() async {
+    if (_autofillResponded || !mounted || !widget.service.isUnlocked) return;
+    _autofillResponded = true;
+    try {
+      final autofill = AutofillService();
+      final automatic = await autofill.fillRequestedAutomatic;
+      final interactive = await autofill.fillRequestedInteractive;
+      if (!automatic && !interactive) return;
+      final datasets = widget.service.entries.take(10).map((entry) => PwDataset(
+        id: entry['id']?.toString(),
+        label: entry['title']?.toString() ?? 'Login',
+        username: entry['username']?.toString() ?? '',
+        password: entry['password']?.toString() ?? '',
+      )).toList();
+      await autofill.resultWithDatasets(datasets);
+    } catch (_) {
+      // Never log or expose credential data when an Autofill request fails.
+    }
+  }
   String query = '';
   bool favorites = false;
   String selectedCategory = 'All';
@@ -236,13 +298,14 @@ class _VaultHomeState extends State<VaultHome> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    body: SafeArea(child: IndexedStack(index: tab, children: [_vault(), const GeneratorPanel(), _settings()])),
+    body: SafeArea(child: IndexedStack(index: tab, children: [_vault(), const GeneratorPanel(), _authenticator(), _settings()])),
     floatingActionButton: tab == 0 ? FloatingActionButton(backgroundColor: accent, foregroundColor: const Color(0xFF17200F),
       onPressed: _add, child: const Icon(Icons.add_rounded)) : null,
     bottomNavigationBar: NavigationBar(backgroundColor: Colors.transparent, selectedIndex: tab, onDestinationSelected: (v) => setState(() => tab = v),
       destinations: const [
         NavigationDestination(icon: Icon(Icons.grid_view_rounded), label: 'Vault'),
         NavigationDestination(icon: Icon(Icons.auto_awesome_rounded), label: 'Generator'),
+        NavigationDestination(icon: Icon(Icons.shield_moon_outlined), label: 'Codes'),
         NavigationDestination(icon: Icon(Icons.tune_rounded), label: 'Settings'),
       ]),
   );
@@ -317,6 +380,7 @@ class _VaultHomeState extends State<VaultHome> {
     final secret = TextEditingController(text: entry?['password']?.toString() ?? '');
     final notes = TextEditingController(text: entry?['notes']?.toString() ?? '');
     final category = TextEditingController(text: entry?['category']?.toString() ?? 'Uncategorized');
+    final totp = TextEditingController(text: entry?['totpSecret']?.toString() ?? '');
     final key = GlobalKey<FormState>();
     await showDialog<void>(context: context, builder: (d) => AlertDialog(
       scrollable: true,
@@ -331,6 +395,9 @@ class _VaultHomeState extends State<VaultHome> {
         TextField(controller: secret, obscureText: true, enableSuggestions: false, autocorrect: false,
           decoration: const InputDecoration(labelText: 'Password')),
         const SizedBox(height: 10),
+        TextField(controller: totp, autocorrect: false, enableSuggestions: false,
+          decoration: const InputDecoration(labelText: 'Authenticator secret (Base32, optional)')),
+        const SizedBox(height: 10),
         TextField(controller: category, textCapitalization: TextCapitalization.words,
           decoration: const InputDecoration(labelText: 'Category', hintText: 'Personal, Work, Finance…')),
         const SizedBox(height: 10),
@@ -343,7 +410,7 @@ class _VaultHomeState extends State<VaultHome> {
           try {
             if (entry == null) {
               await widget.service.addEntry(title: title.text.trim(), username: user.text.trim(),
-                password: secret.text, notes: notes.text.trim(), category: category.text.trim());
+                password: secret.text, notes: notes.text.trim(), category: category.text.trim(), totpSecret: totp.text.trim());
             } else {
               await widget.service.updateEntry(id: entry['id'] as String, title: title.text.trim(),
                 username: user.text.trim(), password: secret.text, notes: notes.text.trim(),
@@ -357,7 +424,7 @@ class _VaultHomeState extends State<VaultHome> {
         }, child: Text(entry == null ? 'Save securely' : 'Save changes')),
       ],
     ));
-    title.dispose(); user.dispose(); secret.dispose(); notes.dispose(); category.dispose();
+    title.dispose(); user.dispose(); secret.dispose(); notes.dispose(); category.dispose(); totp.dispose();
   }
 
   void _details(Map<String,dynamic> e) => showModalBottomSheet<void>(
@@ -372,14 +439,40 @@ class _VaultHomeState extends State<VaultHome> {
         if (d.mounted) Navigator.pop(d);
       }));
 
-  Widget _settings() => ListView(padding: const EdgeInsets.all(22),children: [
+  Widget _authenticator() => AuthenticatorPanel(service: widget.service);\n\n  Widget _settings() => ListView(padding: const EdgeInsets.all(22),children: [
     Text('Settings',style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w800)),
     const SizedBox(height: 20),
     const ListTile(leading: Icon(Icons.enhanced_encryption_outlined),title: Text('Vault encryption'),subtitle: Text('Argon2id + AES-256-GCM')),
     const ListTile(leading: Icon(Icons.phone_android_rounded),title: Text('Storage'),subtitle: Text('Encrypted local storage · No cloud account')),
     const ListTile(leading: Icon(Icons.timer_outlined),title: Text('Inactivity lock'),subtitle: Text('Locks after 5 minutes without interaction or in background')),
     const ListTile(leading: Icon(Icons.content_paste_off_outlined),title: Text('Clipboard protection'),subtitle: Text('Copied passwords clear after 30 seconds when supported')),
-    const ListTile(leading: Icon(Icons.info_outline),title: Text('About 2Password'),subtitle: Text('Version 0.0.8 · Early access')),
+    FutureBuilder<bool>(
+      future: widget.service.biometricUnlockEnabled,
+      builder: (context, snapshot) => ListTile(
+        leading: const Icon(Icons.fingerprint),
+        title: const Text('Biometric unlock'),
+        subtitle: Text(snapshot.data == true ? 'Enabled · Android Keystore protected' : 'Use fingerprint or device authentication'),
+        trailing: snapshot.connectionState == ConnectionState.waiting
+            ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+            : TextButton(
+                onPressed: () async {
+                  try {
+                    if (snapshot.data == true) {
+                      await widget.service.disableBiometricUnlock();
+                    } else {
+                      await widget.service.enableBiometricUnlock();
+                    }
+                    if (mounted) setState(() {});
+                  } catch (_) {
+                    if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('Biometric setup failed. Check your device lock and biometrics.')));
+                  }
+                },
+                child: Text(snapshot.data == true ? 'Disable' : 'Enable'),
+              ),
+      ),
+    ),
+    const ListTile(leading: Icon(Icons.info_outline),title: Text('About 2Password'),subtitle: Text('Version 0.0.9 · Early access')),
     const SizedBox(height: 16),
     FilledButton.tonalIcon(onPressed: widget.service.lock,icon: const Icon(Icons.lock_outline),label: const Text('Lock vault')),
     const SizedBox(height: 18),
