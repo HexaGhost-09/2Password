@@ -19,6 +19,9 @@ void main() {
   runApp(const TwoPasswordApp());
 }
 const accent = Color(0xFFB7F36B);
+bool isIdleLockExpired(DateTime lastInteraction, DateTime now) =>
+    now.difference(lastInteraction) >= const Duration(minutes: 5);
+
 
 class TwoPasswordApp extends StatefulWidget {
   const TwoPasswordApp({super.key, this.service, this.clock});
@@ -71,7 +74,7 @@ class _AppState extends State<TwoPasswordApp> with WidgetsBindingObserver {
     }
     _idleTimer = Timer(remaining, () {
       if (!service.isUnlocked) return;
-      if (_now().difference(lastInteraction) >= _idleLimit) {
+      if (isIdleLockExpired(lastInteraction, _now())) {
         service.lock();
       } else {
         _scheduleIdleLock();
