@@ -134,7 +134,6 @@ jobs:
           python3 - <<'PY'
           import os
           from pathlib import Path
-          import re
 
           def escape(value):
               return value.replace("\\", "\\\\").replace(":", "\\:").replace("=", "\\=").replace(" ", "\\ ")
@@ -146,11 +145,11 @@ jobs:
               "keyPassword": os.environ["ANDROID_KEY_PASSWORD"],
           }
           Path("android/key.properties").write_text(
-              "".join(f"{key}={escape(value)}\\n" for key, value in properties.items())
+              "".join(f"{key}={escape(value)}\n" for key, value in properties.items())
           )
           gradle = Path("android/app/build.gradle.kts")
           content = gradle.read_text()
-          content = "import java.io.FileInputStream\\nimport java.util.Properties\\n\\n" + content
+          content = "import java.io.FileInputStream\nimport java.util.Properties\n\n" + content
           android_block = """val keystoreProperties = Properties()
           val keystorePropertiesFile = rootProject.file("key.properties")
           keystoreProperties.load(FileInputStream(keystorePropertiesFile))
@@ -165,17 +164,17 @@ jobs:
                   }
               }
           """
-          content, count = re.subn(r"\\bandroid\\s*\\{", lambda _: android_block, content, count=1)
-          if count != 1:
-              raise SystemExit("Could not insert the persistent Android signing configuration.")
-          content, count = re.subn(
-              r'(release\\s*\\{[\\s\\S]*?signingConfig\\s*=\\s*signingConfigs\\.getByName\\()"debug"(\\))',
-              r'\\1"release"\\2',
-              content,
-              count=1,
+          if content.count("android {") != 1:
+              raise SystemExit("Could not locate the generated Android configuration block.")
+          content = content.replace("android {", android_block, 1)
+          debug_signing = 'signingConfig = signingConfigs.getByName("debug")'
+          if content.count(debug_signing) != 1:
+              raise SystemExit("Could not locate the generated debug signing configuration.")
+          content = content.replace(
+              debug_signing,
+              'signingConfig = signingConfigs.getByName("release")',
+              1,
           )
-          if count != 1:
-              raise SystemExit("Could not replace the generated debug signing configuration.")
           gradle.write_text(content)
           print("Configured persistent release signing; secret values were not printed.")
           PY
@@ -276,15 +275,18 @@ jobs:
           exit 1
       - name: Verify signed APK and generate checksums
         run: |
-          apk="build/app/outputs/flutter-apk/app-release.apk"
-          apksigner verify --verbose --print-certs "$apk"
-          sha256sum "$apk" > "2Password-${{ steps.release.outputs.tag }}-android.apk.sha256"
+          apk="2Password-${{ steps.release.outputs.tag }}-android.apk"
+          cp build/app/outputs/flutter-apk/app-release.apk "$apk"
+          apksigner_path="$(find "$ANDROID_SDK_ROOT/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
+          test -x "$apksigner_path"
+          "$apksigner_path" verify --verbose --print-certs "$apk"
+          sha256sum "$apk" > "$apk.sha256"
           {
             echo "Release: ${{ steps.release.outputs.tag }}"
             echo "Commit: ${{ github.sha }}"
             flutter --version
             java -version 2>&1
-            cat "2Password-${{ steps.release.outputs.tag }}-android.apk.sha256"
+            cat "$apk.sha256"
           } > build-info.txt
       - name: Publish APK
         env:
@@ -292,8 +294,8 @@ jobs:
           TAG: ${{ steps.release.outputs.tag }}
         run: |
           apk="2Password-$TAG-android.apk"
-          cp build/app/outputs/flutter-apk/app-release.apk "$apk"
-          cp "2Password-$TAG-android.apk.sha256" .
+          test -s "$apk"
+          test -s "$apk.sha256"
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" "$apk" "2Password-$TAG-android.apk.sha256" build-info.txt --clobber
           elif [[ "$TAG" == *-* ]]; then
