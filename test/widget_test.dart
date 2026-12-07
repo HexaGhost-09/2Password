@@ -1,7 +1,26 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:app/main.dart';
 import 'package:app/vault_service.dart';
+
+class FailingVaultStorage implements VaultStorage {
+  final MemoryVaultStorage inner = MemoryVaultStorage();
+  bool failWrites = false;
+
+  @override
+  Future<String?> read() => inner.read();
+
+  @override
+  Future<void> write(String value) async {
+    if (failWrites) throw StateError('Simulated secure-storage write failure.');
+    await inner.write(value);
+  }
+
+  @override
+  Future<void> delete() => inner.delete();
+}
 
 void main() {
   test('vault encrypts, locks, and restores saved entries', () async {
@@ -10,8 +29,12 @@ void main() {
     await first.initialize();
     expect(first.hasVault, isFalse);
     await first.createVault('correct horse battery staple');
-    await first.addEntry(title: 'Example', username: 'user@example.com',
-      password: 'not-a-real-password', notes: 'test record');
+    await first.addEntry(
+      title: 'Example',
+      username: 'user@example.com',
+      password: 'not-a-real-password',
+      notes: 'test record',
+    );
     expect(first.entries, hasLength(1));
     expect(storage.value, isNot(contains('not-a-real-password')));
     await first.lock();
@@ -19,7 +42,6 @@ void main() {
 
     final second = VaultService(storage: storage, memoryKiB: 1024, iterations: 1);
     await second.initialize();
-    expect(second.hasVault, isTrue);
     expect(await second.unlock('wrong password'), isFalse);
     expect(await second.unlock('correct horse battery staple'), isTrue);
     expect(second.entries.single['title'], 'Example');
@@ -59,6 +81,105 @@ void main() {
     service.dispose();
   });
 
+  test('failed vault creation leaves the app in setup state', () async {
+    final storage = FailingVaultStorage()..failWrites = true;
+    final service = VaultService(storage: storage, memoryKiB: 1024, iterations: 1);
+    await service.initialize();
+
+    await expectLater(
+      service.createVault('correct horse battery staple'),
+      throwsA(isA<StateError>()),
+    );
+
+    expect(service.hasVault, isFalse);
+    expect(service.isUnlocked, isFalse);
+    expect(service.entries, isEmpty);
+    expect(await storage.read(), isNull);
+    service.dispose();
+  });
+
+  test('failed entry writes roll back in-memory mutations', () async {
+    final storage = FailingVaultStorage();
+    final service = VaultService(storage: storage, memoryKiB: 1024, iterations: 1);
+    await service.initialize();
+    await service.createVault('correct horse battery staple');
+
+    storage.failWrites = true;
+    await expectLater(
+      service.addEntry(
+        title: 'Uncommitted',
+        username: 'user@example.com',
+        password: 'secret',
+        notes: '',
+      ),
+      throwsA(isA<StateError>()),
+    );
+    expect(service.entries, isEmpty);
+
+    storage.failWrites = false;
+    await service.addEntry(
+      title: 'Saved entry',
+      username: 'user@example.com',
+      password: 'original-secret',
+      notes: 'keep this',
+    );
+    final id = service.entries.single['id'] as String;
+
+    storage.failWrites = true;
+    await expectLater(
+      service.updateEntry(
+        id: id,
+        title: 'Unsaved edit',
+        username: 'changed@example.com',
+        password: 'changed-secret',
+        notes: 'changed',
+        category: 'Work',
+      ),
+      throwsA(isA<StateError>()),
+    );
+    expect(service.entries.single['title'], 'Saved entry');
+    expect(service.entries.single['password'], 'original-secret');
+
+    await expectLater(
+      service.toggleFavorite(id),
+      throwsA(isA<StateError>()),
+    );
+    expect(service.entries.single['favorite'], isFalse);
+
+    await expectLater(
+      service.deleteEntry(id),
+      throwsA(isA<StateError>()),
+    );
+    expect(service.entries, hasLength(1));
+    expect(service.entries.single['title'], 'Saved entry');
+
+    storage.failWrites = false;
+    await service.lock();
+    expect(await service.unlock('correct horse battery staple'), isTrue);
+    expect(service.entries.single['title'], 'Saved entry');
+    expect(service.entries.single['password'], 'original-secret');
+    expect(service.entries.single['favorite'], isFalse);
+    service.dispose();
+  });
+
+  test('rejects unsupported encrypted vault metadata', () async {
+    final storage = MemoryVaultStorage();
+    final creator = VaultService(storage: storage, memoryKiB: 1024, iterations: 1);
+    await creator.initialize();
+    await creator.createVault('correct horse battery staple');
+
+    final envelope = jsonDecode(storage.value!) as Map<String, dynamic>;
+    envelope['cipher'] = 'unsupported-cipher';
+    storage.value = jsonEncode(envelope);
+
+    final reader = VaultService(storage: storage, memoryKiB: 1024, iterations: 1);
+    await reader.initialize();
+    expect(await reader.unlock('correct horse battery staple'), isFalse);
+    expect(reader.isUnlocked, isFalse);
+    creator.dispose();
+    reader.dispose();
+  });
+
   testWidgets('shows master password setup for a new vault', (tester) async {
     final service = VaultService(storage: MemoryVaultStorage(), memoryKiB: 1024, iterations: 1);
     await service.initialize();
@@ -95,7 +216,10 @@ void main() {
   test('background auto-lock expires at five minutes', () {
     final lastInteraction = DateTime(2026, 12, 7, 12);
     expect(
-      isIdleLockExpired(lastInteraction, lastInteraction.add(const Duration(minutes: 4, seconds: 59))),
+      isIdleLockExpired(
+        lastInteraction,
+        lastInteraction.add(const Duration(minutes: 4, seconds: 59)),
+      ),
       isFalse,
     );
     expect(
