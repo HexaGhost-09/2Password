@@ -36,18 +36,11 @@ void main() {
     expect(find.text('Master password'), findsOneWidget);
   });
 
-  testWidgets('opens password generator after unlocking', (tester) async {
-    final service = VaultService(storage: MemoryVaultStorage(), memoryKiB: 1024, iterations: 1);
-    await service.initialize();
-    await service.createVault('correct horse battery staple');
-    // Initialize before mounting so the app does not start on its indeterminate
-    // loading indicator while the widget test waits for animations to settle.
-    await service.initialize();
-    await tester.pumpWidget(TwoPasswordApp(service: service));
-    await tester.pump(const Duration(milliseconds: 100));
-    await tester.tap(find.text('Generator'));
+  testWidgets('generates a password on request', (tester) async {
+    await tester.pumpWidget(const MaterialApp(home: GeneratorPanel()));
+    expect(find.text('Password\\ngenerator'), findsOneWidget);
+    await tester.tap(find.text('Generate'));
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 600));
-    expect(find.text('Generate'), findsOneWidget);
+    expect(find.text('Tap generate to create a password'), findsNothing);
   });
 }
