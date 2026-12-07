@@ -52,10 +52,10 @@ The app uses a clean, dark interface with a lime-green identity and focuses on k
 | Timed clipboard clearing | <img src="https://img.shields.io/badge/READY-B7F36B?style=flat-square&labelColor=10150C" alt="Ready" /> |
 | Favorites | <img src="https://img.shields.io/badge/READY-B7F36B?style=flat-square&labelColor=10150C" alt="Ready" /> |
 | Password generator with four independent character groups | <img src="https://img.shields.io/badge/READY-B7F36B?style=flat-square&labelColor=10150C" alt="Ready" /> |
-| Save-failure rollback and vault metadata validation | <img src="https://img.shields.io/badge/IMPLEMENTED-B7F36B?style=flat-square&labelColor=10150C" alt="Ready" />
+| Save-failure rollback and vault metadata validation | <img src="https://img.shields.io/badge/IMPLEMENTED-B7F36B?style=flat-square&labelColor=10150C" alt="Implemented" />
 | Manual vault lock | <img src="https://img.shields.io/badge/READY-B7F36B?style=flat-square&labelColor=10150C" alt="Ready" /> |
 
-The v0.0.7 device checklist passed all 19 tested items. v0.0.8 adds storage-failure rollback and stricter vault-envelope checks, with automated regression coverage.
+The v0.0.7 device checklist passed all 19 tested items. v0.0.8 adds storage-failure rollback and stricter vault-envelope checks, with automated regression coverage. The next target is v0.0.9, focused on Android biometric unlock, Android Autofill, and TOTP. These platform features remain planned until implemented and verified.
 
 ## Release roadmap
 
@@ -85,7 +85,7 @@ A lightweight sprint-style view of the project. These are feature milestones, no
 </details>
 
 <details>
-<summary><strong>Milestone 03 — Platform integration</strong> · Planned</summary>
+<summary><strong>Milestone 03 — Platform integration</strong> · v0.0.9 · Planned</summary>
 
 - [ ] Android biometric unlock
 - [ ] Android Autofill integration
