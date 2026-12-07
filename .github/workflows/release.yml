@@ -69,7 +69,7 @@ jobs:
       - name: Test
         run: flutter test --no-pub --reporter expanded --timeout 3m
       - name: Generate Android project
-        run: flutter create --platforms=android --org two.password --project-name app .
+        run: flutter create --platforms=android --org com.two.password --project-name app .
       - name: Set Android display name
         run: |
           python3 - <<'PY'
