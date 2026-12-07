@@ -10,7 +10,7 @@ dependencies:
   flutter:
     sdk: flutter
   cryptography: ^2.9.0
-  flutter_secure_storage: ^11.2.0
+  flutter_secure_storage: ^10.3.3
   otp: ^3.2.1
   flutter_autofill_service: ^0.22.0
 
