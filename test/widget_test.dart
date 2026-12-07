@@ -28,6 +28,37 @@ void main() {
     second.dispose();
   });
 
+  test('edits entries and preserves categories across lock and unlock', () async {
+    final storage = MemoryVaultStorage();
+    final service = VaultService(storage: storage, memoryKiB: 1024, iterations: 1);
+    await service.initialize();
+    await service.createVault('correct horse battery staple');
+    await service.addEntry(
+      title: 'Personal mail',
+      username: 'me@example.com',
+      password: 'old-secret',
+      notes: 'original note',
+      category: 'Personal',
+    );
+    final id = service.entries.single['id'] as String;
+    await service.updateEntry(
+      id: id,
+      title: 'Work mail',
+      username: 'work@example.com',
+      password: 'new-secret',
+      notes: 'updated note',
+      category: 'Work',
+    );
+    expect(service.entries.single['title'], 'Work mail');
+    expect(service.entries.single['category'], 'Work');
+    expect(storage.value, isNot(contains('new-secret')));
+    await service.lock();
+    expect(await service.unlock('correct horse battery staple'), isTrue);
+    expect(service.entries.single['password'], 'new-secret');
+    expect(service.entries.single['category'], 'Work');
+    service.dispose();
+  });
+
   testWidgets('shows master password setup for a new vault', (tester) async {
     final service = VaultService(storage: MemoryVaultStorage(), memoryKiB: 1024, iterations: 1);
     await service.initialize();
