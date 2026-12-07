@@ -321,6 +321,63 @@ void main() {
     );
   });
 
+  test('secure notes identities and payment cards persist and survive encrypted backup', () async {
+    final source = VaultService(
+      storage: MemoryVaultStorage(),
+      memoryKiB: 1024,
+      iterations: 1,
+      backupMemoryKiB: 1024,
+      backupIterations: 1,
+    );
+    await source.initialize();
+    await source.createVault('typed vault master password 123');
+    await source.addEntry(
+      title: 'Private note',
+      username: '',
+      password: '',
+      notes: 'private note body',
+      type: 'secureNote',
+      fields: const {'note': 'private note body'},
+    );
+    await source.addEntry(
+      title: 'Personal identity',
+      username: '',
+      password: '',
+      notes: '',
+      type: 'identity',
+      fields: const {'fullName': 'Example User', 'email': 'user@example.com'},
+    );
+    await source.addEntry(
+      title: 'Everyday card',
+      username: '',
+      password: '',
+      notes: '',
+      type: 'paymentCard',
+      fields: const {'cardholder': 'Example User', 'cardNumber': '4111111111111111', 'securityCode': '123'},
+    );
+
+    expect(source.entries.map((e) => e['type']), containsAll(['secureNote', 'identity', 'paymentCard']));
+    final backup = await source.exportEncryptedBackup('typed backup password 123');
+    expect(backup, isNot(contains('4111111111111111')));
+    expect(backup, isNot(contains('private note body')));
+
+    final target = VaultService(
+      storage: MemoryVaultStorage(),
+      memoryKiB: 1024,
+      iterations: 1,
+      backupMemoryKiB: 1024,
+      backupIterations: 1,
+    );
+    await target.initialize();
+    await target.createVault('another master password 123');
+    await target.restoreEncryptedBackup(backup, 'typed backup password 123');
+    expect(target.entries, hasLength(3));
+    expect(target.entries.firstWhere((e) => e['type'] == 'paymentCard')['fields']['cardNumber'], '4111111111111111');
+    expect(target.entries.firstWhere((e) => e['type'] == 'secureNote')['fields']['note'], 'private note body');
+    source.dispose();
+    target.dispose();
+  });
+
   test('encrypted backup restores logins and authenticator codes', () async {
     final sourceStorage = MemoryVaultStorage();
     final source = VaultService(storage: sourceStorage, memoryKiB: 1024, iterations: 1, backupMemoryKiB: 1024, backupIterations: 1);
