@@ -44,9 +44,10 @@ void main() {
     // loading indicator while the widget test waits for animations to settle.
     await service.initialize();
     await tester.pumpWidget(TwoPasswordApp(service: service));
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 100));
     await tester.tap(find.text('Generator'));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
     expect(find.text('Generate'), findsOneWidget);
   });
 }
