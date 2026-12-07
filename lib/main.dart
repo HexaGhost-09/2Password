@@ -501,7 +501,7 @@ Future<void> _clearExpiredSensitiveClipboard() async {
   final expectedValue = _clipboardExpectedValue;
   if (expiresAt == null ||
       expectedValue == null ||
-      _now().isBefore(expiresAt)) {
+      DateTime.now().isBefore(expiresAt)) {
     return;
   }
   try {
@@ -523,7 +523,7 @@ Future<void> copySensitiveText(BuildContext context, String value) async {
   await Clipboard.setData(ClipboardData(text: value));
   _clipboardClearTimer?.cancel();
   _clipboardExpectedValue = value;
-  _clipboardExpiresAt = _now().add(const Duration(seconds: 30));
+  _clipboardExpiresAt = DateTime.now().add(const Duration(seconds: 30));
   _clipboardClearTimer = Timer(const Duration(seconds: 30), () {
     _clearExpiredSensitiveClipboard();
   });
