@@ -23,8 +23,13 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
       - uses: subosito/flutter-action@v2
         with:
+          flutter-version: '3.50.2'
           channel: stable
           cache: true
       - name: Cache Gradle dependencies
@@ -46,9 +51,11 @@ jobs:
           fi
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
       - name: Install dependencies
-        run: flutter pub get
-      - name: Format Dart source
-        run: dart format .
+        run: |
+          test -s pubspec.lock
+          flutter pub get --enforce-lockfile
+      - name: Verify Dart formatting
+        run: dart format --output=none --set-exit-if-changed .
       - name: Analyze
         run: flutter analyze --no-fatal-infos
       - name: Test
@@ -108,6 +115,72 @@ jobs:
               raise SystemExit("Android display name was not set to 2Password.")
           print("Verified applicationId com.two.password.app and app label 2Password.")
           PY
+      - name: Configure persistent release signing
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          for secret_name in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
+            if [[ -z "${!secret_name}" ]]; then
+              echo "::error::Missing GitHub Actions secret: $secret_name. See docs/RELEASE_SIGNING.md."
+              exit 1
+            fi
+          done
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/app/2password-release.jks
+          chmod 600 android/app/2password-release.jks
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          import re
+
+          def escape(value):
+              return value.replace("\\", "\\\\").replace(":", "\\:").replace("=", "\\=").replace(" ", "\\ ")
+
+          properties = {
+              "storeFile": "2password-release.jks",
+              "storePassword": os.environ["ANDROID_KEYSTORE_PASSWORD"],
+              "keyAlias": os.environ["ANDROID_KEY_ALIAS"],
+              "keyPassword": os.environ["ANDROID_KEY_PASSWORD"],
+          }
+          Path("android/key.properties").write_text(
+              "".join(f"{key}={escape(value)}\\n" for key, value in properties.items())
+          )
+          gradle = Path("android/app/build.gradle.kts")
+          content = gradle.read_text()
+          content = "import java.io.FileInputStream\\nimport java.util.Properties\\n\\n" + content
+          android_block = """val keystoreProperties = Properties()
+          val keystorePropertiesFile = rootProject.file("key.properties")
+          keystoreProperties.load(FileInputStream(keystorePropertiesFile))
+
+          android {
+              signingConfigs {
+                  create("release") {
+                      keyAlias = keystoreProperties["keyAlias"] as String
+                      keyPassword = keystoreProperties["keyPassword"] as String
+                      storeFile = file(keystoreProperties["storeFile"] as String)
+                      storePassword = keystoreProperties["storePassword"] as String
+                  }
+              }
+          """
+          content, count = re.subn(r"\\bandroid\\s*\\{", lambda _: android_block, content, count=1)
+          if count != 1:
+              raise SystemExit("Could not insert the persistent Android signing configuration.")
+          content, count = re.subn(
+              r'(release\\s*\\{[\\s\\S]*?signingConfig\\s*=\\s*signingConfigs\\.getByName\\()"debug"(\\))',
+              r'\\1"release"\\2',
+              content,
+              count=1,
+          )
+          if count != 1:
+              raise SystemExit("Could not replace the generated debug signing configuration.")
+          gradle.write_text(content)
+          print("Configured persistent release signing; secret values were not printed.")
+          PY
+          test -s android/key.properties
+          test -s android/app/2password-release.jks
       - name: Configure biometric and Android Autofill
         run: |
           python3 - <<'PY'
@@ -184,6 +257,8 @@ jobs:
       - name: Build release APK
         shell: bash
         run: |
+          set -euo pipefail
+          trap 'rm -f android/key.properties android/app/2password-release.jks' EXIT
           # Maven Central can temporarily rate-limit GitHub-hosted runners (HTTP 429).
           # Retry with backoff instead of failing the release on a transient outage.
           for attempt in 1 2 3 4; do
@@ -199,6 +274,18 @@ jobs:
           done
           echo "::error::APK build failed after 4 attempts."
           exit 1
+      - name: Verify signed APK and generate checksums
+        run: |
+          apk="build/app/outputs/flutter-apk/app-release.apk"
+          apksigner verify --verbose --print-certs "$apk"
+          sha256sum "$apk" > "2Password-${{ steps.release.outputs.tag }}-android.apk.sha256"
+          {
+            echo "Release: ${{ steps.release.outputs.tag }}"
+            echo "Commit: ${{ github.sha }}"
+            flutter --version
+            java -version 2>&1
+            cat "2Password-${{ steps.release.outputs.tag }}-android.apk.sha256"
+          } > build-info.txt
       - name: Publish APK
         env:
           GH_TOKEN: ${{ github.token }}
@@ -206,10 +293,11 @@ jobs:
         run: |
           apk="2Password-$TAG-android.apk"
           cp build/app/outputs/flutter-apk/app-release.apk "$apk"
+          cp "2Password-$TAG-android.apk.sha256" .
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" "$apk" --clobber
+            gh release upload "$TAG" "$apk" "2Password-$TAG-android.apk.sha256" build-info.txt --clobber
           elif [[ "$TAG" == *-* ]]; then
-            gh release create "$TAG" "$apk" --generate-notes --prerelease --title "$TAG"
+            gh release create "$TAG" "$apk" "2Password-$TAG-android.apk.sha256" build-info.txt --generate-notes --prerelease --title "$TAG"
           else
-            gh release create "$TAG" "$apk" --generate-notes --title "$TAG"
+            gh release create "$TAG" "$apk" "2Password-$TAG-android.apk.sha256" build-info.txt --generate-notes --title "$TAG"
           fi

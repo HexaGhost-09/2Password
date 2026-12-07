@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -38,16 +38,39 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
+          flutter-version: '3.50.2'
           channel: stable
           cache: true
       - name: Install dependencies
-        run: flutter pub get
+        run: |
+          if git ls-files --error-unmatch pubspec.lock >/dev/null 2>&1; then
+            flutter pub get --enforce-lockfile
+          else
+            flutter pub get
+          fi
+      - name: Generate dependency license inventory
+        run: python3 tool/audit_licenses.py > DEPENDENCIES.md
       - name: Format Dart source
         run: dart format .
       - name: Analyze
         run: flutter analyze --no-fatal-infos
       - name: Test
         run: timeout 5m flutter test --no-pub --reporter expanded --timeout 3m
+      - name: Commit lockfile, license inventory, and formatter output
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: lock dependencies and refresh license inventory"
+            git push origin HEAD:main
+          fi
