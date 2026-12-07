@@ -504,6 +504,44 @@ class _VaultHomeState extends State<VaultHome> {
   ]);
 }
 
+class _AppUpdateTile extends StatefulWidget {
+  const _AppUpdateTile();
+  @override State<_AppUpdateTile> createState() => _AppUpdateTileState();
+}
+class _AppUpdateTileState extends State<_AppUpdateTile> {
+  final _updates = AppUpdateService();
+  AppRelease? _release;
+  bool _checking = false;
+  bool _installing = false;
+  String? _error;
+
+  Future<void> _check() async {
+    setState(() { _checking = true; _error = null; });
+    try { final result = await _updates.check(); if (mounted) setState(() => _release = result); }
+    catch (_) { if (mounted) setState(() => _error = 'Could not check GitHub releases. Check your internet connection.'); }
+    finally { if (mounted) setState(() => _checking = false); }
+  }
+
+  Future<void> _install() async {
+    final release = _release;
+    if (release == null) return;
+    setState(() { _installing = true; _error = null; });
+    try { await _updates.downloadAndInstall(release); }
+    catch (_) { if (mounted) setState(() => _error = 'Update could not be installed. Allow this app to install unknown apps, then try again.'); }
+    finally { if (mounted) setState(() => _installing = false); }
+  }
+
+  @override void dispose() { _updates.dispose(); super.dispose(); }
+  @override Widget build(BuildContext context) => Column(children: [
+    ListTile(leading: const Icon(Icons.system_update_alt), title: const Text('App updates'),
+      subtitle: Text(_error ?? (_release == null ? 'Check GitHub for the latest version' : _release!.hasUpdate ? 'Version ${_release!.version} is available' : 'You are using the latest version')),
+      trailing: _checking ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
+        : _release?.hasUpdate == true ? TextButton(onPressed: _installing ? null : _install, child: Text(_installing ? 'Installing…' : 'Download'))
+        : TextButton(onPressed: _check, child: const Text('Check'))),
+    if (_installing) const LinearProgressIndicator(),
+  ]);
+}
+
 class _Details extends StatefulWidget {
   const _Details({required this.entry,required this.onDelete,required this.onEdit});
   final Map<String,dynamic> entry; final VoidCallback onDelete; final VoidCallback onEdit;
