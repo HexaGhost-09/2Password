@@ -22,6 +22,14 @@ void main() {
     expect(() => TotpService.normalizeSecret('not-a-secret'), throwsFormatException);
   });
 
+  test('parses standard otpauth provisioning URIs', () {
+    final parsed = TotpService.parseUri('otpauth://totp/GitHub:rasel%40mail.com?secret=GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ&issuer=GitHub&algorithm=SHA1&digits=6&period=30');
+    expect(parsed.issuer, 'GitHub');
+    expect(parsed.account, 'rasel@mail.com');
+    expect(parsed.secret, 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ');
+    expect(() => TotpService.parseUri('https://example.com'), throwsFormatException);
+  });
+
   test('calculates the TOTP countdown within a 30 second window', () {
     expect(
       TotpService.secondsRemaining(
