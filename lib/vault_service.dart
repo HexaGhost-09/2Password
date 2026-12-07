@@ -74,12 +74,25 @@ class VaultService extends ChangeNotifier {
     if (password.length < 12) {
       throw ArgumentError('Use at least 12 characters for your master password.');
     }
-    final salt = List<int>.generate(16, (_) => Random.secure().nextInt(256));
-    _key = await _derive(password, salt);
+    if (await _storage.read() != null) {
+      throw StateError('A vault already exists on this device.');
+    }
+
+    final salt = _randomBytes(16);
+    final key = await _derive(password, salt);
+    _key = key;
     entries = [];
+    try {
+      await _persist(salt);
+    } catch (_) {
+      _key = null;
+      entries = [];
+      isUnlocked = false;
+      hasVault = false;
+      rethrow;
+    }
     hasVault = true;
     isUnlocked = true;
-    await _persist(salt);
     notifyListeners();
   }
 
@@ -88,25 +101,38 @@ class VaultService extends ChangeNotifier {
     if (raw == null) return false;
     try {
       final envelope = jsonDecode(raw) as Map<String, dynamic>;
-      if (envelope['version'] != _formatVersion) {
-        throw const FormatException('Unsupported vault format.');
+      if (envelope['version'] != _formatVersion ||
+          envelope['kdf'] != 'argon2id' ||
+          envelope['cipher'] != 'aes-256-gcm' ||
+          envelope['memory_kib'] != _memoryKiB ||
+          envelope['iterations'] != _iterations ||
+          envelope['parallelism'] != 1) {
+        throw const FormatException('Unsupported vault parameters.');
       }
+
       final salt = base64Decode(envelope['salt'] as String);
       final nonce = base64Decode(envelope['nonce'] as String);
       final cipherText = base64Decode(envelope['ciphertext'] as String);
       final mac = base64Decode(envelope['mac'] as String);
+      if (salt.length != 16 || nonce.length != 12 || mac.length != 16) {
+        throw const FormatException('Invalid vault envelope lengths.');
+      }
+
       final key = await _derive(password, salt);
       final clear = await _cipher.decrypt(
         SecretBox(cipherText, nonce: nonce, mac: Mac(mac)),
         secretKey: SecretKey(key),
       );
       final decoded = jsonDecode(utf8.decode(clear)) as List<dynamic>;
-      _key = key;
-      entries = decoded.map((item) {
+      final restoredEntries = decoded.map((item) {
         final entry = Map<String, dynamic>.from(item as Map);
         entry['category'] = (entry['category'] as String?) ?? 'Uncategorized';
         return entry;
       }).toList();
+
+      _key = key;
+      entries = restoredEntries;
+      hasVault = true;
       isUnlocked = true;
       notifyListeners();
       return true;
@@ -124,14 +150,23 @@ class VaultService extends ChangeNotifier {
     return key.extractBytes();
   }
 
+  List<int> _randomBytes(int length) =>
+      List<int>.generate(length, (_) => Random.secure().nextInt(256));
+
   Future<void> _persist([List<int>? existingSalt]) async {
     final key = _key;
     if (key == null) throw StateError('Vault is locked.');
     final current = await _storage.read();
     final salt = existingSalt ??
         (current == null
-            ? List<int>.generate(16, (_) => Random.secure().nextInt(256))
-            : base64Decode((jsonDecode(current) as Map<String, dynamic>)['salt'] as String));
+            ? _randomBytes(16)
+            : base64Decode(
+                (jsonDecode(current) as Map<String, dynamic>)['salt'] as String,
+              ));
+    if (salt.length != 16) {
+      throw const FormatException('Invalid vault salt.');
+    }
+
     final nonce = _cipher.newNonce();
     final box = await _cipher.encrypt(
       utf8.encode(jsonEncode(entries)),
@@ -152,26 +187,39 @@ class VaultService extends ChangeNotifier {
     }));
   }
 
+  Future<void> _commitMutation(void Function() mutation) async {
+    _requireUnlocked();
+    final previousEntries =
+        entries.map((entry) => Map<String, dynamic>.from(entry)).toList();
+    mutation();
+    try {
+      await _persist();
+    } catch (_) {
+      entries = previousEntries;
+      rethrow;
+    }
+    notifyListeners();
+  }
+
   Future<void> addEntry({
     required String title,
     required String username,
     required String password,
     required String notes,
     String category = 'Uncategorized',
-  }) async {
-    _requireUnlocked();
-    entries.insert(0, {
-      'id': DateTime.now().microsecondsSinceEpoch.toString(),
-      'title': title,
-      'username': username,
-      'password': password,
-      'notes': notes,
-      'category': category.trim().isEmpty ? 'Uncategorized' : category.trim(),
-      'favorite': false,
-    });
-    await _persist();
-    notifyListeners();
-  }
+  }) =>
+      _commitMutation(() {
+        entries.insert(0, {
+          'id': DateTime.now().microsecondsSinceEpoch.toString(),
+          'title': title,
+          'username': username,
+          'password': password,
+          'notes': notes,
+          'category':
+              category.trim().isEmpty ? 'Uncategorized' : category.trim(),
+          'favorite': false,
+        });
+      });
 
   Future<void> updateEntry({
     required String id,
@@ -180,36 +228,29 @@ class VaultService extends ChangeNotifier {
     required String password,
     required String notes,
     required String category,
-  }) async {
-    _requireUnlocked();
-    final index = entries.indexWhere((entry) => entry['id'] == id);
-    if (index < 0) throw StateError('Login entry no longer exists.');
-    entries[index] = {
-      ...entries[index],
-      'title': title,
-      'username': username,
-      'password': password,
-      'notes': notes,
-      'category': category.trim().isEmpty ? 'Uncategorized' : category.trim(),
-    };
-    await _persist();
-    notifyListeners();
-  }
+  }) =>
+      _commitMutation(() {
+        final index = entries.indexWhere((entry) => entry['id'] == id);
+        if (index < 0) throw StateError('Login entry no longer exists.');
+        entries[index] = {
+          ...entries[index],
+          'title': title,
+          'username': username,
+          'password': password,
+          'notes': notes,
+          'category':
+              category.trim().isEmpty ? 'Uncategorized' : category.trim(),
+        };
+      });
 
-  Future<void> toggleFavorite(String id) async {
-    _requireUnlocked();
-    final item = entries.firstWhere((entry) => entry['id'] == id);
-    item['favorite'] = !(item['favorite'] as bool? ?? false);
-    await _persist();
-    notifyListeners();
-  }
+  Future<void> toggleFavorite(String id) => _commitMutation(() {
+        final item = entries.firstWhere((entry) => entry['id'] == id);
+        item['favorite'] = !(item['favorite'] as bool? ?? false);
+      });
 
-  Future<void> deleteEntry(String id) async {
-    _requireUnlocked();
-    entries.removeWhere((entry) => entry['id'] == id);
-    await _persist();
-    notifyListeners();
-  }
+  Future<void> deleteEntry(String id) => _commitMutation(() {
+        entries.removeWhere((entry) => entry['id'] == id);
+      });
 
   Future<void> lock() async {
     _key = null;
@@ -219,6 +260,8 @@ class VaultService extends ChangeNotifier {
   }
 
   void _requireUnlocked() {
-    if (!isUnlocked || _key == null) throw StateError('Unlock the vault first.');
+    if (!isUnlocked || _key == null) {
+      throw StateError('Unlock the vault first.');
+    }
   }
 }
