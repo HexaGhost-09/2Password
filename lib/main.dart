@@ -474,6 +474,27 @@ class _VaultHomeState extends State<VaultHome> {
               ),
       ),
     ),
+    FutureBuilder<AutofillServiceStatus>(
+      future: AutofillService().status,
+      builder: (context, snapshot) => ListTile(
+        leading: const Icon(Icons.password_rounded),
+        title: const Text('Android Autofill'),
+        subtitle: Text(snapshot.data == AutofillServiceStatus.enabled
+            ? 'Enabled · Select 2Password in Android settings'
+            : 'Use saved logins in supported apps and browsers'),
+        trailing: TextButton(
+          onPressed: () async {
+            try {
+              await AutofillService().requestSetAutofillService();
+            } catch (_) {
+              if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('Could not open Android Autofill settings.')));
+            }
+          },
+          child: Text(snapshot.data == AutofillServiceStatus.enabled ? 'Settings' : 'Enable'),
+        ),
+      ),
+    ),
     const ListTile(leading: Icon(Icons.info_outline),title: Text('About 2Password'),subtitle: Text('Version 0.0.9 · Early access')),
     const SizedBox(height: 16),
     FilledButton.tonalIcon(onPressed: widget.service.lock,icon: const Icon(Icons.lock_outline),label: const Text('Lock vault')),
