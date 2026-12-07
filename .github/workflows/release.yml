@@ -79,13 +79,13 @@ jobs:
           gradle_text = gradle.read_text()
           # flutter_autofill_service requires Android API 29 or newer (Android 10).
           gradle_text, min_sdk_changes = re.subn(
-              r"minSdk\\s*=\\s*flutter\\.minSdkVersion",
+              r"minSdk\s*=\s*flutter\.minSdkVersion",
               "minSdk = 29",
               gradle_text,
           )
           if min_sdk_changes == 0:
               gradle_text, min_sdk_changes = re.subn(
-                  r"minSdkVersion\\s+flutter\\.minSdkVersion",
+                  r"minSdkVersion\s+flutter\.minSdkVersion",
                   "minSdkVersion 29",
                   gradle_text,
               )
