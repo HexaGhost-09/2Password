@@ -419,7 +419,7 @@ class _VaultHomeState extends State<VaultHome> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    body: SafeArea(child: IndexedStack(index: tab, children: [_vault(), const GeneratorPanel(), _authenticator(), _settings()])),
+    body: SafeArea(child: IndexedStack(index: tab, children: [_vault(), const GeneratorPanel(), _authenticator(), PasswordMonitorPage(service: widget.service), _settings()])),
     floatingActionButton: tab == 0 ? FloatingActionButton(backgroundColor: accent, foregroundColor: const Color(0xFF17200F),
       onPressed: _add, child: const Icon(Icons.add_rounded)) : null,
     bottomNavigationBar: NavigationBar(backgroundColor: Colors.transparent, selectedIndex: tab, onDestinationSelected: (v) => setState(() => tab = v),
@@ -427,6 +427,7 @@ class _VaultHomeState extends State<VaultHome> {
         NavigationDestination(icon: Icon(Icons.grid_view_rounded), label: 'Vault'),
         NavigationDestination(icon: Icon(Icons.auto_awesome_rounded), label: 'Generator'),
         NavigationDestination(icon: Icon(Icons.shield_moon_outlined), label: 'Codes'),
+        NavigationDestination(icon: Icon(Icons.health_and_safety_outlined), label: 'Monitor'),
         NavigationDestination(icon: Icon(Icons.tune_rounded), label: 'Settings'),
       ]),
   );
@@ -437,7 +438,7 @@ class _VaultHomeState extends State<VaultHome> {
         Container(width: 42,height: 42,decoration: BoxDecoration(color: accent,borderRadius: BorderRadius.circular(14)),
           child: const Icon(Icons.key_rounded,color: Color(0xFF17200F))),
         const SizedBox(width: 12), Text('2Password',style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
-        const Spacer(),
+        IconButton(tooltip: 'Notifications', onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => NotificationsPage(service: widget.service))), icon: const Icon(Icons.notifications_none_rounded)),
       ]),
       const SizedBox(height: 28), const Text('YOUR PRIVATE SPACE',style: TextStyle(color: Colors.grey,fontSize: 11,letterSpacing: 1.8,fontWeight: FontWeight.w700)),
       const SizedBox(height: 8), Text('Everything,\nunder control.',style: Theme.of(context).textTheme.headlineLarge?.copyWith(fontWeight: FontWeight.w800,height: 1.04,letterSpacing: -1.4)),
@@ -550,7 +551,7 @@ class _VaultHomeState extends State<VaultHome> {
     final title = TextEditingController(text: entry?['title']?.toString() ?? '');
     final category = TextEditingController(text: entry?['category']?.toString() ?? 'Uncategorized');
     final specs = <String, List<List<Object>>>{
-      'login': [['Username / email', 'username', false], ['Password', 'password', true], ['Notes', 'notes', false]],
+      'login': [['Username / email', 'username', false], ['Password', 'password', true], ['Website', 'website', false], ['Notes', 'notes', false]],
       'secureNote': [['Note', 'note', false]],
       'identity': [['Full name', 'fullName', false], ['Email', 'email', false], ['Phone', 'phone', false], ['Address', 'address', false], ['Date of birth', 'dateOfBirth', false], ['Notes', 'notes', false]],
       'paymentCard': [['Cardholder name', 'cardholder', false], ['Card number', 'cardNumber', true], ['Expiry (MM/YY)', 'expiry', false], ['Security code', 'securityCode', true], ['Billing address', 'billingAddress', false], ['Notes', 'notes', false]],
@@ -587,8 +588,9 @@ class _VaultHomeState extends State<VaultHome> {
             enableSuggestions: !(spec[2] as bool),
             maxLines: const ['note', 'notes', 'address', 'billingAddress'].contains(spec[1]) ? 3 : 1,
             keyboardType: spec[1] == 'email' ? TextInputType.emailAddress
+                : spec[1] == 'website' ? TextInputType.url
                 : const ['phone', 'cardNumber', 'securityCode'].contains(spec[1]) ? TextInputType.number : TextInputType.text,
-            decoration: InputDecoration(labelText: spec[0] as String),
+            decoration: InputDecoration(labelText: spec[0] as String, hintText: spec[1] == 'website' ? 'https://example.com' : null),
           ),
           const SizedBox(height: 10),
         ],
@@ -663,7 +665,7 @@ class _VaultHomeState extends State<VaultHome> {
       ]),
       _settingsGroup('VAULT', Icons.lock_outline, [
         ListTile(leading: const Icon(Icons.delete_outline),title: const Text('Trash and deleted items'),subtitle: Text('${widget.service.deletedEntries.length} deleted items'),trailing: const Icon(Icons.chevron_right),onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => TrashPage(service: widget.service)))),
-        ListTile(leading: const Icon(Icons.health_and_safety_outlined),title: const Text('Password Monitor'),subtitle: const Text('Find reused and weak passwords'),trailing: const Icon(Icons.chevron_right),onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => PasswordMonitorPage(service: widget.service)))),
+        ListTile(leading: const Icon(Icons.notifications_none_rounded),title: const Text('Notifications'),subtitle: const Text('Updates and security alerts'),trailing: const Icon(Icons.chevron_right),onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => NotificationsPage(service: widget.service)))),
         _settingsSubgroup('Encryption & storage', Icons.enhanced_encryption_outlined, const [
           ListTile(
             contentPadding: EdgeInsets.symmetric(horizontal: 12),
@@ -698,7 +700,7 @@ class _VaultHomeState extends State<VaultHome> {
             contentPadding: EdgeInsets.symmetric(horizontal: 12),
             leading: Icon(Icons.info_outline),
             title: Text('About 2Password'),
-            subtitle: Text('Version 0.1.3 · Early access'),
+            subtitle: Text('Version 0.1.4 · Early access'),
           ),
         ]),
       ]),
@@ -1040,7 +1042,7 @@ class _DetailsState extends State<_Details> {
     final type = e['type']?.toString() ?? 'login';
     final fields = Map<String, dynamic>.from((e['fields'] as Map?) ?? const {});
     final labels = <String, String>{
-      'username': 'USERNAME', 'password': 'PASSWORD', 'notes': 'NOTES',
+      'username': 'USERNAME', 'password': 'PASSWORD', 'website': 'WEBSITE', 'notes': 'NOTES',
       'fullName': 'FULL NAME', 'email': 'EMAIL', 'phone': 'PHONE', 'address': 'ADDRESS',
       'dateOfBirth': 'DATE OF BIRTH', 'cardholder': 'CARDHOLDER', 'cardNumber': 'CARD NUMBER',
       'expiry': 'EXPIRY', 'securityCode': 'SECURITY CODE', 'billingAddress': 'BILLING ADDRESS',
@@ -1048,7 +1050,7 @@ class _DetailsState extends State<_Details> {
     };
     final values = <String, dynamic>{};
     if (type == 'login') {
-      values.addAll({'username': e['username'], 'password': e['password'], 'notes': e['notes']});
+      values.addAll({'username': e['username'], 'password': e['password'], 'website': fields['website'] ?? e['website'], 'notes': e['notes']});
     } else {
       values.addAll(fields);
     }
@@ -1084,9 +1086,95 @@ class _TrashPageState extends State<TrashPage> {
   Future<void> _empty() async { final yes = await showDialog<bool>(context: context,builder: (d) => AlertDialog(title: const Text('Empty trash?'),content: const Text('Items will be permanently deleted from this encrypted vault.'),actions: [TextButton(onPressed: () => Navigator.pop(d,false),child: const Text('Cancel')),FilledButton(onPressed: () => Navigator.pop(d,true),child: const Text('Delete permanently'))])); if (yes == true) await widget.service.emptyTrash(); }
   @override Widget build(BuildContext context) => AnimatedBuilder(animation: widget.service,builder: (context,_) => Scaffold(appBar: AppBar(title: const Text('Trash'),actions: [if (widget.service.deletedEntries.isNotEmpty) IconButton(tooltip: 'Empty trash',onPressed: _empty,icon: const Icon(Icons.delete_forever_outlined))]),body: widget.service.deletedEntries.isEmpty ? const Center(child: Text('Trash is empty')) : ListView(padding: const EdgeInsets.all(16),children: [const Text('Deleted items remain encrypted until restored or permanently deleted.',style: TextStyle(color: Colors.grey)),const SizedBox(height: 12),for (final e in widget.service.deletedEntries) Card(child: ListTile(leading: const Icon(Icons.delete_outline),title: Text(e['title']?.toString() ?? 'Deleted item'),subtitle: Text(e['deletedAt']?.toString() ?? 'Deleted'),trailing: PopupMenuButton<String>(onSelected: (v) async { if (v == 'restore') await widget.service.restoreEntry(e['id'] as String); if (v == 'delete') await widget.service.permanentlyDeleteEntry(e['id'] as String); },itemBuilder: (_) => const [PopupMenuItem(value: 'restore',child: Text('Restore')),PopupMenuItem(value: 'delete',child: Text('Delete permanently'))])))])));
 }
-class PasswordMonitorPage extends StatelessWidget {
-  const PasswordMonitorPage({required this.service,super.key}); final VaultService service;
-  @override Widget build(BuildContext context) { final findings = service.passwordMonitorFindings(); return Scaffold(appBar: AppBar(title: const Text('Password Monitor')),body: ListView(padding: const EdgeInsets.all(20),children: [Text(findings.isEmpty ? 'Looking good.' : '${findings.length} security findings',style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),const SizedBox(height: 8),const Text('Checks run locally. Passwords are never sent to a server. This monitor checks reuse, length, and common weak passwords; it does not query breach databases.',style: TextStyle(color: Colors.grey,height: 1.45)),const SizedBox(height: 18),if (findings.isEmpty) const ListTile(leading: Icon(Icons.verified_user_outlined,color: accent),title: Text('No local issues found')),for (final f in findings) Card(child: ListTile(leading: const Icon(Icons.warning_amber_rounded,color: Colors.orangeAccent),title: Text(f['title']!),subtitle: Text('${f['kind']} · ${f['detail']}')))])); }
+class PasswordMonitorPage extends StatefulWidget {
+  const PasswordMonitorPage({required this.service,super.key});
+  final VaultService service;
+  @override State<PasswordMonitorPage> createState() => _PasswordMonitorPageState();
+}
+class _PasswordMonitorPageState extends State<PasswordMonitorPage> {
+  List<Map<String,String>> findings = [];
+  bool scanned = false;
+  void _scan() {
+    setState(() { findings = widget.service.passwordMonitorFindings(); scanned = true; });
+  }
+  @override Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('Password Monitor')),
+    body: ListView(padding: const EdgeInsets.all(20), children: [
+      Text('Your password health',style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
+      const SizedBox(height: 8),
+      const Text('Scan your encrypted vault for reused, short, and commonly weak passwords. All checks run on this device; passwords are never uploaded.',style: TextStyle(color: Colors.grey,height: 1.45)),
+      const SizedBox(height: 18),
+      SizedBox(width: double.infinity, child: FilledButton.icon(onPressed: _scan, icon: const Icon(Icons.radar_rounded), label: const Text('Scan passwords'))),
+      const SizedBox(height: 18),
+      if (!scanned) const ListTile(leading: Icon(Icons.shield_outlined),title: Text('Scan when you are ready'),subtitle: Text('Your vault will not be checked until you tap Scan passwords.')),
+      if (scanned && findings.isEmpty) const ListTile(leading: Icon(Icons.verified_user_outlined,color: accent),title: Text('No local issues found'),subtitle: Text('No duplicate, short, or common weak passwords were detected.')),
+      if (scanned && findings.isNotEmpty) ...[
+        Text('${findings.length} findings',style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+        const SizedBox(height: 8),
+        for (final f in findings) Card(child: ListTile(
+          leading: Icon(f['kind'] == 'Common password' ? Icons.error_outline_rounded : Icons.warning_amber_rounded,color: f['kind'] == 'Common password' ? Colors.redAccent : Colors.orangeAccent),
+          title: Text(f['title']!),
+          subtitle: Text('${f['kind']} · ${f['detail']}'),
+        )),
+      ],
+      const SizedBox(height: 12),
+      const Text('This local scan does not query breach databases, so it cannot confirm whether a password appeared in a known data breach.',style: TextStyle(color: Colors.grey,fontSize: 12)),
+    ]),
+  );
+}
+
+class NotificationsPage extends StatefulWidget {
+  const NotificationsPage({required this.service,super.key});
+  final VaultService service;
+  @override State<NotificationsPage> createState() => _NotificationsPageState();
+}
+class _NotificationsPageState extends State<NotificationsPage> {
+  bool checkingUpdate = false;
+  String? updateMessage;
+  bool? updateAvailable;
+  List<Map<String,String>> findings = [];
+  @override void initState() { super.initState(); _refreshSecurity(); }
+  void _refreshSecurity() {
+    setState(() => findings = widget.service.passwordMonitorFindings());
+  }
+  Future<void> _checkUpdates() async {
+    setState(() { checkingUpdate = true; updateMessage = null; });
+    final updater = AppUpdateService();
+    try {
+      final release = await updater.check();
+      if (!mounted) return;
+      setState(() {
+        updateAvailable = release.hasUpdate;
+        updateMessage = release.hasUpdate ? '2Password v${release.version} is available.' : 'You are using the latest release.';
+      });
+      if (release.hasUpdate && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(updateMessage!)));
+      }
+    } catch (_) {
+      if (mounted) setState(() { updateAvailable = null; updateMessage = 'Could not check GitHub Releases. Connect to the internet and try again.'; });
+    } finally {
+      updater.dispose();
+      if (mounted) setState(() => checkingUpdate = false);
+    }
+  }
+  @override Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('Notifications'),actions: [IconButton(tooltip: 'Refresh security alerts',onPressed: _refreshSecurity,icon: const Icon(Icons.refresh))]),
+    body: ListView(padding: const EdgeInsets.all(20),children: [
+      Text('Security alerts',style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+      const SizedBox(height: 8),
+      if (findings.isEmpty) const ListTile(leading: Icon(Icons.verified_user_outlined,color: accent),title: Text('No password warnings'),subtitle: Text('Run a scan in Password Monitor to review your vault.')),
+      for (final f in findings) Card(child: ListTile(
+        leading: Icon(f['kind'] == 'Common password' ? Icons.error_outline : Icons.warning_amber_rounded,color: f['kind'] == 'Common password' ? Colors.redAccent : Colors.orangeAccent),
+        title: Text(f['title']!),subtitle: Text('${f['kind']} · ${f['detail']}'),
+      )),
+      const Divider(height: 30),
+      Text('App updates',style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+      const SizedBox(height: 8),
+      ListTile(leading: const Icon(Icons.system_update_alt),title: const Text('Check for updates'),subtitle: Text(updateMessage ?? 'Check the latest published GitHub release.'),trailing: checkingUpdate ? const SizedBox(width: 20,height: 20,child: CircularProgressIndicator(strokeWidth: 2)) : Icon(updateAvailable == true ? Icons.download_done : Icons.refresh),onTap: checkingUpdate ? null : _checkUpdates),
+      const SizedBox(height: 8),
+      const Text('Security alerts are generated locally while the vault is unlocked. Update checks contact GitHub only when you request them. This is an in-app notification centre, not Android push notifications.',style: TextStyle(color: Colors.grey,fontSize: 12,height: 1.45)),
+    ]),
+  );
 }
 
 class AuthenticatorPanel extends StatefulWidget {
