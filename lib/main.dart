@@ -1496,10 +1496,13 @@ class PasswordStrengthIndicator extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
+          Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               const Text('Strength estimate', style: TextStyle(fontSize: 12, color: Colors.grey)),
-              const Spacer(),
               Text(result.label, style: TextStyle(fontSize: 12, color: color, fontWeight: FontWeight.w700)),
             ],
           ),

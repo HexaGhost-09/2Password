@@ -31,7 +31,7 @@ PasswordStrengthResult assessPasswordStrength(String password) {
   if (groups >= 2) score++;
   if (groups >= 3) score++;
   if (groups == 4) score++;
-  if (hasCommonPattern) score = score > 1 ? 1 : 0;
+  if (hasCommonPattern) score = 0;
   score = score.clamp(0, 4).toInt();
   final label = switch (score) {
     0 => 'Very weak',
