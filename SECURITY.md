@@ -6,7 +6,7 @@
 
 **There has been no independent security audit or external cryptographic review.** Do not use 2Password as the only copy of irreplaceable credentials. The master password is not stored; if it is lost, the vault cannot currently be recovered. Encrypted backup and restore are not available.
 
-Biometric unlock stores the derived vault key in a separate Android Keystore-backed secure-storage entry configured to require biometric/device authentication. The master password is never stored. If biometric authentication is unavailable or the protected key becomes invalid, the master-password unlock remains the recovery path.
+Biometric unlock requires a fresh Android system biometric challenge before the app reads the derived vault key from separate Android Keystore-backed encrypted storage. The master password is never stored. If biometric authentication is unavailable or the stored key becomes invalid, the master-password unlock remains the recovery path.
 
 Autofill datasets are supplied only after the user unlocks the encrypted vault. Android controls which application receives the selected dataset. The current release does not save new credentials submitted by other apps.
 
