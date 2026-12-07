@@ -317,7 +317,7 @@ class _VaultHomeState extends State<VaultHome> {
         Container(width: 42,height: 42,decoration: BoxDecoration(color: accent,borderRadius: BorderRadius.circular(14)),
           child: const Icon(Icons.key_rounded,color: Color(0xFF17200F))),
         const SizedBox(width: 12), Text('2Password',style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
-        const Spacer(), IconButton(onPressed: () => setState(() => tab = 2), icon: const Icon(Icons.tune_rounded)),
+        const Spacer(), IconButton(onPressed: () => setState(() => tab = 3), icon: const Icon(Icons.tune_rounded)),
       ]),
       const SizedBox(height: 28), const Text('YOUR PRIVATE SPACE',style: TextStyle(color: Colors.grey,fontSize: 11,letterSpacing: 1.8,fontWeight: FontWeight.w700)),
       const SizedBox(height: 8), Text('Everything,\nunder control.',style: Theme.of(context).textTheme.headlineLarge?.copyWith(fontWeight: FontWeight.w800,height: 1.04,letterSpacing: -1.4)),
