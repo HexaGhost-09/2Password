@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.1.3] - 2026-12-07
+
+### Fixed
+- Replace the QR scanner with a managed camera controller, QR-only detection, and single-result handling.
+- Add camera-unavailable and unsupported-QR feedback.
+
+### Added
+- Add Scan authenticator code to the vault plus menu.
+- Add encrypted Trash with restore, permanent-delete, and empty-trash actions; include deleted items in encrypted backups.
+- Add first-install onboarding cards with a locally persisted completion flag.
+- Add an on-device Password Monitor for reused, short, and common weak passwords.
+
+### Verification
+- CI and physical-device camera testing are required before treating this build as stable.
+- Password Monitor is local-only and does not query external breach databases.
+- No independent security audit has been performed.
+
+
 ## [0.1.2] - 2026-12-07
 
 ### Added

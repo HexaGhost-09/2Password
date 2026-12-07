@@ -2,11 +2,12 @@
 
 Only unfinished work is listed below. Completed milestones and implemented features are intentionally omitted.
 
-## v0.1.2 — Verification
+## v0.1.3 — Security and first-run experience
 
-- [ ] Verify nested Settings navigation and timeout persistence on a physical Android device
-- [ ] Verify secure note, identity, and payment card create/edit/delete flows on-device
-- [ ] Verify card number and security code masking across details, editing, and app lifecycle states
+- [ ] Verify QR scanning stability on physical Android devices
+- [ ] Verify Trash restore and permanent deletion
+- [ ] Verify onboarding appears only on first installation
+- [ ] Verify local Password Monitor findings against test fixtures
 
 ## v0.2.0 — Everyday password-manager features
 

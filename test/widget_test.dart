@@ -473,4 +473,26 @@ void main() {
   });
 
 
+
+  test('trash restores and permanently deletes encrypted entries', () async {
+    final service = VaultService(storage: MemoryVaultStorage(), memoryKiB: 1024, iterations: 1);
+    await service.initialize(); await service.createVault('correct horse battery staple');
+    await service.addEntry(title: 'Trash test', username: 'user', password: 'private-password-value', notes: '');
+    final id = service.entries.single['id'] as String;
+    await service.deleteEntry(id); expect(service.entries, isEmpty); expect(service.deletedEntries.single['id'], id);
+    await service.lock(); expect(await service.unlock('correct horse battery staple'), isTrue); expect(service.deletedEntries.single['id'], id);
+    await service.restoreEntry(id); expect(service.entries.single['id'], id); expect(service.deletedEntries, isEmpty);
+    await service.deleteEntry(id); await service.permanentlyDeleteEntry(id); expect(service.deletedEntries, isEmpty); service.dispose();
+  });
+  test('password monitor detects reused weak and common passwords', () async {
+    final service = VaultService(storage: MemoryVaultStorage(), memoryKiB: 1024, iterations: 1);
+    await service.initialize(); await service.createVault('correct horse battery staple');
+    await service.addEntry(title: 'First', username: 'a', password: 'password123', notes: '');
+    await service.addEntry(title: 'Second', username: 'b', password: 'password123', notes: '');
+    final findings = service.passwordMonitorFindings();
+    expect(findings.where((f) => f['kind'] == 'Reused password'), hasLength(2));
+    expect(findings.where((f) => f['kind'] == 'Weak password'), hasLength(2));
+    expect(findings.where((f) => f['kind'] == 'Common password'), hasLength(2));
+    expect(findings.toString(), isNot(contains('password123'))); service.dispose();
+  });
 }

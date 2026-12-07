@@ -51,6 +51,7 @@ class _AppState extends State<TwoPasswordApp> with WidgetsBindingObserver {
   Timer? _idleTimer;
   DateTime? _lastInteractionAt;
   int _idleTimeoutMinutes = 5;
+  bool? _showOnboarding;
   Duration get _idleLimit => Duration(minutes: _idleTimeoutMinutes);
   DateTime _now() => widget.clock?.call() ?? DateTime.now();
 
@@ -61,6 +62,10 @@ class _AppState extends State<TwoPasswordApp> with WidgetsBindingObserver {
     service = widget.service ?? VaultService();
     service.addListener(_handleServiceChange);
     service.initialize();
+    if (widget.autofillMode) { _showOnboarding = false; } else {
+      service.shouldShowOnboarding().then((show) { if (mounted) setState(() => _showOnboarding = show); })
+        .catchError((_) { if (mounted) setState(() => _showOnboarding = false); });
+    }
     service.getIdleTimeoutMinutes().then((minutes) {
       if (!mounted) return;
       _idleTimeoutMinutes = minutes;
@@ -165,10 +170,30 @@ class _AppState extends State<TwoPasswordApp> with WidgetsBindingObserver {
         ),
         child: child ?? const SizedBox.shrink(),
       ),
-      home: !service.isReady ? const Scaffold(body: Center(child: CircularProgressIndicator()))
-        : service.isUnlocked ? VaultHome(service: service, autofillMode: widget.autofillMode) : AccessScreen(service: service),
+      home: !service.isReady || _showOnboarding == null
+        ? const Scaffold(body: Center(child: CircularProgressIndicator()))
+        : _showOnboarding == true
+          ? OnboardingScreen(onComplete: () async { await service.completeOnboarding(); if (mounted) setState(() => _showOnboarding = false); })
+          : service.isUnlocked ? VaultHome(service: service, autofillMode: widget.autofillMode) : AccessScreen(service: service),
     ),
   ));
+}
+
+class OnboardingScreen extends StatelessWidget {
+  const OnboardingScreen({required this.onComplete,super.key}); final Future<void> Function() onComplete;
+  @override Widget build(BuildContext context) => Scaffold(body: SafeArea(child: Padding(padding: const EdgeInsets.all(26),child: Column(crossAxisAlignment: CrossAxisAlignment.start,children: [
+    const Spacer(),Container(width: 58,height: 58,decoration: BoxDecoration(color: accent,borderRadius: BorderRadius.circular(18)),child: const Icon(Icons.key_rounded,color: Color(0xFF17200F),size: 30)),
+    const SizedBox(height: 28),Text('Welcome to 2Password',style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w800)),
+    const SizedBox(height: 10),const Text('A private password vault that stays on your device.',style: TextStyle(color: Colors.white70)),const SizedBox(height: 28),
+    const _IntroCard(icon: Icons.lock_outline,title: 'Encrypted by design',detail: 'Your vault is protected with your master password.'),
+    const _IntroCard(icon: Icons.phonelink_lock,title: 'Your device, your control',detail: 'No account and no cloud sync are required.'),
+    const _IntroCard(icon: Icons.shield_outlined,title: 'Passwords and authenticator codes',detail: 'Keep logins and one-time codes in your encrypted vault.'),
+    const Spacer(),SizedBox(width: double.infinity,child: FilledButton(onPressed: onComplete,style: FilledButton.styleFrom(backgroundColor: accent,foregroundColor: const Color(0xFF17200F),padding: const EdgeInsets.all(16)),child: const Text('Get started'))),
+  ]))));
+}
+class _IntroCard extends StatelessWidget {
+  const _IntroCard({required this.icon,required this.title,required this.detail}); final IconData icon; final String title,detail;
+  @override Widget build(BuildContext context) => Padding(padding: const EdgeInsets.only(bottom: 10),child: Container(padding: const EdgeInsets.all(15),decoration: BoxDecoration(color: Theme.of(context).colorScheme.surface,borderRadius: BorderRadius.circular(16)),child: Row(children: [Icon(icon,color: accent),const SizedBox(width: 14),Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start,children: [Text(title,style: const TextStyle(fontWeight: FontWeight.w700)),const SizedBox(height: 3),Text(detail,style: const TextStyle(color: Colors.grey,fontSize: 12))]))])));
 }
 
 class AccessScreen extends StatefulWidget {
@@ -492,10 +517,19 @@ class _VaultHomeState extends State<VaultHome> {
           _itemTypeChoice(sheet, 'secureNote', 'Secure note', 'Private text and sensitive notes', Icons.note_alt_outlined),
           _itemTypeChoice(sheet, 'identity', 'Identity', 'Personal and contact information', Icons.badge_outlined),
           _itemTypeChoice(sheet, 'paymentCard', 'Payment card', 'Card details stored encrypted', Icons.credit_card_outlined),
+          const Divider(),
+          ListTile(leading: const Icon(Icons.qr_code_scanner,color: accent),title: const Text('Scan authenticator code'),subtitle: const Text('Add a TOTP code from a QR code'),onTap: () => Navigator.pop(sheet,'scanAuthenticator')),
         ]),
       )),
     );
-    if (type != null && mounted) await _editEntry(type: type);
+    if (!mounted || type == null) return;
+    if (type == 'scanAuthenticator') { await _scanAuthenticator(); } else { await _editEntry(type: type); }
+  }
+  Future<void> _scanAuthenticator() async {
+    final result = await Navigator.of(context).push<String>(MaterialPageRoute(builder: (_) => const _OtpScanner()));
+    if (result == null || !mounted) return;
+    try { final parsed = TotpService.parseUri(result); await widget.service.addAuthenticatorCode(issuer: parsed.issuer,account: parsed.account,secret: parsed.secret,digits: parsed.digits,period: parsed.period); if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Authenticator code added securely.'))); }
+    catch (_) { if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('This QR code is not a supported authenticator code.'))); }
   }
 
   Widget _itemTypeChoice(BuildContext sheet, String type, String title, String subtitle, IconData icon) =>
@@ -621,6 +655,8 @@ class _VaultHomeState extends State<VaultHome> {
         ]),
       ]),
       _settingsGroup('VAULT', Icons.lock_outline, [
+        ListTile(leading: const Icon(Icons.delete_outline),title: const Text('Trash and deleted items'),subtitle: Text('${widget.service.deletedEntries.length} deleted items'),trailing: const Icon(Icons.chevron_right),onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => TrashPage(service: widget.service)))),
+        ListTile(leading: const Icon(Icons.health_and_safety_outlined),title: const Text('Password Monitor'),subtitle: const Text('Find reused and weak passwords'),trailing: const Icon(Icons.chevron_right),onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => PasswordMonitorPage(service: widget.service)))),
         _settingsSubgroup('Encryption & storage', Icons.enhanced_encryption_outlined, const [
           ListTile(
             contentPadding: EdgeInsets.symmetric(horizontal: 12),
@@ -655,7 +691,7 @@ class _VaultHomeState extends State<VaultHome> {
             contentPadding: EdgeInsets.symmetric(horizontal: 12),
             leading: Icon(Icons.info_outline),
             title: Text('About 2Password'),
-            subtitle: Text('Version 0.1.2 · Early access'),
+            subtitle: Text('Version 0.1.3 · Early access'),
           ),
         ]),
       ]),
@@ -1033,6 +1069,19 @@ class _DetailsState extends State<_Details> {
   ]);
 }
 
+class TrashPage extends StatefulWidget {
+  const TrashPage({required this.service,super.key}); final VaultService service;
+  @override State<TrashPage> createState() => _TrashPageState();
+}
+class _TrashPageState extends State<TrashPage> {
+  Future<void> _empty() async { final yes = await showDialog<bool>(context: context,builder: (d) => AlertDialog(title: const Text('Empty trash?'),content: const Text('Items will be permanently deleted from this encrypted vault.'),actions: [TextButton(onPressed: () => Navigator.pop(d,false),child: const Text('Cancel')),FilledButton(onPressed: () => Navigator.pop(d,true),child: const Text('Delete permanently'))])); if (yes == true) await widget.service.emptyTrash(); }
+  @override Widget build(BuildContext context) => AnimatedBuilder(animation: widget.service,builder: (context,_) => Scaffold(appBar: AppBar(title: const Text('Trash'),actions: [if (widget.service.deletedEntries.isNotEmpty) IconButton(tooltip: 'Empty trash',onPressed: _empty,icon: const Icon(Icons.delete_forever_outlined))]),body: widget.service.deletedEntries.isEmpty ? const Center(child: Text('Trash is empty')) : ListView(padding: const EdgeInsets.all(16),children: [const Text('Deleted items remain encrypted until restored or permanently deleted.',style: TextStyle(color: Colors.grey)),const SizedBox(height: 12),for (final e in widget.service.deletedEntries) Card(child: ListTile(leading: const Icon(Icons.delete_outline),title: Text(e['title']?.toString() ?? 'Deleted item'),subtitle: Text(e['deletedAt']?.toString() ?? 'Deleted'),trailing: PopupMenuButton<String>(onSelected: (v) async { if (v == 'restore') await widget.service.restoreEntry(e['id'] as String); if (v == 'delete') await widget.service.permanentlyDeleteEntry(e['id'] as String); },itemBuilder: (_) => const [PopupMenuItem(value: 'restore',child: Text('Restore')),PopupMenuItem(value: 'delete',child: Text('Delete permanently'))])))])));
+}
+class PasswordMonitorPage extends StatelessWidget {
+  const PasswordMonitorPage({required this.service,super.key}); final VaultService service;
+  @override Widget build(BuildContext context) { final findings = service.passwordMonitorFindings(); return Scaffold(appBar: AppBar(title: const Text('Password Monitor')),body: ListView(padding: const EdgeInsets.all(20),children: [Text(findings.isEmpty ? 'Looking good.' : '${findings.length} security findings',style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),const SizedBox(height: 8),const Text('Checks run locally. Passwords are never sent to a server. This monitor checks reuse, length, and common weak passwords; it does not query breach databases.',style: TextStyle(color: Colors.grey,height: 1.45)),const SizedBox(height: 18),if (findings.isEmpty) const ListTile(leading: Icon(Icons.verified_user_outlined,color: accent),title: Text('No local issues found')),for (final f in findings) Card(child: ListTile(leading: const Icon(Icons.warning_amber_rounded,color: Colors.orangeAccent),title: Text(f['title']!),subtitle: Text('${f['kind']} · ${f['detail']}')))])); }
+}
+
 class AuthenticatorPanel extends StatefulWidget {
   const AuthenticatorPanel({required this.service, super.key});
   final VaultService service;
@@ -1182,10 +1231,18 @@ class _AuthenticatorPanelState extends State<AuthenticatorPanel> {
   }
 }
 
-class _OtpScanner extends StatelessWidget {
-  const _OtpScanner();
-  @override Widget build(BuildContext context) => Scaffold(appBar: AppBar(title: const Text('Scan authenticator QR')),
-    body: MobileScanner(onDetect: (capture) { for (final barcode in capture.barcodes) { final value = barcode.rawValue; if (value != null && value.startsWith('otpauth://')) { Navigator.of(context).pop(value); break; } } }));
+class _OtpScanner extends StatefulWidget {
+  const _OtpScanner(); @override State<_OtpScanner> createState() => _OtpScannerState();
+}
+class _OtpScannerState extends State<_OtpScanner> {
+  late final MobileScannerController _controller; bool _handled = false; String? _message;
+  @override void initState() { super.initState(); _controller = MobileScannerController(detectionSpeed: DetectionSpeed.noDuplicates,formats: const [BarcodeFormat.qrCode]); }
+  void _detect(BarcodeCapture capture) { if (_handled || !mounted) return; for (final barcode in capture.barcodes) { final value = barcode.rawValue; if (value == null) continue; try { TotpService.parseUri(value); _handled = true; Navigator.of(context).pop(value); return; } on FormatException { if (mounted) setState(() => _message = 'QR detected, but it is not a supported TOTP code.'); } } }
+  @override void dispose() { _controller.dispose(); super.dispose(); }
+  @override Widget build(BuildContext context) => Scaffold(appBar: AppBar(title: const Text('Scan authenticator QR')),body: Stack(fit: StackFit.expand,children: [
+    MobileScanner(controller: _controller,onDetect: _detect,errorBuilder: (context,error) => Center(child: Padding(padding: const EdgeInsets.all(24),child: Column(mainAxisSize: MainAxisSize.min,children: [const Icon(Icons.no_photography_outlined,size: 42),const SizedBox(height: 12),const Text('Camera unavailable'),const SizedBox(height: 6),Text(error.errorCode.name,textAlign: TextAlign.center)])))),
+    if (_message != null) Positioned(left: 20,right: 20,bottom: 28,child: Material(color: Colors.black87,borderRadius: BorderRadius.circular(12),child: Padding(padding: const EdgeInsets.all(12),child: Text(_message!,textAlign: TextAlign.center))))
+  ]));
 }
 
 class GeneratorPanel extends StatefulWidget {

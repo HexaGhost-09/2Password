@@ -119,6 +119,9 @@ class VaultService extends ChangeNotifier {
   final VaultStorage _storage;
   final FlutterSecureStorage _preferences = const FlutterSecureStorage();
   static const _idleTimeoutKey = '2password.security.idle-timeout-minutes.v1';
+  static const _onboardingKey = '2password.onboarding.completed.v1';
+  Future<bool> shouldShowOnboarding() async => await _preferences.read(key: _onboardingKey) != 'true';
+  Future<void> completeOnboarding() => _preferences.write(key: _onboardingKey, value: 'true');
   static const supportedIdleTimeouts = <int>[1, 5, 10, 15, 30, 60];
 
   Future<int> getIdleTimeoutMinutes() async {
@@ -149,6 +152,7 @@ class VaultService extends ChangeNotifier {
   bool hasVault = false;
   bool isUnlocked = false;
   List<Map<String, dynamic>> entries = [];
+  List<Map<String, dynamic>> deletedEntries = [];
   List<Map<String, dynamic>> authenticatorCodes = [];
   List<int>? _key;
 
@@ -170,12 +174,14 @@ class VaultService extends ChangeNotifier {
     final key = await _derive(password, salt);
     _key = key;
     entries = [];
+    deletedEntries = [];
     authenticatorCodes = [];
     try {
       await _persist(salt);
     } catch (_) {
       _key = null;
       entries = [];
+      deletedEntries = [];
       authenticatorCodes = [];
       isUnlocked = false;
       hasVault = false;
@@ -265,6 +271,7 @@ class VaultService extends ChangeNotifier {
       // on the next successful save.
       final rawEntries =
           decoded is List ? decoded : (decoded as Map)['entries'] as List;
+      final restoredDeleted = decoded is Map ? ((decoded['deletedEntries'] as List<dynamic>? ?? []).map((item) => Map<String, dynamic>.from(item as Map)).toList()) : <Map<String, dynamic>>[];
       final restoredCodes = decoded is Map
           ? ((decoded['authenticatorCodes'] as List<dynamic>? ?? [])
               .map((item) => Map<String, dynamic>.from(item as Map))
@@ -288,6 +295,7 @@ class VaultService extends ChangeNotifier {
       }).toList();
       _key = key;
       entries = restoredEntries;
+      deletedEntries = restoredDeleted;
       authenticatorCodes = restoredCodes;
       hasVault = true;
       isUnlocked = true;
@@ -327,6 +335,7 @@ class VaultService extends ChangeNotifier {
     final box = await _cipher.encrypt(
       utf8.encode(jsonEncode({
         'entries': entries,
+        'deletedEntries': deletedEntries,
         'authenticatorCodes': authenticatorCodes,
       })),
       secretKey: SecretKey(key),
@@ -370,6 +379,7 @@ class VaultService extends ChangeNotifier {
       'schemaVersion': 1,
       'createdAt': DateTime.now().toUtc().toIso8601String(),
       'entries': entries,
+      'deletedEntries': deletedEntries,
       'authenticatorCodes': authenticatorCodes,
     }));
     final box = await _cipher.encrypt(
@@ -432,7 +442,8 @@ class VaultService extends ChangeNotifier {
     final decoded = jsonDecode(utf8.decode(clear));
     if (decoded is! Map<String, dynamic> || decoded['schemaVersion'] != 1 ||
         decoded['entries'] is! List ||
-        decoded['authenticatorCodes'] is! List) {
+        decoded['authenticatorCodes'] is! List ||
+        (decoded['deletedEntries'] != null && decoded['deletedEntries'] is! List)) {
       throw const FormatException('Backup contents are invalid.');
     }
     final restoredEntries = (decoded['entries'] as List).map((item) {
@@ -482,7 +493,13 @@ class VaultService extends ChangeNotifier {
       }
       return code;
     }).toList();
-    return {'entries': restoredEntries, 'authenticatorCodes': restoredCodes};
+    final restoredDeleted = ((decoded['deletedEntries'] as List?) ?? []).map((item) {
+      if (item is! Map) throw const FormatException('Invalid trash record.');
+      final entry = Map<String, dynamic>.from(item);
+      if (entry['id'] is! String || entry['title'] is! String) throw const FormatException('A deleted record is incomplete.');
+      return entry;
+    }).toList();
+    return {'entries': restoredEntries, 'deletedEntries': restoredDeleted, 'authenticatorCodes': restoredCodes};
   }
 
   /// Imports into the currently unlocked vault, retaining its master password.
@@ -491,6 +508,7 @@ class VaultService extends ChangeNotifier {
     final restored = await _decryptBackup(backup, backupPassword);
     await _commitMutation(() {
       entries = restored['entries'] as List<Map<String, dynamic>>;
+      deletedEntries = restored['deletedEntries'] as List<Map<String, dynamic>>;
       authenticatorCodes = restored['authenticatorCodes'] as List<Map<String, dynamic>>;
     });
   }
@@ -529,6 +547,7 @@ class VaultService extends ChangeNotifier {
     await _storage.write(envelope);
     _key = newKey;
     entries = restored['entries'] as List<Map<String, dynamic>>;
+    deletedEntries = restored['deletedEntries'] as List<Map<String, dynamic>>;
     authenticatorCodes = restored['authenticatorCodes'] as List<Map<String, dynamic>>;
     hasVault = true;
     isUnlocked = true;
@@ -538,14 +557,14 @@ class VaultService extends ChangeNotifier {
     _requireUnlocked();
     final previousEntries =
         entries.map((entry) => Map<String, dynamic>.from(entry)).toList();
-    final previousCodes = authenticatorCodes
-        .map((code) => Map<String, dynamic>.from(code))
-        .toList();
+    final previousTrash = deletedEntries.map((entry) => Map<String, dynamic>.from(entry)).toList();
+    final previousCodes = authenticatorCodes.map((code) => Map<String, dynamic>.from(code)).toList();
     mutation();
     try {
       await _persist();
     } catch (_) {
       entries = previousEntries;
+      deletedEntries = previousTrash;
       authenticatorCodes = previousCodes;
       rethrow;
     }
@@ -650,12 +669,42 @@ class VaultService extends ChangeNotifier {
       });
 
   Future<void> deleteEntry(String id) => _commitMutation(() {
-        entries.removeWhere((entry) => entry['id'] == id);
+        final index = entries.indexWhere((entry) => entry['id'] == id);
+        if (index < 0) throw StateError('Vault item no longer exists.');
+        final removed = Map<String, dynamic>.from(entries.removeAt(index));
+        removed['deletedAt'] = DateTime.now().toUtc().toIso8601String();
+        deletedEntries.insert(0, removed);
       });
+
+  Future<void> restoreEntry(String id) => _commitMutation(() {
+    final index = deletedEntries.indexWhere((entry) => entry['id'] == id);
+    if (index < 0) throw StateError('Deleted item no longer exists.');
+    final restored = Map<String, dynamic>.from(deletedEntries.removeAt(index))..remove('deletedAt');
+    entries.insert(0, restored);
+  });
+  Future<void> permanentlyDeleteEntry(String id) => _commitMutation(() { deletedEntries.removeWhere((entry) => entry['id'] == id); });
+  Future<void> emptyTrash() => _commitMutation(() => deletedEntries.clear());
+
+  List<Map<String, String>> passwordMonitorFindings() {
+    _requireUnlocked();
+    const common = <String>{'password','password123','123456','123456789','qwerty','qwerty123','admin','letmein','welcome','iloveyou','12345678','abc123','111111','monkey','dragon'};
+    final logins = entries.where((e) => (e['type'] == null || e['type'] == 'login') && (e['password'] as String? ?? '').isNotEmpty).toList();
+    final counts = <String,int>{};
+    for (final e in logins) { final p = e['password'] as String; counts[p] = (counts[p] ?? 0) + 1; }
+    final findings = <Map<String,String>>[];
+    for (final e in logins) {
+      final p = e['password'] as String, title = e['title']?.toString() ?? 'Untitled login';
+      if (counts[p]! > 1) findings.add({'title':title,'kind':'Reused password','detail':'Used by ${counts[p]} entries.'});
+      if (p.length < 12) findings.add({'title':title,'kind':'Weak password','detail':'Use at least 12 characters.'});
+      if (common.contains(p.toLowerCase())) findings.add({'title':title,'kind':'Common password','detail':'Matches a commonly known weak password.'});
+    }
+    return findings;
+  }
 
   Future<void> lock() async {
     _key = null;
     entries = [];
+    deletedEntries = [];
     authenticatorCodes = [];
     isUnlocked = false;
     notifyListeners();

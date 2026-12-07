@@ -23,7 +23,7 @@ A free and open-source, local-first password manager built with Flutter.
   <img src="https://img.shields.io/badge/VIEW-SOURCE-10150C?style=for-the-badge&logo=github&logoColor=white&labelColor=30382A&color=10150C" alt="View source code" />
 </a>
 
-**Latest stable release: [v0.1.1](https://github.com/HexaGhost-09/2Password/releases/tag/v0.1.1)** · Android APK
+**Latest release target: v0.1.3** · Android APK
 
 </div>
 
@@ -38,13 +38,12 @@ A free and open-source, local-first password manager built with Flutter.
 
 The app uses a clean, dark interface with a lime-green identity and focuses on keeping the core experience simple. Settings includes a GitHub release checker that can download and hand the official Android APK to the system installer.
 
-## Current development — v0.1.2
+## Current development — v0.1.3
 
-This release focuses on the next unfinished password-manager essentials:
-
-- [ ] Verify Settings navigation and saved timeout choices on a physical Android device
-- [ ] Verify secure note, identity, and payment card create/edit/delete flows on-device
-- [ ] Verify card-number and security-code masking on-device
+- [ ] Verify QR scanning and the plus-menu authenticator flow on a physical Android device
+- [ ] Verify Trash restore and permanent deletion on-device
+- [ ] Verify first-install onboarding appears once
+- [ ] Verify local Password Monitor results
 
 ## Remaining roadmap
 
@@ -60,11 +59,12 @@ Only unfinished work is listed here. Completed foundation and platform features 
 
 ## Release roadmap
 
-### Milestone 06 — Vault organization and item types · v0.1.2
+### Milestone 07 — Security and first-run experience · v0.1.3
 
-- [ ] Physical-device verification of nested Settings navigation and persisted auto-lock choices
-- [ ] Physical-device verification of secure notes, identities, and payment cards
-- [ ] Confirm sensitive card fields remain masked in all relevant UI states
+- [ ] Physical-device verification of QR scanning and plus-menu authenticator flow
+- [ ] Verify Trash restore and permanent deletion
+- [ ] Verify first-install-only onboarding
+- [ ] Verify local Password Monitor findings
 
 ### Later milestones
 
@@ -142,7 +142,7 @@ Issues, bug reports and thoughtful contributions are welcome.
 | | |
 |---|---|
 | App name | 2Password |
-| Current release | [v0.1.1](https://github.com/HexaGhost-09/2Password/releases/tag/v0.1.1) |
+| Current release | v0.1.3 (release candidate) |
 | Platform | Android |
 | Application ID | `com.two.password.app` |
 | License | [GNU GPL v3.0](LICENSE) |
