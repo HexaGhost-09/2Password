@@ -432,7 +432,7 @@ class _VaultHomeState extends State<VaultHome> {
       const SizedBox(height: 12),
       if (visible.isEmpty) const Padding(padding: EdgeInsets.symmetric(vertical: 40),child: Center(child: Column(children: [
         Icon(Icons.shield_outlined,size: 42,color: Colors.grey), SizedBox(height: 12), Text('Your vault is empty'),
-        SizedBox(height: 5), Text('Add your first login to get started.',style: TextStyle(color: Colors.grey,fontSize: 12)),
+        SizedBox(height: 5), Text('Add your first item to get started.',style: TextStyle(color: Colors.grey,fontSize: 12)),
       ]))),
       for (final e in visible) Padding(padding: const EdgeInsets.only(bottom: 10),child: _tile(e)),
     ]))]);
@@ -449,14 +449,33 @@ class _VaultHomeState extends State<VaultHome> {
     child: InkWell(borderRadius: BorderRadius.circular(18),onTap: () => _details(e),child: Padding(padding: const EdgeInsets.all(14),
       child: Row(children: [
         Container(width: 44,height: 44,decoration: BoxDecoration(color: accent.withValues(alpha:.12),borderRadius: BorderRadius.circular(14)),
-          child: const Icon(Icons.key_rounded,color: accent)),
+          child: Icon(_itemIcon(e['type']?.toString() ?? 'login'),color: accent)),
         const SizedBox(width: 13), Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start,children: [
           Text(e['title'].toString(),style: const TextStyle(fontWeight: FontWeight.w700)),
-          const SizedBox(height: 4), Text(e['username'].toString(),maxLines: 1,overflow: TextOverflow.ellipsis,style: const TextStyle(fontSize: 12,color: Colors.grey)),
+          const SizedBox(height: 4), Text(_itemSubtitle(e),maxLines: 1,overflow: TextOverflow.ellipsis,style: const TextStyle(fontSize: 12,color: Colors.grey)),
         ])),
         IconButton(tooltip: e['favorite'] == true ? 'Remove favorite' : 'Add favorite', onPressed: () => widget.service.toggleFavorite(e['id'] as String),
           icon: Icon(e['favorite'] == true ? Icons.star_rounded : Icons.star_outline_rounded,color: e['favorite'] == true ? accent : null)),
       ]))));
+
+  IconData _itemIcon(String type) => switch (type) {
+    'secureNote' => Icons.note_alt_outlined,
+    'identity' => Icons.badge_outlined,
+    'paymentCard' => Icons.credit_card_outlined,
+    _ => Icons.key_rounded,
+  };
+
+  String _itemSubtitle(Map<String, dynamic> item) {
+    final fields = Map<String, dynamic>.from((item['fields'] as Map?) ?? const {});
+    switch (item['type']) {
+      case 'secureNote': return 'Secure note';
+      case 'identity': return (fields['email'] ?? fields['phone'] ?? 'Identity').toString();
+      case 'paymentCard':
+        final number = (fields['cardNumber'] ?? '').toString().replaceAll(RegExp(r'\\s'), '');
+        return number.isEmpty ? 'Payment card' : '•••• ${number.substring(number.length > 4 ? number.length - 4 : 0)}';
+      default: return item['username']?.toString() ?? '';
+    }
+  }
 
   Future<void> _add() async {
     final type = await showModalBottomSheet<String>(
@@ -481,7 +500,7 @@ class _VaultHomeState extends State<VaultHome> {
         onTap: () => Navigator.pop(sheet, type));
 
 
-  Future<void> _editEntry([Map<String, dynamic>? entry, {String? type}]) async {
+  Future<void> _editEntry([Map<String, dynamic>? entry], {String? type}) async {
     final itemType = entry?['type']?.toString() ?? type ?? 'login';
     final existing = Map<String, dynamic>.from((entry?['fields'] as Map?) ?? const {});
     final title = TextEditingController(text: entry?['title']?.toString() ?? '');
@@ -835,20 +854,38 @@ class _DetailsState extends State<_Details> {
   bool reveal = false;
   @override Widget build(BuildContext context) {
     final e = widget.entry;
+    final type = e['type']?.toString() ?? 'login';
+    final fields = Map<String, dynamic>.from((e['fields'] as Map?) ?? const {});
+    final labels = <String, String>{
+      'username': 'USERNAME', 'password': 'PASSWORD', 'notes': 'NOTES',
+      'fullName': 'FULL NAME', 'email': 'EMAIL', 'phone': 'PHONE', 'address': 'ADDRESS',
+      'dateOfBirth': 'DATE OF BIRTH', 'cardholder': 'CARDHOLDER', 'cardNumber': 'CARD NUMBER',
+      'expiry': 'EXPIRY', 'securityCode': 'SECURITY CODE', 'billingAddress': 'BILLING ADDRESS',
+      'note': 'NOTE',
+    };
+    final values = <String, dynamic>{};
+    if (type == 'login') {
+      values.addAll({'username': e['username'], 'password': e['password'], 'notes': e['notes']});
+    } else {
+      values.addAll(fields);
+    }
+    final protectedFields = {'password', 'cardNumber', 'securityCode'};
     return Padding(padding: EdgeInsets.fromLTRB(22,10,22,MediaQuery.of(context).viewInsets.bottom+28),
-      child: Column(mainAxisSize: MainAxisSize.min,crossAxisAlignment: CrossAxisAlignment.start,children: [
+      child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min,crossAxisAlignment: CrossAxisAlignment.start,children: [
         Text(e['title'].toString(),style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
         const SizedBox(height: 8), Text((e['category'] ?? 'Uncategorized').toString(), style: const TextStyle(color: accent)),
-        const SizedBox(height: 22), _value('USERNAME',e['username'].toString()), const SizedBox(height: 14),
-        Row(children: [
-          Expanded(child: _value('PASSWORD',reveal ? e['password'].toString() : '••••••••••••')),
-          IconButton(onPressed: () => setState(() => reveal = !reveal),icon: Icon(reveal ? Icons.visibility_off : Icons.visibility)),
-          IconButton(tooltip: 'Copy password (clears in 30 seconds)', onPressed: () => copySensitiveText(context, e['password'].toString()), icon: const Icon(Icons.copy)),
-        ]),
-        if ((e['notes'] as String).isNotEmpty) ...[const SizedBox(height: 14),_value('NOTES',e['notes'].toString())],
-        const SizedBox(height: 18), Row(children: [TextButton.icon(onPressed: widget.onEdit, icon: const Icon(Icons.edit_outlined), label: const Text('Edit login')), const Spacer(), TextButton.icon(onPressed: widget.onDelete,icon: const Icon(Icons.delete_outline,color: Colors.redAccent),
-          label: const Text('Delete',style: TextStyle(color: Colors.redAccent)))]),
-      ]));
+        const SizedBox(height: 20),
+        for (final field in values.entries.where((field) => (field.value?.toString() ?? '').isNotEmpty)) ...[
+          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Expanded(child: _value(labels[field.key] ?? field.key.toUpperCase(), protectedFields.contains(field.key) && !reveal ? '••••••••••••' : field.value.toString())),
+            if (protectedFields.contains(field.key)) IconButton(onPressed: () => setState(() => reveal = !reveal), icon: Icon(reveal ? Icons.visibility_off : Icons.visibility)),
+            if (protectedFields.contains(field.key)) IconButton(onPressed: () => copySensitiveText(context, field.value.toString()), icon: const Icon(Icons.copy)),
+          ]),
+          const SizedBox(height: 12),
+        ],
+        const SizedBox(height: 14),
+        Row(children: [TextButton.icon(onPressed: widget.onEdit, icon: const Icon(Icons.edit_outlined), label: const Text('Edit')), const Spacer(), TextButton.icon(onPressed: widget.onDelete,icon: const Icon(Icons.delete_outline,color: Colors.redAccent), label: const Text('Delete',style: TextStyle(color: Colors.redAccent)))]),
+      ])));
   }
   Widget _value(String label,String value) => Column(crossAxisAlignment: CrossAxisAlignment.start,children: [
     Text(label,style: const TextStyle(fontSize: 10,letterSpacing: 1.3,color: Colors.grey,fontWeight: FontWeight.w700)),
