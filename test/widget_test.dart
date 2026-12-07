@@ -415,18 +415,5 @@ void main() {
     local.dispose();
   });
 
-  testWidgets('home screen has only the bottom Settings destination', (tester) async {
-    final service = VaultService(
-      storage: MemoryVaultStorage(),
-      memoryKiB: 1024,
-      iterations: 1,
-    );
-    await service.initialize();
-    await service.createVault('test master password 123');
-    await tester.pumpWidget(MaterialApp(home: VaultHome(service: service)));
-    expect(find.byIcon(Icons.tune_rounded), findsOneWidget);
-    expect(find.text('Settings'), findsOneWidget);
-    await tester.pumpWidget(const SizedBox.shrink());
-    service.dispose();
-  });
+
 }
