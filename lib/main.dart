@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_autofill_service/flutter_autofill_service.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
-import 'package:package_info_plus/package_info_plus.dart';
 import 'app_update_service.dart';
 
 import 'totp_service.dart';
