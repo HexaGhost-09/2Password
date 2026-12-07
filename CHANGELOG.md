@@ -15,6 +15,7 @@
 - Updated the app version to 0.1.1.
 
 ### Security status
+- CI formatting, static analysis, and automated tests passed on 2026-12-07.
 - Backup and recovery have automated test coverage, but still require physical-device testing.
 - No independent security review or audit has been performed. See [SECURITY_REVIEW.md](SECURITY_REVIEW.md).
 
