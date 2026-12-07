@@ -18,7 +18,7 @@ Clipboard clearing is best-effort because Android and clipboard providers can re
 
 **Release integrity:** public releases must use a persistent keystore and verified APK signatures. See docs/RELEASE_SIGNING.md. Earlier v0.1.5 CI builds used generated debug signing, so export and verify an encrypted backup before uninstalling that build.
 
-**Dependency licensing:** the Autofill plugin upstream declares AGPL-3.0 while this repository currently declares GPL-3.0. See DEPENDENCIES.md and obtain a legal compatibility decision before distribution.
+**Dependency licensing:** the Autofill plugin upstream declares AGPL-3.0 while this repository currently declares GPL-3.0. See DEPENDENCIES.md; GPLv3 and AGPLv3 permit combination under their section 13 terms, but the applicable notices and corresponding-source obligations must be met.
 
 ## Reporting a vulnerability
 

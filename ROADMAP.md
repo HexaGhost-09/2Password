@@ -10,7 +10,7 @@ Only unfinished work is listed. Completed features are intentionally omitted.
 - [ ] Verify exact verified-domain and trusted-package matching on Android 10+
 - [ ] Complete TalkBack, text-scaling, keyboard-navigation, and compact-screen testing
 - [ ] Review the generated transitive dependency license inventory
-- [ ] Resolve GPL-3.0 / AGPL-3.0 distribution compatibility
+- [ ] Verify GPLv3/AGPLv3 notices and corresponding-source obligations
 - [ ] Configure a persistent signing keystore and protect an offline backup
 - [ ] Verify release signature, SHA-256 checksum, pinned Flutter toolchain, and dependency lockfile
 - [ ] Obtain an independent cryptographic and threat-model assessment

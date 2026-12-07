@@ -127,7 +127,7 @@ The release workflow requires a persistent Android keystore. See [release signin
 
 ## Dependency and license status
 
-The resolved dependency inventory is in [DEPENDENCIES.md](DEPENDENCIES.md). The Autofill plugin declares AGPL-3.0 upstream while this repository currently declares GPL-3.0; legal compatibility must be resolved before distributing combined binaries.
+The resolved dependency inventory is in [DEPENDENCIES.md](DEPENDENCIES.md). The Autofill plugin declares AGPL-3.0 upstream while this repository currently declares GPL-3.0; GPLv3/AGPLv3 component notices and corresponding-source obligations must be satisfied before distribution.
 
 ## Security status
 

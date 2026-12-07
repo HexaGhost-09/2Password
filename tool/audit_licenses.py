@@ -75,7 +75,7 @@ def main() -> None:
     print()
     print("## Known project-level review item")
     print()
-    print("The application repository is licensed GPL-3.0. The flutter_autofill_service upstream repository declares AGPL-3.0. Confirm the exact resolved package license and obtain a legal compatibility/relicensing decision before distributing combined binaries. Do not change the project license automatically.")
+    print("The application repository is licensed GPL-3.0. The flutter_autofill_service upstream repository declares AGPL-3.0. GPLv3 and AGPLv3 permit combination under their section 13 terms; preserve each component's notices and satisfy corresponding-source obligations for the combined distribution. Do not change the project license automatically.")
     print()
     print("Review all transitive licenses, copyright notices, and attribution requirements before each public release.")
 

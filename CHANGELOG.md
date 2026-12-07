@@ -16,7 +16,7 @@
 - Pin CI and release builds to Flutter 3.50.2 and Java 17; require a committed dependency lockfile.
 - Require a persistent Android release keystore, verify APK signatures, and publish SHA-256 checksums.
 - Independent cryptographic review is still pending; see SECURITY_REVIEW.md and THREAT_MODEL.md.
-- The Autofill plugin declares AGPL-3.0 upstream while the application repository is GPL-3.0. Resolve licensing compatibility before distributing the combined application.
+- The Autofill plugin declares AGPL-3.0 upstream while the application repository is GPL-3.0. Preserve AGPL notices and satisfy GPLv3/AGPLv3 corresponding-source obligations when distributing the combined application.
 - The v0.1.5 APK used generated debug signing. Back up and verify the vault before uninstalling it to install the first permanently signed release.
 
 ## [0.1.5] - 2026-12-07

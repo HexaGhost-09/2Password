@@ -28,7 +28,7 @@ This file tracks evidence required for an external security assessment. It is no
 
 1. **Independent review:** no independent cryptographic or threat-model review has been completed. A qualified external reviewer must assess the actual release commit and APK.
 2. **Signing continuity:** v0.1.5 was produced with generated debug signing. A persistent keystore must be created, backed up offline, and stored as GitHub Actions secrets before the first signed release. Existing installations need an encrypted backup and reinstall when the signing certificate changes.
-3. **License compatibility:** this repository declares GPL-3.0, while the upstream flutter_autofill_service repository declares AGPL-3.0. Verify the resolved package license and obtain a legal decision on relicensing or replacing the dependency before distributing combined binaries.
+3. **License compliance:** this repository declares GPL-3.0, while the upstream flutter_autofill_service repository declares AGPL-3.0. The GNU licenses permit GPLv3/AGPLv3 combinations under their section 13 terms. Preserve the plugin's AGPL notices and ensure the combined distribution provides the required corresponding source; do not relicense the plugin.
 4. **Device verification:** verify Autofill save/fill flows, biometric lifecycle, file pickers, TalkBack, compact screens, and large text on physical Android devices.
 
 ## External reviewer completion criteria

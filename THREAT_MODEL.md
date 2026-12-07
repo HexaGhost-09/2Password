@@ -59,5 +59,5 @@ The parameters and implementation have not been independently assessed. The Dart
 ## Release and governance risks
 
 - v0.1.5 used generated debug signing. The first persistent signing key changes the APK certificate; users must export and verify an encrypted backup before uninstalling the earlier app.
-- The application repository declares GPL-3.0. The upstream Autofill plugin repository declares AGPL-3.0. Confirm license compatibility and decide whether to relicense or replace the dependency before distribution.
+- The application repository declares GPL-3.0. The upstream Autofill plugin repository declares AGPL-3.0. GPLv3 and AGPLv3 permit combination under their section 13 terms; preserve each component's notices and provide corresponding source as required for the combined distribution.
 - No independent reviewer has signed off this model. Keep SECURITY_REVIEW.md marked pending until a written external report and follow-up verification exist.
