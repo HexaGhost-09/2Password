@@ -24,9 +24,9 @@ This roadmap is directional. Security milestones require independent review befo
 - [ ] Accessibility and broader device-size testing
 
 ## Phase 3 — Platform integration (v0.0.9)
-- [ ] Android biometric unlock backed by platform-protected secure storage
-- [ ] Android Autofill service with explicit user authentication before credential disclosure
-- [ ] TOTP authenticator support with encrypted secret storage and RFC 6238-compatible codes
+- [x] Android biometric unlock backed by Android Keystore-protected secure storage
+- [x] Android Autofill service with vault authentication before credential disclosure (saving new credentials is future work)
+- [x] TOTP authenticator support with encrypted secret storage and RFC 6238-compatible codes
 
 ## Phase 4 — Backup and recovery
 - [ ] Encrypted backup and restore
@@ -45,7 +45,8 @@ This roadmap is directional. Security milestones require independent review befo
 - `0.0.5` — everyday vault usability
 - `0.0.7` — verified core app behavior
 - `0.0.8` — vault write reliability and envelope validation
+- `0.0.9` — Android biometric unlock, Autofill filling, and TOTP
 - `0.1.0` — expanded local vault item types and import/export
 - `0.2.0` — encrypted backup and recovery
-- `0.3.0` — biometrics, Android Autofill, and TOTP
+- `0.3.0` — expanded platform integration and usability
 - `1.0.0` — stable release after independent security review
