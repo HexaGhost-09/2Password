@@ -490,7 +490,7 @@ class _VaultHomeState extends State<VaultHome> {
 
 
   Widget _recentNotifications() {
-    final recent = widget.service.passwordMonitorFindings().take(3).toList();
+    final recent = widget.service.recentPasswordNotifications.take(3).toList();
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(color: Theme.of(context).colorScheme.surface, borderRadius: BorderRadius.circular(16)),
@@ -1149,7 +1149,7 @@ class _PasswordMonitorPageState extends State<PasswordMonitorPage> {
   List<Map<String,String>> findings = [];
   bool scanned = false;
   void _scan() {
-    setState(() { findings = widget.service.passwordMonitorFindings(); scanned = true; });
+    setState(() { findings = widget.service.scanPasswordMonitor(); scanned = true; });
   }
   @override Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('Password Monitor')),
@@ -1187,9 +1187,9 @@ class _NotificationsPageState extends State<NotificationsPage> {
   String? updateMessage;
   bool? updateAvailable;
   List<Map<String,String>> findings = [];
-  @override void initState() { super.initState(); findings = widget.service.passwordMonitorFindings(); }
+  @override void initState() { super.initState(); findings = widget.service.recentPasswordNotifications; }
   void _refreshSecurity() {
-    setState(() => findings = widget.service.passwordMonitorFindings());
+    setState(() => findings = widget.service.scanPasswordMonitor());
   }
   Future<void> _checkUpdates() async {
     setState(() { checkingUpdate = true; updateMessage = null; });

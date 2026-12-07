@@ -156,6 +156,7 @@ class VaultService extends ChangeNotifier {
   List<Map<String, dynamic>> entries = [];
   List<Map<String, dynamic>> deletedEntries = [];
   List<Map<String, dynamic>> authenticatorCodes = [];
+  List<Map<String, String>> recentPasswordNotifications = [];
   List<int>? _key;
 
   Future<void> initialize() async {
@@ -630,7 +631,7 @@ class VaultService extends ChangeNotifier {
       _ => switch (rawType?.toString().toLowerCase()) {
           'securenote' => 'secureNote',
           'identity' => 'identity',
-          'paymentcard' => 'paymentCard',
+          'paymentcard' || 'creditcard' => 'paymentCard',
           _ => 'login',
         },
     };
@@ -715,7 +716,7 @@ class VaultService extends ChangeNotifier {
   Map<String, dynamic> _decodePortableCsv(String source) {
     final rows = _parseCsv(source.replaceFirst('\uFEFF', ''));
     if (rows.length < 2) throw const FormatException('CSV export is empty or missing records.');
-    final headers = rows.first.map((value) => value.trim().toLowerCase()).toList();
+    final headers = rows.first.map((value) => value.trim().toLowerCase().replaceAll(RegExp(r'\s+'), '_')).toList();
     int indexOf(List<String> aliases) {
       for (final alias in aliases) {
         final index = headers.indexOf(alias);
@@ -730,7 +731,7 @@ class VaultService extends ChangeNotifier {
     final items = <Map<String, dynamic>>[];
     final codes = <Map<String, dynamic>>[];
     for (final row in rows.skip(1)) {
-      final type = valueAt(row, ['type']).toLowerCase();
+      final type = valueAt(row, ['type']).toLowerCase().replaceAll(RegExp(r'[\s_-]+'), '');
       final secret = valueAt(row, ['secret', 'totp', 'login_totp']);
       if (type == 'authenticator') {
         if (secret.isNotEmpty) {
@@ -865,6 +866,7 @@ class VaultService extends ChangeNotifier {
     final newKey = await _derive(newMasterPassword, salt);
     final payload = utf8.encode(jsonEncode({
       'entries': restored['entries'],
+      'deletedEntries': restored['deletedEntries'],
       'authenticatorCodes': restored['authenticatorCodes'],
     }));
     final box = await _cipher.encrypt(payload, secretKey: SecretKey(newKey), nonce: _cipher.newNonce());
@@ -1039,11 +1041,19 @@ class VaultService extends ChangeNotifier {
     return findings;
   }
 
+  List<Map<String, String>> scanPasswordMonitor() {
+    final findings = passwordMonitorFindings();
+    recentPasswordNotifications = findings;
+    notifyListeners();
+    return findings;
+  }
+
   Future<void> lock() async {
     _key = null;
     entries = [];
     deletedEntries = [];
     authenticatorCodes = [];
+    recentPasswordNotifications = [];
     isUnlocked = false;
     notifyListeners();
   }

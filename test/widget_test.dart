@@ -438,6 +438,9 @@ void main() {
       password: 'recovered-secret',
       notes: '',
     );
+    await backupSource.addEntry(title: 'Deleted before backup', username: '', password: '', notes: '');
+    final deletedId = backupSource.entries.last['id'] as String;
+    await backupSource.deleteEntry(deletedId);
     final backup = await backupSource.exportEncryptedBackup('backup recovery password 123');
 
     final local = VaultService(
@@ -465,10 +468,12 @@ void main() {
     );
     expect(local.isUnlocked, isTrue);
     expect(local.entries.single['password'], 'recovered-secret');
+    expect(local.deletedEntries.single['title'], 'Deleted before backup');
     await local.lock();
     expect(await local.unlock('forgotten master password 123'), isFalse);
     expect(await local.unlock('new master password 456'), isTrue);
     expect(local.entries.single['password'], 'recovered-secret');
+    expect(local.deletedEntries.single['title'], 'Deleted before backup');
     backupSource.dispose();
     local.dispose();
   });
