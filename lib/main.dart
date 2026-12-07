@@ -450,7 +450,7 @@ class _VaultHomeState extends State<VaultHome> {
               SizedBox(height: 3),
               Text('Restore or permanently delete items', style: TextStyle(color: Colors.grey, fontSize: 12)),
             ])),
-            Text('${widget.service.deletedEntries.length}', style: const TextStyle(fontWeight: FontWeight.w800)),
+            Text(widget.service.deletedEntries.length.toString(), style: const TextStyle(fontWeight: FontWeight.w800)),
             const SizedBox(width: 6),
             const Icon(Icons.chevron_right, color: Colors.grey),
           ])))),
@@ -1537,7 +1537,7 @@ class _DataTransferPageState extends State<DataTransferPage> {
         type: FileType.custom, allowedExtensions: [format], bytes: bytes,
       );
       if (mounted && path != null) ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('${format.toUpperCase()} export saved. Keep it private.')));
+        SnackBar(content: Text(format.toUpperCase() + ' export saved. Keep it private.')));
     } catch (_) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Export failed. No file was saved.')));
@@ -1567,7 +1567,7 @@ class _DataTransferPageState extends State<DataTransferPage> {
         const SnackBar(content: Text('Items imported into your encrypted vault.')));
     } catch (error) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text("Import failed: ${error is FormatException ? error.message : 'invalid or unsupported file'}")));
+        SnackBar(content: Text('Import failed: ' + (error is FormatException ? error.message : 'invalid or unsupported file'))));
     } finally { if (mounted) setState(() => _busy = false); }
   }
   @override

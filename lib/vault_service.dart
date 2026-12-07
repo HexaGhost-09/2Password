@@ -519,97 +519,341 @@ class VaultService extends ChangeNotifier {
 
   Map<String, dynamic> _portablePayload() {
     _requireUnlocked();
-    return {'format':'2password-portable-export','version':1,
-      'createdAt':DateTime.now().toUtc().toIso8601String(),
-      'entries':entries,'authenticatorCodes':authenticatorCodes};
-  }
-  String exportPortableJson() => const JsonEncoder.withIndent('  ').convert(_portablePayload());
-  String _csvCell(Object? value) {
-    final text = value?.toString() ?? '';
-    if (text.contains(',') || text.contains('"') || text.contains('\n') || text.contains('\r')) {
-      return '"${text.replaceAll('"', '""')}"';
-    }
-    return text;
-  }
-  String exportPortableCsv() {
-    _portablePayload();
-    const columns = ['type','title','username','password','website','notes','category','favorite','fields_json','issuer','account','secret','digits','period'];
-    final rows = <List<String>>[columns];
-    for (final entry in entries) {
-      final fields = Map<String,dynamic>.from((entry['fields'] as Map?) ?? const {});
-      rows.add([(entry['type'] ?? 'login').toString(),(entry['title'] ?? '').toString(),
-        (entry['username'] ?? '').toString(),(entry['password'] ?? '').toString(),
-        (fields['website'] ?? '').toString(),(entry['notes'] ?? '').toString(),
-        (entry['category'] ?? 'Uncategorized').toString(),entry['favorite'] == true ? 'true' : 'false',
-        jsonEncode(fields),'','','','','']);
-    }
-    for (final code in authenticatorCodes) {
-      rows.add(['authenticator','','','','','','','false','{}',
-        (code['issuer'] ?? '').toString(),(code['account'] ?? '').toString(),
-        (code['secret'] ?? '').toString(),(code['digits'] ?? 6).toString(),(code['period'] ?? 30).toString()]);
-    }
-    return rows.map((row) => row.map(_csvCell).join(',')).join('\r\n');
-  }
-  List<List<String>> _parseCsv(String source) {
-    final rows=<List<String>>[]; var row=<String>[]; final cell=StringBuffer(); var quoted=false;
-    for(var i=0;i<source.length;i++) {
-      final char=source[i];
-      if(quoted) {
-        if(char=='"' && i+1<source.length && source[i+1]=='"') {cell.write('"');i++;}
-        else if(char=='"') {quoted=false;} else {cell.write(char);}
-      } else if(char=='"' && cell.isEmpty) {quoted=true;}
-      else if(char==',') {row.add(cell.toString());cell.clear();}
-      else if(char=='\n'||char=='\r') {
-        if(char=='\r'&&i+1<source.length&&source[i+1]=='\n') i++;
-        row.add(cell.toString());cell.clear();if(row.any((x)=>x.isNotEmpty)) rows.add(row);row=<String>[];
-      } else {cell.write(char);}
-    }
-    if(quoted) throw const FormatException('CSV contains an unfinished quoted field.');
-    if(cell.isNotEmpty||row.isNotEmpty) {row.add(cell.toString());if(row.any((x)=>x.isNotEmpty)) rows.add(row);}
-    return rows;
-  }
-  Map<String,dynamic> _portableEntry(Map raw,int index) {
-    final item=Map<String,dynamic>.from(raw);
-    final login=item['login'] is Map ? Map<String,dynamic>.from(item['login'] as Map) : <String,dynamic>{};
-    final rawType=item['type'];
-    final type=switch(rawType) {
-      2=>'secureNote', 3=>'paymentCard', 4=>'identity',
-      _=>switch(rawType?.toString().toLowerCase()) {
-        'securenote'=>'secureNote','identity'=>'identity','paymentcard'=>'paymentCard',_=>'login'
-      }
-    };
-    final fields=<String,String>{};
-    final rawFields=item['fields'];
-    if(rawFields is Map) {
-      for(final field in rawFields.entries) {
-        if(field.key is String&&field.value!=null) fields[field.key as String]=field.value.toString();
-      }
-    }
-    String website=(item['website']??item['login_uri']??item['url']??'').toString();
-    final uris=login['uris'];
-    if(website.isEmpty&&uris is List&&uris.isNotEmpty&&uris.first is Map) {
-      website=(uris.first as Map)['uri']?.toString()??'';
-    }
-    if(website.isNotEmpty)fields['website']=website;
-    final title=(item['title']??item['name']??'Imported item').toString().trim();
-    if(title.isEmpty)throw const FormatException('An imported item has no title.');
     return {
-      'id':'import-${DateTime.now().microsecondsSinceEpoch}-$index',
-      'type':type,'fields':fields,'title':title,
-      'username':(item['username']??item['login_username']??login['username']??'').toString(),
-      'password':(item['password']??item['login_password']??login['password']??'').toString(),
-      'notes':(item['notes']??item['notesPlain']??'').toString(),
-      'category':(item['category']??item['folder']??'Uncategorized').toString(),
-      'favorite':item['favorite']==true||item['favorite']=='true',
+      'format': '2password-portable-export',
+      'version': 1,
+      'createdAt': DateTime.now().toUtc().toIso8601String(),
+      'entries': entries,
+      'authenticatorCodes': authenticatorCodes,
     };
   }
 
-  Map<String,dynamic> _portableAuthenticator(Map raw,int index) {
-    final code=Map<String,dynamic>.from(raw);
-    final secret=(code['secret']??code['totp']??'').toString().replaceAll(RegExp(r'[\s=-]'),'').toUpperCase();
-    final digits=int.tryParse((code['digits']??6).toString())??6;
-    final period=int.tryParse((code['period']??30).toString())??30;
-    if(!RegExp(r'^[A-Z2-7]{16,}
+  String exportPortableJson() =>
+      const JsonEncoder.withIndent('  ').convert(_portablePayload());
+
+  String _csvCell(Object? value) {
+    final text = value?.toString() ?? '';
+    if (text.contains(',') || text.contains('"') ||
+        text.contains('\n') || text.contains('\r')) {
+      return '"' + text.replaceAll('"', '""') + '"';
+    }
+    return text;
+  }
+
+  String exportPortableCsv() {
+    _portablePayload();
+    const columns = [
+      'type', 'title', 'username', 'password', 'website', 'notes',
+      'category', 'favorite', 'fields_json', 'issuer', 'account',
+      'secret', 'digits', 'period',
+    ];
+    final rows = <List<String>>[columns];
+    for (final entry in entries) {
+      final fields = Map<String, dynamic>.from(
+        (entry['fields'] as Map?) ?? const {},
+      );
+      rows.add([
+        (entry['type'] ?? 'login').toString(),
+        (entry['title'] ?? '').toString(),
+        (entry['username'] ?? '').toString(),
+        (entry['password'] ?? '').toString(),
+        (fields['website'] ?? '').toString(),
+        (entry['notes'] ?? '').toString(),
+        (entry['category'] ?? 'Uncategorized').toString(),
+        entry['favorite'] == true ? 'true' : 'false',
+        jsonEncode(fields), '', '', '', '', '',
+      ]);
+    }
+    for (final code in authenticatorCodes) {
+      rows.add([
+        'authenticator', '', '', '', '', '', '', 'false', '{}',
+        (code['issuer'] ?? '').toString(),
+        (code['account'] ?? '').toString(),
+        (code['secret'] ?? '').toString(),
+        (code['digits'] ?? 6).toString(),
+        (code['period'] ?? 30).toString(),
+      ]);
+    }
+    return rows.map((row) => row.map(_csvCell).join(',')).join('\r\n');
+  }
+
+  List<List<String>> _parseCsv(String source) {
+    final rows = <List<String>>[];
+    var row = <String>[];
+    final cell = StringBuffer();
+    var quoted = false;
+    for (var i = 0; i < source.length; i++) {
+      final char = source[i];
+      if (quoted) {
+        if (char == '"' && i + 1 < source.length && source[i + 1] == '"') {
+          cell.write('"');
+          i++;
+        } else if (char == '"') {
+          quoted = false;
+        } else {
+          cell.write(char);
+        }
+      } else if (char == '"' && cell.isEmpty) {
+        quoted = true;
+      } else if (char == ',') {
+        row.add(cell.toString());
+        cell.clear();
+      } else if (char == '\n' || char == '\r') {
+        if (char == '\r' && i + 1 < source.length && source[i + 1] == '\n') {
+          i++;
+        }
+        row.add(cell.toString());
+        cell.clear();
+        if (row.any((value) => value.isNotEmpty)) rows.add(row);
+        row = <String>[];
+      } else {
+        cell.write(char);
+      }
+    }
+    if (quoted) throw const FormatException('CSV contains an unfinished quoted field.');
+    if (cell.isNotEmpty || row.isNotEmpty) {
+      row.add(cell.toString());
+      if (row.any((value) => value.isNotEmpty)) rows.add(row);
+    }
+    return rows;
+  }
+
+  Map<String, dynamic> _portableEntry(Map raw, int index) {
+    final item = Map<String, dynamic>.from(raw);
+    final login = item['login'] is Map
+        ? Map<String, dynamic>.from(item['login'] as Map)
+        : <String, dynamic>{};
+    final rawType = item['type'];
+    final type = switch (rawType) {
+      2 => 'secureNote',
+      3 => 'paymentCard',
+      4 => 'identity',
+      _ => switch (rawType?.toString().toLowerCase()) {
+          'securenote' => 'secureNote',
+          'identity' => 'identity',
+          'paymentcard' => 'paymentCard',
+          _ => 'login',
+        },
+    };
+    final fields = <String, String>{};
+    final rawFields = item['fields'];
+    if (rawFields is Map) {
+      for (final field in rawFields.entries) {
+        if (field.key is String && field.value != null) {
+          fields[field.key as String] = field.value.toString();
+        }
+      }
+    }
+    var website = (item['website'] ?? item['login_uri'] ?? item['url'] ?? '').toString();
+    final uris = login['uris'];
+    if (website.isEmpty && uris is List && uris.isNotEmpty && uris.first is Map) {
+      website = (uris.first as Map)['uri']?.toString() ?? '';
+    }
+    if (website.isNotEmpty) fields['website'] = website;
+    final title = (item['title'] ?? item['name'] ?? 'Imported item').toString().trim();
+    if (title.isEmpty) throw const FormatException('An imported item has no title.');
+    return {
+      'id': 'import-' + DateTime.now().microsecondsSinceEpoch.toString() + '-' + index.toString(),
+      'type': type,
+      'fields': fields,
+      'title': title,
+      'username': (item['username'] ?? item['login_username'] ?? login['username'] ?? '').toString(),
+      'password': (item['password'] ?? item['login_password'] ?? login['password'] ?? '').toString(),
+      'notes': (item['notes'] ?? item['notesPlain'] ?? '').toString(),
+      'category': (item['category'] ?? item['folder'] ?? 'Uncategorized').toString(),
+      'favorite': item['favorite'] == true || item['favorite'] == 'true',
+    };
+  }
+
+  Map<String, dynamic> _portableAuthenticator(Map raw, int index) {
+    final code = Map<String, dynamic>.from(raw);
+    final secret = (code['secret'] ?? code['totp'] ?? '').toString()
+        .replaceAll(RegExp(r'[\s=-]'), '').toUpperCase();
+    final digits = int.tryParse((code['digits'] ?? 6).toString()) ?? 6;
+    final period = int.tryParse((code['period'] ?? 30).toString()) ?? 30;
+    if (!RegExp(r'^[A-Z2-7]{16,}$').hasMatch(secret) ||
+        digits < 6 || digits > 8 || period < 15 || period > 120) {
+      throw const FormatException('An imported authenticator code is invalid.');
+    }
+    return {
+      'id': 'import-totp-' + DateTime.now().microsecondsSinceEpoch.toString() + '-' + index.toString(),
+      'issuer': (code['issuer'] ?? 'Authenticator').toString(),
+      'account': (code['account'] ?? code['username'] ?? '').toString(),
+      'secret': secret,
+      'digits': digits,
+      'period': period,
+    };
+  }
+
+  Map<String, dynamic> _decodePortableJson(String source) {
+    final decoded = jsonDecode(source);
+    if (decoded is List) {
+      return {
+        'entries': decoded.asMap().entries
+            .map((item) => _portableEntry(item.value as Map, item.key)).toList(),
+        'authenticatorCodes': <Map<String, dynamic>>[],
+      };
+    }
+    if (decoded is! Map) {
+      throw const FormatException('JSON export must contain an object or array.');
+    }
+    if (decoded['format'] == '2password-portable-export' && decoded['version'] != 1) {
+      throw const FormatException('Unsupported 2Password export version.');
+    }
+    final entriesRaw = decoded['entries'] ?? decoded['items'] ?? decoded['logins'] ?? [];
+    final codesRaw = decoded['authenticatorCodes'] ?? decoded['authenticators'] ?? [];
+    if (entriesRaw is! List || codesRaw is! List) {
+      throw const FormatException('JSON export has invalid record lists.');
+    }
+    return {
+      'entries': entriesRaw.asMap().entries
+          .map((item) => _portableEntry(item.value as Map, item.key)).toList(),
+      'authenticatorCodes': codesRaw.asMap().entries
+          .map((item) => _portableAuthenticator(item.value as Map, item.key)).toList(),
+    };
+  }
+
+  Map<String, dynamic> _decodePortableCsv(String source) {
+    final rows = _parseCsv(source.replaceFirst('\uFEFF', ''));
+    if (rows.length < 2) throw const FormatException('CSV export is empty or missing records.');
+    final headers = rows.first.map((value) => value.trim().toLowerCase()).toList();
+    int indexOf(List<String> aliases) {
+      for (final alias in aliases) {
+        final index = headers.indexOf(alias);
+        if (index >= 0) return index;
+      }
+      return -1;
+    }
+    String valueAt(List<String> row, List<String> aliases) {
+      final index = indexOf(aliases);
+      return index >= 0 && index < row.length ? row[index] : '';
+    }
+    final items = <Map<String, dynamic>>[];
+    final codes = <Map<String, dynamic>>[];
+    for (final row in rows.skip(1)) {
+      final type = valueAt(row, ['type']).toLowerCase();
+      final secret = valueAt(row, ['secret', 'totp', 'login_totp']);
+      if (type == 'authenticator') {
+        if (secret.isNotEmpty) {
+          codes.add(_portableAuthenticator({
+            'issuer': valueAt(row, ['issuer']),
+            'account': valueAt(row, ['account', 'username', 'login_username']),
+            'secret': secret,
+            'digits': valueAt(row, ['digits']),
+            'period': valueAt(row, ['period']),
+          }, codes.length));
+        }
+        continue;
+      }
+      final name = valueAt(row, ['title', 'name']);
+      final username = valueAt(row, ['username', 'login_username', 'user']);
+      final password = valueAt(row, ['password', 'login_password']);
+      if (name.isEmpty && username.isEmpty && password.isEmpty) {
+        if (secret.isNotEmpty) {
+          codes.add(_portableAuthenticator({
+            'issuer': valueAt(row, ['issuer']),
+            'account': valueAt(row, ['account', 'username', 'login_username']),
+            'secret': secret,
+            'digits': valueAt(row, ['digits']),
+            'period': valueAt(row, ['period']),
+          }, codes.length));
+        }
+        continue;
+      }
+      final fields = <String, dynamic>{};
+      final rawFields = valueAt(row, ['fields_json']);
+      if (rawFields.isNotEmpty) {
+        final parsed = jsonDecode(rawFields);
+        if (parsed is! Map) throw const FormatException('CSV fields_json must contain an object.');
+        fields.addAll(Map<String, dynamic>.from(parsed));
+      }
+      final website = valueAt(row, ['website', 'url', 'login_uri', 'uri']);
+      if (website.isNotEmpty) fields['website'] = website;
+      final mappedType = switch (type) {
+        'securenote' => 'secureNote',
+        'identity' => 'identity',
+        'paymentcard' => 'paymentCard',
+        _ => 'login',
+      };
+      items.add(_portableEntry({
+        'type': mappedType,
+        'title': name.isEmpty ? 'Imported login' : name,
+        'username': username,
+        'password': password,
+        'notes': valueAt(row, ['notes', 'note']),
+        'category': valueAt(row, ['category', 'folder']),
+        'favorite': valueAt(row, ['favorite']) == 'true',
+        'fields': fields,
+      }, items.length));
+      if (secret.isNotEmpty) {
+        codes.add(_portableAuthenticator({
+          'issuer': valueAt(row, ['issuer']),
+          'account': valueAt(row, ['account', 'username', 'login_username']),
+          'secret': secret,
+          'digits': valueAt(row, ['digits']),
+          'period': valueAt(row, ['period']),
+        }, codes.length));
+      }
+    }
+    return {'entries': items, 'authenticatorCodes': codes};
+  }
+
+  Future<void> importPortableData(String format, List<int> bytes) async {
+    _requireUnlocked();
+    if (bytes.length > 25 * 1024 * 1024) {
+      throw const FormatException('Import file exceeds the 25 MB limit.');
+    }
+    final normalized = format.toLowerCase().replaceAll('.', '');
+    late final Map<String, dynamic> decoded;
+    if (normalized == 'zip') {
+      final archive = ZipDecoder().decodeBytes(bytes);
+      final expandedBytes = archive.files.fold<int>(0, (total, file) => total + file.size);
+      if (expandedBytes > 100 * 1024 * 1024) {
+        throw const FormatException('ZIP expands beyond the 100 MB import limit.');
+      }
+      ArchiveFile? findFile(String extension) {
+        for (final file in archive.files) {
+          if (file.isFile && file.name.toLowerCase().endsWith(extension)) return file;
+        }
+        return null;
+      }
+      final jsonFile = findFile('.json');
+      final csvFile = findFile('.csv');
+      if (jsonFile != null) {
+        decoded = _decodePortableJson(utf8.decode(jsonFile.content as List<int>));
+      } else if (csvFile != null) {
+        decoded = _decodePortableCsv(utf8.decode(csvFile.content as List<int>));
+      } else {
+        throw const FormatException('ZIP must contain a JSON or CSV export.');
+      }
+    } else if (normalized == 'json') {
+      decoded = _decodePortableJson(utf8.decode(bytes));
+    } else if (normalized == 'csv') {
+      decoded = _decodePortableCsv(utf8.decode(bytes));
+    } else {
+      throw const FormatException('Choose a CSV, JSON, or ZIP file.');
+    }
+    await _commitMutation(() {
+      entries.addAll(decoded['entries'] as List<Map<String, dynamic>>);
+      authenticatorCodes.addAll(decoded['authenticatorCodes'] as List<Map<String, dynamic>>);
+    });
+  }
+
+  Future<Uint8List> exportPortableZip() async {
+    final jsonBytes = utf8.encode(exportPortableJson());
+    final csvBytes = utf8.encode(exportPortableCsv());
+    final note = utf8.encode(
+      '2Password portable export. JSON and CSV contain unencrypted credentials. Keep this ZIP private.\n',
+    );
+    final archive = Archive()
+      ..addFile(ArchiveFile('2password.json', jsonBytes.length, jsonBytes))
+      ..addFile(ArchiveFile('2password.csv', csvBytes.length, csvBytes))
+      ..addFile(ArchiveFile('README.txt', note.length, note));
+    final encoded = ZipEncoder().encode(archive);
+    if (encoded == null) throw StateError('Could not encode portable ZIP.');
+    return Uint8List.fromList(encoded);
+  }
+
   Future<void> recoverEncryptedBackup({
     required String backup,
     required String backupPassword,
