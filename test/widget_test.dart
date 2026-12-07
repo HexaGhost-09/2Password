@@ -254,7 +254,7 @@ void main() {
     expect(tester.takeException(), isNull);
     for (final tabName in ['Generator', 'Codes', 'Monitor', 'Settings', 'Vault']) {
       await tester.tap(find.text(tabName).last);
-      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 250));
       expect(tester.takeException(), isNull, reason: '$tabName tab overflowed on a compact screen');
     }
     await tester.pumpWidget(const SizedBox.shrink());
