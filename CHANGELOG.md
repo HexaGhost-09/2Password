@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.1.7] - Unreleased
+
+### Added
+- Long-press vault items to enter multi-selection mode.
+- Select multiple visible vault items, select all visible items, and clear the selection.
+- Move selected items to Trash in one encrypted vault transaction.
+- Add or remove Favorites for multiple selected items in one transaction.
+- Confirm bulk deletion before moving items to Trash.
+
+
 ## [0.1.6] - Unreleased
 
 ### Added

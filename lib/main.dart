@@ -660,6 +660,67 @@ class _VaultHomeState extends State<VaultHome> with WidgetsBindingObserver {
   int tab = 0;
   bool _autofillResponded = false;
   bool _checkingAutofill = false;
+  final Set<String> _selectedEntryIds = <String>{};
+  bool get _selectionMode => _selectedEntryIds.isNotEmpty;
+
+  void _toggleEntrySelection(String id) {
+    setState(() {
+      if (!_selectedEntryIds.add(id)) _selectedEntryIds.remove(id);
+    });
+  }
+
+  void _selectAllVisible() {
+    setState(() {
+      final ids = visible.map((entry) => entry['id'] as String).toSet();
+      if (ids.isNotEmpty && ids.every((id) => _selectedEntryIds.contains(id))) {
+        _selectedEntryIds.removeAll(ids);
+      } else {
+        _selectedEntryIds.addAll(ids);
+      }
+    });
+  }
+
+  Future<void> _deleteSelectedEntries() async {
+    final ids = _selectedEntryIds.toList(growable: false);
+    if (ids.isEmpty) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text('Move ${ids.length} items to Trash?'),
+        content: const Text('You can restore these items from Trash later.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Move to Trash')),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    try {
+      await widget.service.deleteEntries(ids);
+      if (!mounted) return;
+      setState(_selectedEntryIds.clear);
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${ids.length} items moved to Trash.')));
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Could not move the selected items to Trash.')));
+    }
+  }
+
+  Future<void> _setSelectedFavorites(bool favorite) async {
+    final ids = _selectedEntryIds.toList(growable: false);
+    if (ids.isEmpty) return;
+    try {
+      await widget.service.setEntriesFavorite(ids, favorite);
+      if (mounted) {
+        setState(_selectedEntryIds.clear);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(favorite ? 'Items added to Favorites.' : 'Items removed from Favorites.')),
+        );
+      }
+    } catch (_) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Could not update the selected items.')));
+    }
+  }
 
   @override
   void initState() {
@@ -1169,6 +1230,7 @@ class _VaultHomeState extends State<VaultHome> with WidgetsBindingObserver {
               ),
             ),
             const SizedBox(height: 14),
+            if (_selectionMode) _selectionToolbar(),
             _recentNotifications(),
             const SizedBox(height: 18),
             const Text(
@@ -1297,6 +1359,26 @@ class _VaultHomeState extends State<VaultHome> with WidgetsBindingObserver {
     ],
   );
 
+  Widget _selectionToolbar() => Container(
+    margin: const EdgeInsets.only(bottom: 16),
+    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+    decoration: BoxDecoration(
+      color: accent.withValues(alpha: .10),
+      borderRadius: BorderRadius.circular(16),
+      border: Border.all(color: accent.withValues(alpha: .25)),
+    ),
+    child: Row(
+      children: [
+        Expanded(child: Text('${_selectedEntryIds.length} selected', style: const TextStyle(fontWeight: FontWeight.w700))),
+        IconButton(tooltip: 'Select all visible', onPressed: _selectAllVisible, icon: const Icon(Icons.select_all_rounded)),
+        IconButton(tooltip: 'Add to Favorites', onPressed: () => _setSelectedFavorites(true), icon: const Icon(Icons.star_outline_rounded)),
+        IconButton(tooltip: 'Remove from Favorites', onPressed: () => _setSelectedFavorites(false), icon: const Icon(Icons.star_rounded)),
+        IconButton(tooltip: 'Move selected to Trash', onPressed: _deleteSelectedEntries, icon: const Icon(Icons.delete_outline_rounded, color: Colors.redAccent)),
+        IconButton(tooltip: 'Clear selection', onPressed: () => setState(_selectedEntryIds.clear), icon: const Icon(Icons.close_rounded)),
+      ],
+    ),
+  );
+
   Widget _recentNotifications() {
     final recent = widget.service.recentPasswordNotifications.take(3).toList();
     return Container(
@@ -1395,12 +1477,16 @@ class _VaultHomeState extends State<VaultHome> with WidgetsBindingObserver {
     ),
   );
 
-  Widget _tile(Map<String, dynamic> e) => Material(
-    color: Theme.of(context).colorScheme.surface,
+  Widget _tile(Map<String, dynamic> e) {
+    final id = e['id'] as String;
+    final selected = _selectedEntryIds.contains(id);
+    return Material(
+    color: selected ? accent.withValues(alpha: .10) : Theme.of(context).colorScheme.surface,
     borderRadius: BorderRadius.circular(18),
     child: InkWell(
       borderRadius: BorderRadius.circular(18),
-      onTap: () => _details(e),
+      onLongPress: () => _toggleEntrySelection(id),
+      onTap: () => _selectionMode ? _toggleEntrySelection(id) : _details(e),
       child: Padding(
         padding: const EdgeInsets.all(14),
         child: Row(
@@ -1413,7 +1499,7 @@ class _VaultHomeState extends State<VaultHome> with WidgetsBindingObserver {
                 borderRadius: BorderRadius.circular(14),
               ),
               child: Icon(
-                _itemIcon(e['type']?.toString() ?? 'login'),
+                selected ? Icons.check_rounded : _itemIcon(e['type']?.toString() ?? 'login'),
                 color: accent,
               ),
             ),
@@ -1453,6 +1539,7 @@ class _VaultHomeState extends State<VaultHome> with WidgetsBindingObserver {
       ),
     ),
   );
+  }
 
   IconData _itemIcon(String type) => switch (type) {
     'secureNote' => Icons.note_alt_outlined,

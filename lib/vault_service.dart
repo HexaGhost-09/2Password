@@ -1226,13 +1226,34 @@ class VaultService extends ChangeNotifier {
     item['favorite'] = !(item['favorite'] as bool? ?? false);
   });
 
-  Future<void> deleteEntry(String id) => _commitMutation(() {
-    final index = entries.indexWhere((entry) => entry['id'] == id);
-    if (index < 0) throw StateError('Vault item no longer exists.');
-    final removed = Map<String, dynamic>.from(entries.removeAt(index));
-    removed['deletedAt'] = DateTime.now().toUtc().toIso8601String();
-    deletedEntries.insert(0, removed);
+  Future<void> deleteEntry(String id) => deleteEntries([id]);
+
+  Future<void> deleteEntries(Iterable<String> ids) => _commitMutation(() {
+    final selectedIds = ids.toSet();
+    if (selectedIds.isEmpty) return;
+    final selected = entries.where((entry) => selectedIds.contains(entry['id'])).toList();
+    if (selected.length != selectedIds.length) {
+      throw StateError('One or more selected vault items no longer exist.');
+    }
+    final deletedAt = DateTime.now().toUtc().toIso8601String();
+    entries.removeWhere((entry) => selectedIds.contains(entry['id']));
+    for (final entry in selected.reversed) {
+      deletedEntries.insert(0, {...entry, 'deletedAt': deletedAt});
+    }
   });
+
+  Future<void> setEntriesFavorite(Iterable<String> ids, bool favorite) =>
+      _commitMutation(() {
+        final selectedIds = ids.toSet();
+        if (selectedIds.isEmpty) return;
+        final selected = entries.where((entry) => selectedIds.contains(entry['id'])).toList();
+        if (selected.length != selectedIds.length) {
+          throw StateError('One or more selected vault items no longer exist.');
+        }
+        for (final entry in selected) {
+          entry['favorite'] = favorite;
+        }
+      });
 
   Future<void> restoreEntry(String id) => _commitMutation(() {
     final index = deletedEntries.indexWhere((entry) => entry['id'] == id);
