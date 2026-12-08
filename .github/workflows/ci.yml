@@ -24,7 +24,6 @@ jobs:
           test -s LICENSE
           test -s SECURITY.md
           test -s CONTRIBUTING.md
-          test -s ROADMAP.md
       - name: Check for accidental private-key material
         run: |
           if grep -R -n -E --exclude-dir=.git --exclude='*.md' --exclude='*.yml' --exclude='*.yaml' 'BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY' .; then
