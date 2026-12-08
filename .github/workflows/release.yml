@@ -1,4 +1,5 @@
 name: Release
+# Android SDK 37 is required by the Autofill plugin.
 on:
   push:
     branches: [main]
@@ -90,7 +91,7 @@ jobs:
           gradle_text = gradle.read_text()
           # flutter_autofill_service requires compileSdk 37 or newer.
           gradle_text, compile_sdk_changes = re.subn(
-              r"compileSdk\\s*=\\s*flutter\\.compileSdkVersion",
+              r"compileSdk\s*=\s*flutter\.compileSdkVersion",
               "compileSdk = 37",
               gradle_text,
           )
