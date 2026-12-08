@@ -689,8 +689,14 @@ class _VaultHomeState extends State<VaultHome> with WidgetsBindingObserver {
         title: Text('Move ${ids.length} items to Trash?'),
         content: const Text('You can restore these items from Trash later.'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Move to Trash')),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Move to Trash'),
+          ),
         ],
       ),
     );
@@ -699,10 +705,16 @@ class _VaultHomeState extends State<VaultHome> with WidgetsBindingObserver {
       await widget.service.deleteEntries(ids);
       if (!mounted) return;
       setState(_selectedEntryIds.clear);
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${ids.length} items moved to Trash.')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('${ids.length} items moved to Trash.')),
+      );
     } catch (_) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Could not move the selected items to Trash.')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Could not move the selected items to Trash.'),
+        ),
+      );
     }
   }
 
@@ -714,11 +726,20 @@ class _VaultHomeState extends State<VaultHome> with WidgetsBindingObserver {
       if (mounted) {
         setState(_selectedEntryIds.clear);
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(favorite ? 'Items added to Favorites.' : 'Items removed from Favorites.')),
+          SnackBar(
+            content: Text(
+              favorite
+                  ? 'Items added to Favorites.'
+                  : 'Items removed from Favorites.',
+            ),
+          ),
         );
       }
     } catch (_) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Could not update the selected items.')));
+      if (mounted)
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Could not update the selected items.')),
+        );
     }
   }
 
@@ -1369,12 +1390,40 @@ class _VaultHomeState extends State<VaultHome> with WidgetsBindingObserver {
     ),
     child: Row(
       children: [
-        Expanded(child: Text('${_selectedEntryIds.length} selected', style: const TextStyle(fontWeight: FontWeight.w700))),
-        IconButton(tooltip: 'Select all visible', onPressed: _selectAllVisible, icon: const Icon(Icons.select_all_rounded)),
-        IconButton(tooltip: 'Add to Favorites', onPressed: () => _setSelectedFavorites(true), icon: const Icon(Icons.star_outline_rounded)),
-        IconButton(tooltip: 'Remove from Favorites', onPressed: () => _setSelectedFavorites(false), icon: const Icon(Icons.star_rounded)),
-        IconButton(tooltip: 'Move selected to Trash', onPressed: _deleteSelectedEntries, icon: const Icon(Icons.delete_outline_rounded, color: Colors.redAccent)),
-        IconButton(tooltip: 'Clear selection', onPressed: () => setState(_selectedEntryIds.clear), icon: const Icon(Icons.close_rounded)),
+        Expanded(
+          child: Text(
+            '${_selectedEntryIds.length} selected',
+            style: const TextStyle(fontWeight: FontWeight.w700),
+          ),
+        ),
+        IconButton(
+          tooltip: 'Select all visible',
+          onPressed: _selectAllVisible,
+          icon: const Icon(Icons.select_all_rounded),
+        ),
+        IconButton(
+          tooltip: 'Add to Favorites',
+          onPressed: () => _setSelectedFavorites(true),
+          icon: const Icon(Icons.star_outline_rounded),
+        ),
+        IconButton(
+          tooltip: 'Remove from Favorites',
+          onPressed: () => _setSelectedFavorites(false),
+          icon: const Icon(Icons.star_rounded),
+        ),
+        IconButton(
+          tooltip: 'Move selected to Trash',
+          onPressed: _deleteSelectedEntries,
+          icon: const Icon(
+            Icons.delete_outline_rounded,
+            color: Colors.redAccent,
+          ),
+        ),
+        IconButton(
+          tooltip: 'Clear selection',
+          onPressed: () => setState(_selectedEntryIds.clear),
+          icon: const Icon(Icons.close_rounded),
+        ),
       ],
     ),
   );
@@ -1481,64 +1530,69 @@ class _VaultHomeState extends State<VaultHome> with WidgetsBindingObserver {
     final id = e['id'] as String;
     final selected = _selectedEntryIds.contains(id);
     return Material(
-    color: selected ? accent.withValues(alpha: .10) : Theme.of(context).colorScheme.surface,
-    borderRadius: BorderRadius.circular(18),
-    child: InkWell(
+      color: selected
+          ? accent.withValues(alpha: .10)
+          : Theme.of(context).colorScheme.surface,
       borderRadius: BorderRadius.circular(18),
-      onLongPress: () => _toggleEntrySelection(id),
-      onTap: () => _selectionMode ? _toggleEntrySelection(id) : _details(e),
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Row(
-          children: [
-            Container(
-              width: 44,
-              height: 44,
-              decoration: BoxDecoration(
-                color: accent.withValues(alpha: .12),
-                borderRadius: BorderRadius.circular(14),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(18),
+        onLongPress: () => _toggleEntrySelection(id),
+        onTap: () => _selectionMode ? _toggleEntrySelection(id) : _details(e),
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Row(
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: accent.withValues(alpha: .12),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Icon(
+                  selected
+                      ? Icons.check_rounded
+                      : _itemIcon(e['type']?.toString() ?? 'login'),
+                  color: accent,
+                ),
               ),
-              child: Icon(
-                selected ? Icons.check_rounded : _itemIcon(e['type']?.toString() ?? 'login'),
-                color: accent,
+              const SizedBox(width: 13),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      e['title'].toString(),
+                      style: const TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      _itemSubtitle(e),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 12, color: Colors.grey),
+                    ),
+                  ],
+                ),
               ),
-            ),
-            const SizedBox(width: 13),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    e['title'].toString(),
-                    style: const TextStyle(fontWeight: FontWeight.w700),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    _itemSubtitle(e),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 12, color: Colors.grey),
-                  ),
-                ],
+              IconButton(
+                tooltip: e['favorite'] == true
+                    ? 'Remove favorite'
+                    : 'Add favorite',
+                onPressed: () =>
+                    widget.service.toggleFavorite(e['id'] as String),
+                icon: Icon(
+                  e['favorite'] == true
+                      ? Icons.star_rounded
+                      : Icons.star_outline_rounded,
+                  color: e['favorite'] == true ? accent : null,
+                ),
               ),
-            ),
-            IconButton(
-              tooltip: e['favorite'] == true
-                  ? 'Remove favorite'
-                  : 'Add favorite',
-              onPressed: () => widget.service.toggleFavorite(e['id'] as String),
-              icon: Icon(
-                e['favorite'] == true
-                    ? Icons.star_rounded
-                    : Icons.star_outline_rounded,
-                color: e['favorite'] == true ? accent : null,
-              ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
-    ),
-  );
+    );
   }
 
   IconData _itemIcon(String type) => switch (type) {

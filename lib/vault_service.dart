@@ -1231,7 +1231,9 @@ class VaultService extends ChangeNotifier {
   Future<void> deleteEntries(Iterable<String> ids) => _commitMutation(() {
     final selectedIds = ids.toSet();
     if (selectedIds.isEmpty) return;
-    final selected = entries.where((entry) => selectedIds.contains(entry['id'])).toList();
+    final selected = entries
+        .where((entry) => selectedIds.contains(entry['id']))
+        .toList();
     if (selected.length != selectedIds.length) {
       throw StateError('One or more selected vault items no longer exist.');
     }
@@ -1246,7 +1248,9 @@ class VaultService extends ChangeNotifier {
       _commitMutation(() {
         final selectedIds = ids.toSet();
         if (selectedIds.isEmpty) return;
-        final selected = entries.where((entry) => selectedIds.contains(entry['id'])).toList();
+        final selected = entries
+            .where((entry) => selectedIds.contains(entry['id']))
+            .toList();
         if (selected.length != selectedIds.length) {
           throw StateError('One or more selected vault items no longer exist.');
         }
