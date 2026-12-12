@@ -12,6 +12,7 @@ import 'password_strength.dart';
 
 import 'totp_service.dart';
 import 'vault_service.dart';
+import 'platform/platform_profile.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -1114,55 +1115,127 @@ class _VaultHomeState extends State<VaultHome> with WidgetsBindingObserver {
       .toList();
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    body: SafeArea(
-      child: IndexedStack(
-        index: tab,
-        children: [
-          _vault(),
-          const GeneratorPanel(),
-          _authenticator(),
-          PasswordMonitorPage(service: widget.service),
-          _settings(),
-        ],
+  Widget build(BuildContext context) {
+    final profile = PlatformProfile.of(context);
+    final destinations = const [
+      NavigationDestination(
+        icon: Icon(Icons.grid_view_rounded),
+        label: 'Vault',
       ),
-    ),
-    floatingActionButton: tab == 0
-        ? FloatingActionButton(
-            backgroundColor: accent,
-            foregroundColor: const Color(0xFF17200F),
-            onPressed: _add,
-            child: const Icon(Icons.add_rounded),
-          )
-        : null,
-    bottomNavigationBar: NavigationBar(
-      backgroundColor: Colors.transparent,
-      selectedIndex: tab,
-      onDestinationSelected: (v) => setState(() => tab = v),
-      destinations: const [
-        NavigationDestination(
-          icon: Icon(Icons.grid_view_rounded),
-          label: 'Vault',
-        ),
-        NavigationDestination(
-          icon: Icon(Icons.auto_awesome_rounded),
-          label: 'Generator',
-        ),
-        NavigationDestination(
-          icon: Icon(Icons.shield_moon_outlined),
-          label: 'Codes',
-        ),
-        NavigationDestination(
-          icon: Icon(Icons.health_and_safety_outlined),
-          label: 'Monitor',
-        ),
-        NavigationDestination(
-          icon: Icon(Icons.tune_rounded),
-          label: 'Settings',
-        ),
-      ],
-    ),
-  );
+      NavigationDestination(
+        icon: Icon(Icons.auto_awesome_rounded),
+        label: 'Generator',
+      ),
+      NavigationDestination(
+        icon: Icon(Icons.shield_moon_outlined),
+        label: 'Codes',
+      ),
+      NavigationDestination(
+        icon: Icon(Icons.health_and_safety_outlined),
+        label: 'Monitor',
+      ),
+      NavigationDestination(
+        icon: Icon(Icons.tune_rounded),
+        label: 'Settings',
+      ),
+    ];
+    final pages = [
+      _vault(),
+      const GeneratorPanel(),
+      _authenticator(),
+      PasswordMonitorPage(service: widget.service),
+      _settings(),
+    ];
+    final content = IndexedStack(index: tab, children: pages);
+    final useSidebar = profile.navigationStyle == NavigationStyle.sidebar;
+    final extendedRail = profile.width >= 1200;
+
+    return Scaffold(
+      body: SafeArea(
+        child: useSidebar
+            ? Row(
+                children: [
+                  NavigationRail(
+                    backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+                    selectedIndex: tab,
+                    onDestinationSelected: (value) =>
+                        setState(() => tab = value),
+                    labelType: extendedRail
+                        ? NavigationRailLabelType.none
+                        : NavigationRailLabelType.all,
+                    extended: extendedRail,
+                    leading: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 20),
+                      child: extendedRail
+                          ? const Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(Icons.key_rounded, color: accent),
+                                SizedBox(width: 10),
+                                Text(
+                                  '2Password',
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                              ],
+                            )
+                          : const Icon(Icons.key_rounded, color: accent),
+                    ),
+                    destinations: const [
+                      NavigationRailDestination(
+                        icon: Icon(Icons.grid_view_rounded),
+                        label: Text('Vault'),
+                      ),
+                      NavigationRailDestination(
+                        icon: Icon(Icons.auto_awesome_rounded),
+                        label: Text('Generator'),
+                      ),
+                      NavigationRailDestination(
+                        icon: Icon(Icons.shield_moon_outlined),
+                        label: Text('Codes'),
+                      ),
+                      NavigationRailDestination(
+                        icon: Icon(Icons.health_and_safety_outlined),
+                        label: Text('Monitor'),
+                      ),
+                      NavigationRailDestination(
+                        icon: Icon(Icons.tune_rounded),
+                        label: Text('Settings'),
+                      ),
+                    ],
+                  ),
+                  const VerticalDivider(width: 1, thickness: 1),
+                  Expanded(
+                    child: Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 1440),
+                        child: content,
+                      ),
+                    ),
+                  ),
+                ],
+              )
+            : content,
+      ),
+      floatingActionButton: tab == 0
+          ? FloatingActionButton(
+              backgroundColor: accent,
+              foregroundColor: const Color(0xFF17200F),
+              onPressed: _add,
+              child: const Icon(Icons.add_rounded),
+            )
+          : null,
+      bottomNavigationBar: useSidebar
+          ? null
+          : NavigationBar(
+              backgroundColor: Colors.transparent,
+              selectedIndex: tab,
+              onDestinationSelected: (value) => setState(() => tab = value),
+              destinations: destinations,
+            ),
+    );
+  }
 
   Widget _vault() => CustomScrollView(
     slivers: [
