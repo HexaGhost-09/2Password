@@ -2665,35 +2665,41 @@ class _AppUpdateTileState extends State<_AppUpdateTile> {
   }
 
   @override
-  Widget build(BuildContext context) => Column(
-    children: [
-      ListTile(
-        leading: const Icon(Icons.system_update_alt),
-        title: const Text('App updates'),
-        subtitle: Text(
-          _error ??
-              (_release == null
-                  ? 'Check GitHub for the latest version'
-                  : _release!.hasUpdate
-                  ? 'Version ${_release!.version} is available'
-                  : 'You are using the latest version'),
+  Widget build(BuildContext context) {
+    final canInstallApk =
+        PlatformProfile.currentPlatform == AppPlatform.android;
+    return Column(
+      children: [
+        ListTile(
+          leading: const Icon(Icons.system_update_alt),
+          title: const Text('App updates'),
+          subtitle: Text(
+            _error ??
+                (_release == null
+                    ? 'Check GitHub for the latest version'
+                    : _release!.hasUpdate
+                    ? canInstallApk
+                        ? 'Version ${_release!.version} is available'
+                        : 'Android v${_release!.version} is available; this platform build is not published yet'
+                    : 'You are using the latest version'),
+          ),
+          trailing: _checking
+              ? const SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : _release?.hasUpdate == true && canInstallApk
+              ? TextButton(
+                  onPressed: _installing ? null : _install,
+                  child: Text(_installing ? 'Installing…' : 'Download'),
+                )
+              : TextButton(onPressed: _check, child: const Text('Check')),
         ),
-        trailing: _checking
-            ? const SizedBox(
-                width: 20,
-                height: 20,
-                child: CircularProgressIndicator(strokeWidth: 2),
-              )
-            : _release?.hasUpdate == true
-            ? TextButton(
-                onPressed: _installing ? null : _install,
-                child: Text(_installing ? 'Installing…' : 'Download'),
-              )
-            : TextButton(onPressed: _check, child: const Text('Check')),
-      ),
-      if (_installing) const LinearProgressIndicator(),
-    ],
-  );
+        if (_installing) const LinearProgressIndicator(),
+      ],
+    );
+  }
 }
 
 class _Details extends StatefulWidget {
@@ -3233,7 +3239,9 @@ class _NotificationsPageState extends State<NotificationsPage> {
       setState(() {
         updateAvailable = release.hasUpdate;
         updateMessage = release.hasUpdate
-            ? '2Password v${release.version} is available.'
+            ? PlatformProfile.currentPlatform == AppPlatform.android
+                ? '2Password v${release.version} is available.'
+                : 'Android v${release.version} is available; this platform build is not published yet.'
             : 'You are using the latest release.';
       });
       if (release.hasUpdate && mounted) {
