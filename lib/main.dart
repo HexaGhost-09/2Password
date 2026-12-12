@@ -603,7 +603,8 @@ class _AccessState extends State<AccessScreen> {
                             ),
                     ),
                   ),
-                  if (!setup && PlatformProfile.of(context).supportsBiometrics) ...[
+                  if (!setup &&
+                      PlatformProfile.of(context).supportsBiometrics) ...[
                     const SizedBox(height: 12),
                     FutureBuilder<bool>(
                       future: widget.service.biometricUnlockEnabled,
@@ -1150,10 +1151,7 @@ class _VaultHomeState extends State<VaultHome> with WidgetsBindingObserver {
         icon: Icon(Icons.health_and_safety_outlined),
         label: 'Monitor',
       ),
-      NavigationDestination(
-        icon: Icon(Icons.tune_rounded),
-        label: 'Settings',
-      ),
+      NavigationDestination(icon: Icon(Icons.tune_rounded), label: 'Settings'),
     ];
     final pages = [
       _vault(),
@@ -1190,9 +1188,7 @@ class _VaultHomeState extends State<VaultHome> with WidgetsBindingObserver {
                                 SizedBox(width: 10),
                                 Text(
                                   '2Password',
-                                  style: TextStyle(
-                                    fontWeight: FontWeight.w800,
-                                  ),
+                                  style: TextStyle(fontWeight: FontWeight.w800),
                                 ),
                               ],
                             )
@@ -2278,113 +2274,115 @@ class _VaultHomeState extends State<VaultHome> with WidgetsBindingObserver {
       !PlatformProfile.of(context).supportsBiometrics
       ? const SizedBox.shrink()
       : FutureBuilder<bool>(
-    future: widget.service.biometricUnlockEnabled,
-    builder: (context, snapshot) => ListTile(
-      contentPadding: const EdgeInsets.symmetric(horizontal: 12),
-      leading: const Icon(Icons.fingerprint),
-      title: const Text('Biometric unlock'),
-      subtitle: Text(
-        snapshot.data == true
-            ? 'Enabled · Protected by device secure storage'
-            : 'Use fingerprint or device authentication',
-      ),
-      trailing: snapshot.connectionState == ConnectionState.waiting
-          ? const SizedBox(
-              width: 18,
-              height: 18,
-              child: CircularProgressIndicator(strokeWidth: 2),
-            )
-          : TextButton(
-              onPressed: () async {
-                try {
-                  if (snapshot.data == true) {
-                    await widget.service.disableBiometricUnlock();
-                  } else {
-                    await widget.service.enableBiometricUnlock();
-                  }
-                  if (mounted) setState(() {});
-                } catch (_) {
-                  if (mounted)
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text(
-                          'Biometric setup failed. Check your device lock and biometrics.',
-                        ),
-                      ),
-                    );
-                }
-              },
-              child: Text(snapshot.data == true ? 'Disable' : 'Enable'),
+          future: widget.service.biometricUnlockEnabled,
+          builder: (context, snapshot) => ListTile(
+            contentPadding: const EdgeInsets.symmetric(horizontal: 12),
+            leading: const Icon(Icons.fingerprint),
+            title: const Text('Biometric unlock'),
+            subtitle: Text(
+              snapshot.data == true
+                  ? 'Enabled · Protected by device secure storage'
+                  : 'Use fingerprint or device authentication',
             ),
-    ),
-  );
+            trailing: snapshot.connectionState == ConnectionState.waiting
+                ? const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : TextButton(
+                    onPressed: () async {
+                      try {
+                        if (snapshot.data == true) {
+                          await widget.service.disableBiometricUnlock();
+                        } else {
+                          await widget.service.enableBiometricUnlock();
+                        }
+                        if (mounted) setState(() {});
+                      } catch (_) {
+                        if (mounted)
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text(
+                                'Biometric setup failed. Check your device lock and biometrics.',
+                              ),
+                            ),
+                          );
+                      }
+                    },
+                    child: Text(snapshot.data == true ? 'Disable' : 'Enable'),
+                  ),
+          ),
+        );
 
   Widget _autofillSaveSettingsTile() =>
       PlatformProfile.currentPlatform != AppPlatform.android
       ? const SizedBox.shrink()
       : FutureBuilder<AutofillPreferences>(
-    future: AutofillService().preferences,
-    builder: (context, snapshot) => SwitchListTile(
-      contentPadding: const EdgeInsets.symmetric(horizontal: 12),
-      secondary: const Icon(Icons.save_outlined),
-      title: const Text('Offer to save new logins'),
-      subtitle: const Text(
-        'Show an in-app review when Android detects a new login.',
-      ),
-      value: snapshot.data?.enableSaving ?? true,
-      onChanged: snapshot.hasData
-          ? (enabled) async {
-              try {
-                await AutofillService().setPreferences(
-                  snapshot.data!.copyWith(enableSaving: enabled),
-                );
-                if (mounted) setState(() {});
-              } catch (_) {
-                if (mounted)
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text(
-                        'Could not update the Autofill save preference.',
-                      ),
-                    ),
-                  );
-              }
-            }
-          : null,
-    ),
-  );
+          future: AutofillService().preferences,
+          builder: (context, snapshot) => SwitchListTile(
+            contentPadding: const EdgeInsets.symmetric(horizontal: 12),
+            secondary: const Icon(Icons.save_outlined),
+            title: const Text('Offer to save new logins'),
+            subtitle: const Text(
+              'Show an in-app review when Android detects a new login.',
+            ),
+            value: snapshot.data?.enableSaving ?? true,
+            onChanged: snapshot.hasData
+                ? (enabled) async {
+                    try {
+                      await AutofillService().setPreferences(
+                        snapshot.data!.copyWith(enableSaving: enabled),
+                      );
+                      if (mounted) setState(() {});
+                    } catch (_) {
+                      if (mounted)
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text(
+                              'Could not update the Autofill save preference.',
+                            ),
+                          ),
+                        );
+                    }
+                  }
+                : null,
+          ),
+        );
 
   Widget _autofillSettingsTile() =>
       PlatformProfile.currentPlatform != AppPlatform.android
       ? const SizedBox.shrink()
       : FutureBuilder<AutofillServiceStatus>(
-    future: AutofillService().status,
-    builder: (context, snapshot) => ListTile(
-      contentPadding: const EdgeInsets.symmetric(horizontal: 12),
-      leading: const Icon(Icons.password_rounded),
-      title: const Text('Android Autofill'),
-      subtitle: Text(
-        snapshot.data == AutofillServiceStatus.enabled
-            ? 'Enabled · Select 2Password in Android settings'
-            : 'Use saved logins in supported apps and browsers',
-      ),
-      trailing: TextButton(
-        onPressed: () async {
-          try {
-            await AutofillService().requestSetAutofillService();
-          } catch (_) {
-            if (mounted)
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('Could not open Android Autofill settings.'),
-                ),
-              );
-          }
-        },
-        child: const Text('Open'),
-      ),
-    ),
-  );
+          future: AutofillService().status,
+          builder: (context, snapshot) => ListTile(
+            contentPadding: const EdgeInsets.symmetric(horizontal: 12),
+            leading: const Icon(Icons.password_rounded),
+            title: const Text('Android Autofill'),
+            subtitle: Text(
+              snapshot.data == AutofillServiceStatus.enabled
+                  ? 'Enabled · Select 2Password in Android settings'
+                  : 'Use saved logins in supported apps and browsers',
+            ),
+            trailing: TextButton(
+              onPressed: () async {
+                try {
+                  await AutofillService().requestSetAutofillService();
+                } catch (_) {
+                  if (mounted)
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text(
+                          'Could not open Android Autofill settings.',
+                        ),
+                      ),
+                    );
+                }
+              },
+              child: const Text('Open'),
+            ),
+          ),
+        );
 }
 
 class BackupRecoveryPage extends StatefulWidget {
@@ -2679,8 +2677,8 @@ class _AppUpdateTileState extends State<_AppUpdateTile> {
                     ? 'Check GitHub for the latest version'
                     : _release!.hasUpdate
                     ? canInstallApk
-                        ? 'Version ${_release!.version} is available'
-                        : 'Android v${_release!.version} is available; this platform build is not published yet'
+                          ? 'Version ${_release!.version} is available'
+                          : 'Android v${_release!.version} is available; this platform build is not published yet'
                     : 'You are using the latest version'),
           ),
           trailing: _checking
@@ -3240,8 +3238,8 @@ class _NotificationsPageState extends State<NotificationsPage> {
         updateAvailable = release.hasUpdate;
         updateMessage = release.hasUpdate
             ? PlatformProfile.currentPlatform == AppPlatform.android
-                ? '2Password v${release.version} is available.'
-                : 'Android v${release.version} is available; this platform build is not published yet.'
+                  ? '2Password v${release.version} is available.'
+                  : 'Android v${release.version} is available; this platform build is not published yet.'
             : 'You are using the latest release.';
       });
       if (release.hasUpdate && mounted) {

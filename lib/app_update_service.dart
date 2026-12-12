@@ -3,7 +3,8 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:package_info_plus/package_info_plus.dart';
 import 'platform/update_installer_stub.dart'
-    if (dart.library.io) 'platform/update_installer_io.dart' as installer;
+    if (dart.library.io) 'platform/update_installer_io.dart'
+    as installer;
 
 class AppRelease {
   const AppRelease({
@@ -87,10 +88,7 @@ class AppUpdateService {
     if (response.statusCode != 200 || response.bodyBytes.isEmpty) {
       throw StateError('Could not download the update APK.');
     }
-    await installer.installAndroidApk(
-      release.apkUrl,
-      release.version,
-    );
+    await installer.installAndroidApk(release.apkUrl, release.version);
   }
 
   void dispose() => _client.close();

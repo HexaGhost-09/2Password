@@ -12,7 +12,10 @@ Future<void> installAndroidApk(String url, String version) async {
     final request = await client.getUrl(Uri.parse(url));
     final response = await request.close();
     if (response.statusCode != HttpStatus.ok) {
-      throw HttpException('Could not download the update APK.', uri: Uri.parse(url));
+      throw HttpException(
+        'Could not download the update APK.',
+        uri: Uri.parse(url),
+      );
     }
     final bytes = await response.fold<List<int>>(
       <int>[],
