@@ -32,11 +32,13 @@ class PlatformProfile {
   bool get isMobile =>
       platform == AppPlatform.android || platform == AppPlatform.ios;
 
-  bool get isTablet => formFactor == AppFormFactor.medium;
+  bool get isMediumWindow => formFactor == AppFormFactor.medium;
   bool get isExpanded => formFactor == AppFormFactor.expanded;
 
   NavigationStyle get navigationStyle {
-    if (isDesktop || isExpanded) return NavigationStyle.sidebar;
+    if (isDesktop || formFactor != AppFormFactor.compact) {
+      return NavigationStyle.sidebar;
+    }
     if (isApple) return NavigationStyle.nativeStack;
     return NavigationStyle.bottomBar;
   }
