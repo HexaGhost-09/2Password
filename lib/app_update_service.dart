@@ -1,10 +1,9 @@
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:http/http.dart' as http;
-import 'package:open_filex/open_filex.dart';
 import 'package:package_info_plus/package_info_plus.dart';
-import 'package:path_provider/path_provider.dart';
+import 'platform/update_installer_stub.dart'
+    if (dart.library.io) 'platform/update_installer_io.dart' as installer;
 
 class AppRelease {
   const AppRelease({
@@ -35,7 +34,7 @@ class AppUpdateService {
       },
     );
     if (response.statusCode != 200)
-      throw HttpException('GitHub returned ${response.statusCode}.');
+      throw StateError('GitHub returned ${response.statusCode}.');
     final data = jsonDecode(response.body) as Map<String, dynamic>;
     final tag = (data['tag_name'] as String? ?? '').replaceFirst(
       RegExp(r'^v'),
@@ -86,18 +85,12 @@ class AppUpdateService {
   Future<void> downloadAndInstall(AppRelease release) async {
     final response = await _client.get(Uri.parse(release.apkUrl));
     if (response.statusCode != 200 || response.bodyBytes.isEmpty) {
-      throw HttpException('Could not download the update APK.');
+      throw StateError('Could not download the update APK.');
     }
-    final directory = await getTemporaryDirectory();
-    final file = File(
-      '${directory.path}/2Password-${release.version}-android.apk',
+    await installer.installAndroidApk(
+      release.apkUrl,
+      release.version,
     );
-    await file.writeAsBytes(response.bodyBytes, flush: true);
-    final result = await OpenFilex.open(
-      file.path,
-      type: 'application/vnd.android.package-archive',
-    );
-    if (result.type != ResultType.done) throw StateError(result.message);
   }
 
   void dispose() => _client.close();
