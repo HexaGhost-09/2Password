@@ -35,6 +35,26 @@ class PlatformProfile {
   bool get isMediumWindow => formFactor == AppFormFactor.medium;
   bool get isExpanded => formFactor == AppFormFactor.expanded;
 
+  /// Native integrations are exposed only where the plugin has a real
+  /// platform implementation. Unsupported features must be hidden or replaced.
+  bool get supportsAndroidAutofill => platform == AppPlatform.android;
+
+  bool get supportsCameraQr =>
+      platform == AppPlatform.android ||
+      platform == AppPlatform.ios ||
+      platform == AppPlatform.macos ||
+      platform == AppPlatform.web;
+
+  bool get supportsBiometrics =>
+      platform == AppPlatform.android ||
+      platform == AppPlatform.ios ||
+      platform == AppPlatform.macos ||
+      platform == AppPlatform.windows;
+
+  bool get supportsAndroidApkInstall => platform == AppPlatform.android;
+
+  bool get supportsFileImportExport => platform != AppPlatform.fuchsia;
+
   NavigationStyle get navigationStyle {
     if (isDesktop || formFactor != AppFormFactor.compact) {
       return NavigationStyle.sidebar;
