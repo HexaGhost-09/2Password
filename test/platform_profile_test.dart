@@ -4,7 +4,10 @@ import 'package:app/platform/platform_profile.dart';
 void main() {
   group('PlatformProfile', () {
     test('uses compact layout below 600 logical pixels', () {
-      final profile = PlatformProfile.fromWidth(599, platform: AppPlatform.android);
+      final profile = PlatformProfile.fromWidth(
+        599,
+        platform: AppPlatform.android,
+      );
       expect(profile.formFactor, AppFormFactor.compact);
       expect(profile.navigationStyle, NavigationStyle.bottomBar);
     });
@@ -17,14 +20,20 @@ void main() {
     });
 
     test('uses expanded layout from 1024 logical pixels', () {
-      final profile = PlatformProfile.fromWidth(1280, platform: AppPlatform.windows);
+      final profile = PlatformProfile.fromWidth(
+        1280,
+        platform: AppPlatform.windows,
+      );
       expect(profile.formFactor, AppFormFactor.expanded);
       expect(profile.isDesktop, isTrue);
       expect(profile.navigationStyle, NavigationStyle.sidebar);
     });
 
     test('web uses sidebar on wide windows', () {
-      final profile = PlatformProfile.fromWidth(1440, platform: AppPlatform.web);
+      final profile = PlatformProfile.fromWidth(
+        1440,
+        platform: AppPlatform.web,
+      );
       expect(profile.platform, AppPlatform.web);
       expect(profile.navigationStyle, NavigationStyle.sidebar);
     });

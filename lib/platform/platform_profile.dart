@@ -55,10 +55,7 @@ class PlatformProfile {
     };
   }
 
-  factory PlatformProfile.fromWidth(
-    double width, {
-    AppPlatform? platform,
-  }) {
+  factory PlatformProfile.fromWidth(double width, {AppPlatform? platform}) {
     final formFactor = width < 600
         ? AppFormFactor.compact
         : width < 1024
