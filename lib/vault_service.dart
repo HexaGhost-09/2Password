@@ -60,8 +60,11 @@ class SecureBiometricKeyStorage implements BiometricKeyStorage {
   SecureBiometricKeyStorage()
     : _protected = FlutterSecureStorage(
         aOptions: AndroidOptions(storageNamespace: '2password_biometric'),
+        mOptions: const MacOsOptions(usesDataProtectionKeychain: false),
       ),
-      _settings = const FlutterSecureStorage();
+      _settings = const FlutterSecureStorage(
+        mOptions: MacOsOptions(usesDataProtectionKeychain: false),
+      );
 
   final FlutterSecureStorage _protected;
   final FlutterSecureStorage _settings;
