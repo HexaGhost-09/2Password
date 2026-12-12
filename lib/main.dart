@@ -1041,7 +1041,8 @@ class _VaultHomeState extends State<VaultHome> with WidgetsBindingObserver {
   );
 
   Future<void> _respondToAutofill() async {
-    if (_autofillResponded ||
+    if (PlatformProfile.currentPlatform != AppPlatform.android ||
+        _autofillResponded ||
         _checkingAutofill ||
         !mounted ||
         !widget.service.isUnlocked)
@@ -2314,7 +2315,10 @@ class _VaultHomeState extends State<VaultHome> with WidgetsBindingObserver {
     ),
   );
 
-  Widget _autofillSaveSettingsTile() => FutureBuilder<AutofillPreferences>(
+  Widget _autofillSaveSettingsTile() =>
+      PlatformProfile.currentPlatform != AppPlatform.android
+      ? const SizedBox.shrink()
+      : FutureBuilder<AutofillPreferences>(
     future: AutofillService().preferences,
     builder: (context, snapshot) => SwitchListTile(
       contentPadding: const EdgeInsets.symmetric(horizontal: 12),
@@ -2346,7 +2350,10 @@ class _VaultHomeState extends State<VaultHome> with WidgetsBindingObserver {
     ),
   );
 
-  Widget _autofillSettingsTile() => FutureBuilder<AutofillServiceStatus>(
+  Widget _autofillSettingsTile() =>
+      PlatformProfile.currentPlatform != AppPlatform.android
+      ? const SizedBox.shrink()
+      : FutureBuilder<AutofillServiceStatus>(
     future: AutofillService().status,
     builder: (context, snapshot) => ListTile(
       contentPadding: const EdgeInsets.symmetric(horizontal: 12),
