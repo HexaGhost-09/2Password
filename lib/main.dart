@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
+import 'package:flutter/cupertino.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:file_picker/file_picker.dart';
@@ -16,18 +18,24 @@ import 'platform/platform_profile.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
-  SystemChrome.setSystemUIOverlayStyle(
-    const SystemUiOverlayStyle(
-      statusBarColor: Colors.transparent,
-      statusBarIconBrightness: Brightness.light,
-      statusBarBrightness: Brightness.dark,
-      systemNavigationBarColor: Colors.transparent,
-      systemNavigationBarDividerColor: Colors.transparent,
-      systemNavigationBarIconBrightness: Brightness.light,
-      systemNavigationBarContrastEnforced: false,
-    ),
-  );
+  // System UI overlays are a mobile concern. Calling this channel on web or
+  // desktop can throw MissingPluginException during startup.
+  if (!kIsWeb &&
+      (defaultTargetPlatform == TargetPlatform.android ||
+          defaultTargetPlatform == TargetPlatform.iOS)) {
+    SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+    SystemChrome.setSystemUIOverlayStyle(
+      const SystemUiOverlayStyle(
+        statusBarColor: Colors.transparent,
+        statusBarIconBrightness: Brightness.light,
+        statusBarBrightness: Brightness.dark,
+        systemNavigationBarColor: Colors.transparent,
+        systemNavigationBarDividerColor: Colors.transparent,
+        systemNavigationBarIconBrightness: Brightness.light,
+        systemNavigationBarContrastEnforced: false,
+      ),
+    );
+  }
   runApp(const TwoPasswordApp());
 }
 
@@ -180,6 +188,13 @@ class _AppState extends State<TwoPasswordApp> with WidgetsBindingObserver {
         debugShowCheckedModeBanner: false,
         theme: ThemeData(
           useMaterial3: true,
+          platform: defaultTargetPlatform,
+          pageTransitionsTheme: const PageTransitionsTheme(
+            builders: {
+              TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+              TargetPlatform.macOS: CupertinoPageTransitionsBuilder(),
+            },
+          ),
           brightness: Brightness.dark,
           scaffoldBackgroundColor: const Color(0xFF10120F),
           colorScheme: ColorScheme.fromSeed(
@@ -1228,6 +1243,35 @@ class _VaultHomeState extends State<VaultHome> with WidgetsBindingObserver {
           : null,
       bottomNavigationBar: useSidebar
           ? null
+          : profile.platform == AppPlatform.ios
+          ? CupertinoTabBar(
+              currentIndex: tab,
+              onTap: (value) => setState(() => tab = value),
+              activeColor: accent,
+              backgroundColor: Theme.of(context).colorScheme.surface,
+              items: const [
+                BottomNavigationBarItem(
+                  icon: Icon(Icons.grid_view_rounded),
+                  label: 'Vault',
+                ),
+                BottomNavigationBarItem(
+                  icon: Icon(Icons.auto_awesome_rounded),
+                  label: 'Generator',
+                ),
+                BottomNavigationBarItem(
+                  icon: Icon(Icons.shield_moon_outlined),
+                  label: 'Codes',
+                ),
+                BottomNavigationBarItem(
+                  icon: Icon(Icons.health_and_safety_outlined),
+                  label: 'Monitor',
+                ),
+                BottomNavigationBarItem(
+                  icon: Icon(Icons.tune_rounded),
+                  label: 'Settings',
+                ),
+              ],
+            )
           : NavigationBar(
               backgroundColor: Colors.transparent,
               selectedIndex: tab,
