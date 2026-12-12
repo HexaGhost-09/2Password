@@ -603,7 +603,7 @@ class _AccessState extends State<AccessScreen> {
                             ),
                     ),
                   ),
-                  if (!setup) ...[
+                  if (!setup && PlatformProfile.of(context).supportsBiometrics) ...[
                     const SizedBox(height: 12),
                     FutureBuilder<bool>(
                       future: widget.service.biometricUnlockEnabled,
@@ -1789,12 +1789,13 @@ class _VaultHomeState extends State<VaultHome> with WidgetsBindingObserver {
                 Icons.credit_card_outlined,
               ),
               const Divider(),
-              ListTile(
-                leading: const Icon(Icons.qr_code_scanner, color: accent),
-                title: const Text('Scan authenticator code'),
-                subtitle: const Text('Add a TOTP code from a QR code'),
-                onTap: () => Navigator.pop(sheet, 'scanAuthenticator'),
-              ),
+              if (PlatformProfile.of(context).supportsCameraQr)
+                ListTile(
+                  leading: const Icon(Icons.qr_code_scanner, color: accent),
+                  title: const Text('Scan authenticator code'),
+                  subtitle: const Text('Add a TOTP code from a QR code'),
+                  onTap: () => Navigator.pop(sheet, 'scanAuthenticator'),
+                ),
             ],
           ),
         ),
@@ -2273,7 +2274,10 @@ class _VaultHomeState extends State<VaultHome> with WidgetsBindingObserver {
   int _appIdleTimeout(BuildContext context) =>
       context.findAncestorStateOfType<_AppState>()?._idleTimeoutMinutes ?? 5;
 
-  Widget _biometricSettingsTile() => FutureBuilder<bool>(
+  Widget _biometricSettingsTile() =>
+      !PlatformProfile.of(context).supportsBiometrics
+      ? const SizedBox.shrink()
+      : FutureBuilder<bool>(
     future: widget.service.biometricUnlockEnabled,
     builder: (context, snapshot) => ListTile(
       contentPadding: const EdgeInsets.symmetric(horizontal: 12),
@@ -2281,7 +2285,7 @@ class _VaultHomeState extends State<VaultHome> with WidgetsBindingObserver {
       title: const Text('Biometric unlock'),
       subtitle: Text(
         snapshot.data == true
-            ? 'Enabled · Android Keystore protected'
+            ? 'Enabled · Protected by device secure storage'
             : 'Use fingerprint or device authentication',
       ),
       trailing: snapshot.connectionState == ConnectionState.waiting
@@ -3374,18 +3378,22 @@ class _AuthenticatorPanelState extends State<AuthenticatorPanel> {
         const SizedBox(height: 14),
         Row(
           children: [
-            Expanded(
-              child: FilledButton.icon(
-                onPressed: _scan,
-                icon: const Icon(Icons.qr_code_scanner),
-                label: const Text('Scan QR code'),
+            if (PlatformProfile.of(context).supportsCameraQr) ...[
+              Expanded(
+                child: FilledButton.icon(
+                  onPressed: _scan,
+                  icon: const Icon(Icons.qr_code_scanner),
+                  label: const Text('Scan QR code'),
+                ),
               ),
-            ),
-            const SizedBox(width: 10),
-            OutlinedButton.icon(
-              onPressed: _manual,
-              icon: const Icon(Icons.add),
-              label: const Text('Add manually'),
+              const SizedBox(width: 10),
+            ],
+            Expanded(
+              child: OutlinedButton.icon(
+                onPressed: _manual,
+                icon: const Icon(Icons.add),
+                label: const Text('Add manually'),
+              ),
             ),
           ],
         ),
