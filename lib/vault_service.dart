@@ -15,7 +15,10 @@ abstract interface class VaultStorage {
 }
 
 class SecureVaultStorage implements VaultStorage {
-  SecureVaultStorage() : _storage = FlutterSecureStorage();
+  SecureVaultStorage()
+    : _storage = const FlutterSecureStorage(
+        mOptions: MacOsOptions(usesDataProtectionKeychain: false),
+      );
   final FlutterSecureStorage _storage;
   static const _key = '2password.encrypted.vault.v1';
 
@@ -38,7 +41,8 @@ class LocalBiometricAuthenticator implements BiometricAuthenticator {
   Future<bool> authenticate({required String reason}) =>
       _authentication.authenticate(
         localizedReason: reason,
-        biometricOnly: true,
+        // Windows Hello does not expose a biometric-only mode.
+        biometricOnly: defaultTargetPlatform != TargetPlatform.windows,
         persistAcrossBackgrounding: true,
       );
 }
@@ -50,8 +54,8 @@ abstract interface class BiometricKeyStorage {
   Future<void> delete();
 }
 
-/// The derived vault key is stored in a separate Android Keystore-backed
-/// encrypted namespace. Access is gated by a fresh system biometric challenge.
+/// The derived vault key is stored in a separate platform-secure namespace.
+/// Access is gated by a fresh system authentication challenge.
 class SecureBiometricKeyStorage implements BiometricKeyStorage {
   SecureBiometricKeyStorage()
     : _protected = FlutterSecureStorage(
@@ -119,7 +123,9 @@ class VaultService extends ChangeNotifier {
        );
 
   final VaultStorage _storage;
-  final FlutterSecureStorage _preferences = const FlutterSecureStorage();
+  final FlutterSecureStorage _preferences = const FlutterSecureStorage(
+    mOptions: MacOsOptions(usesDataProtectionKeychain: false),
+  );
   static const _idleTimeoutKey = '2password.security.idle-timeout-minutes.v1';
   static const _onboardingKey = '2password.onboarding.completed.v1';
   Future<bool> shouldShowOnboarding() async =>
