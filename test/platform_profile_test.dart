@@ -12,8 +12,8 @@ void main() {
     test('uses medium layout from 600 to 1023 logical pixels', () {
       final profile = PlatformProfile.fromWidth(800, platform: AppPlatform.ios);
       expect(profile.formFactor, AppFormFactor.medium);
-      expect(profile.isTablet, isTrue);
-      expect(profile.navigationStyle, NavigationStyle.nativeStack);
+      expect(profile.isMediumWindow, isTrue);
+      expect(profile.navigationStyle, NavigationStyle.sidebar);
     });
 
     test('uses expanded layout from 1024 logical pixels', () {
