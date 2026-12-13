@@ -8,6 +8,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'platform/ios_shared_vault.dart';
+import 'passkey_migration_service.dart';
 import 'package:local_auth/local_auth.dart';
 
 abstract interface class VaultStorage {
@@ -220,6 +221,8 @@ class VaultService extends ChangeNotifier {
   List<Map<String, dynamic>> entries = [];
   List<Map<String, dynamic>> deletedEntries = [];
   List<Map<String, dynamic>> authenticatorCodes = [];
+  List<Map<String, dynamic>> passkeys = [];
+  final PasskeyMigrationService _passkeyMigration = PasskeyMigrationService();
   List<Map<String, String>> recentPasswordNotifications = [];
   List<int>? _key;
 
@@ -244,6 +247,7 @@ class VaultService extends ChangeNotifier {
     entries = [];
     deletedEntries = [];
     authenticatorCodes = [];
+    passkeys = [];
     try {
       await _persist(salt);
       if (defaultTargetPlatform == TargetPlatform.iOS) {
@@ -360,6 +364,11 @@ class VaultService extends ChangeNotifier {
                 .map((item) => Map<String, dynamic>.from(item as Map))
                 .toList())
           : <Map<String, dynamic>>[];
+      final restoredPasskeys = decoded is Map && decoded['passkeys'] is List
+          ? (decoded['passkeys'] as List)
+                .map((item) => Map<String, dynamic>.from(item as Map))
+                .toList()
+          : <Map<String, dynamic>>[];
       final restoredEntries = rawEntries.map((item) {
         final entry = Map<String, dynamic>.from(item as Map);
         entry['category'] = (entry['category'] as String?) ?? 'Uncategorized';
@@ -403,6 +412,7 @@ class VaultService extends ChangeNotifier {
       entries = restoredEntries;
       deletedEntries = restoredDeleted;
       authenticatorCodes = restoredCodes;
+      passkeys = restoredPasskeys;
       hasVault = true;
       isUnlocked = true;
       notifyListeners();
@@ -448,6 +458,9 @@ class VaultService extends ChangeNotifier {
           'entries': entries,
           'deletedEntries': deletedEntries,
           'authenticatorCodes': authenticatorCodes,
+      'passkeys': passkeys,
+        'passkeys': passkeys,
+          'passkeys': passkeys,
         }),
       ),
       secretKey: SecretKey(key),
@@ -559,6 +572,7 @@ class VaultService extends ChangeNotifier {
         decoded['schemaVersion'] != 1 ||
         decoded['entries'] is! List ||
         decoded['authenticatorCodes'] is! List ||
+        (decoded['passkeys'] != null && decoded['passkeys'] is! List) ||
         (decoded['deletedEntries'] != null &&
             decoded['deletedEntries'] is! List)) {
       throw const FormatException('Backup contents are invalid.');
@@ -635,6 +649,17 @@ class VaultService extends ChangeNotifier {
       'entries': restoredEntries,
       'deletedEntries': restoredDeleted,
       'authenticatorCodes': restoredCodes,
+      'passkeys': ((decoded['passkeys'] as List?) ?? []).map((item) {
+        if (item is! Map) throw const FormatException('Invalid passkey record.');
+        final passkey = Map<String, dynamic>.from(item);
+        for (final field in ['id', 'title', 'rpId', 'credentialId', 'username', 'userDisplayName', 'userHandle', 'privateKeyPkcs8']) {
+          if (passkey[field] is! String || (passkey[field] as String).isEmpty) {
+            throw const FormatException('A passkey record is incomplete.');
+          }
+        }
+        passkey['signCount'] = passkey['signCount'] is int && passkey['signCount'] >= 0 ? passkey['signCount'] : 0;
+        return passkey;
+      }).toList(),
     };
   }
 
@@ -650,7 +675,40 @@ class VaultService extends ChangeNotifier {
       deletedEntries = restored['deletedEntries'] as List<Map<String, dynamic>>;
       authenticatorCodes =
           restored['authenticatorCodes'] as List<Map<String, dynamic>>;
+      passkeys = restored['passkeys'] as List<Map<String, dynamic>>;
     });
+  }
+
+  /// Creates an interoperable FIDO CXF 1.0 passkey export.
+  /// Passkey private keys remain inside this encrypted vault until the caller
+  /// explicitly initiates a user-authorized credential exchange.
+  String exportPasskeysCxf({
+    required String accountUsername,
+    required String accountEmail,
+  }) {
+    _requireUnlocked();
+    return _passkeyMigration.exportCxf(
+      passkeys: passkeys,
+      accountUsername: accountUsername,
+      accountEmail: accountEmail,
+      exporterRpId: '2password.app',
+      exporterDisplayName: '2Password',
+    );
+  }
+
+  /// Imports CXF passkeys into the encrypted vault. Duplicate RP ID + credential
+  /// ID pairs are ignored. Imported signature counters start at zero per CXF.
+  Future<int> importPasskeysCxf(String document) async {
+    _requireUnlocked();
+    final incoming = _passkeyMigration.importCxf(document);
+    final existing = passkeys
+        .map((item) => '${item['rpId']}:${item['credentialId']}')
+        .toSet();
+    final additions = incoming.where((item) =>
+        existing.add('${item['rpId']}:${item['credentialId']}')).toList();
+    if (additions.isEmpty) return 0;
+    await _commitMutation(() => passkeys.addAll(additions));
+    return additions.length;
   }
 
   Map<String, dynamic> _portablePayload() {
@@ -1258,6 +1316,9 @@ class VaultService extends ChangeNotifier {
     final previousCodes = authenticatorCodes
         .map((code) => Map<String, dynamic>.from(code))
         .toList();
+    final previousPasskeys = passkeys
+        .map((passkey) => Map<String, dynamic>.from(passkey))
+        .toList();
     mutation();
     try {
       await _persist();
@@ -1265,6 +1326,7 @@ class VaultService extends ChangeNotifier {
       entries = previousEntries;
       deletedEntries = previousTrash;
       authenticatorCodes = previousCodes;
+      passkeys = previousPasskeys;
       rethrow;
     }
     notifyListeners();
@@ -1504,6 +1566,7 @@ class VaultService extends ChangeNotifier {
     entries = [];
     deletedEntries = [];
     authenticatorCodes = [];
+    passkeys = [];
     recentPasswordNotifications = [];
     isUnlocked = false;
     notifyListeners();
