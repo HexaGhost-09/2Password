@@ -91,9 +91,21 @@ jobs:
           content = manifest.read_text()
           if "android:allowBackup=" not in content:
               content = content.replace("<application", '<application android:allowBackup="false"', 1)
-          if 'android:label="app"' not in content:
-              raise SystemExit("Expected generated Android app label was not found.")
-          manifest.write_text(content.replace('android:label="app"', 'android:label="2Password"'))
+          content, label_changes = re.subn(
+              r'android:label="[^"]*"',
+              'android:label="2Password"',
+              content,
+              count=1,
+          )
+          if label_changes == 0:
+              content = content.replace(
+                  "<application",
+                  '<application android:label="2Password"',
+                  1,
+              )
+          if 'android:label="2Password"' not in content:
+              raise SystemExit("Could not set the Android app display name.")
+          manifest.write_text(content)
 
           gradle_files = [
               Path("android/app/build.gradle.kts"),
