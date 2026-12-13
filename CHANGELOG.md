@@ -6,7 +6,7 @@
 
 ### Fixed
 - Restore portable authenticator import validation and remove duplicated orphaned vault-service code.
-- Correct Fluent UI package imports and make Android release branding resilient to Flutter-generated manifest labels.
+- Correct Fluent UI package imports, safely unwrap the optional iOS SharedVaultPlugin registrar, and make Android release branding resilient to Flutter-generated manifest labels.
 - Keep dependency lockfiles synchronized with the resolved Flutter packages.
 
 ### Build and CI
