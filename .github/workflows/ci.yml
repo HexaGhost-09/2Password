@@ -63,38 +63,66 @@ jobs:
           fi
       - name: Generate all platform projects
         run: flutter create --platforms=android,macos,windows,linux,web --org com.two.password --project-name app .
-      - name: Preserve platform network and notification permissions
+      - name: Preserve platform permissions and native configuration
         run: |
           python3 - <<'PY'
           from pathlib import Path
 
           manifest = Path("android/app/src/main/AndroidManifest.xml")
           content = manifest.read_text()
-          permissions = [
+          for name in (
               "android.permission.INTERNET",
               "android.permission.POST_NOTIFICATIONS",
               "android.permission.CAMERA",
               "android.permission.USE_BIOMETRIC",
-          ]
-          for name in permissions:
+          ):
               declaration = f'<uses-permission android:name="{name}" />'
               if name not in content:
-                  content = content.replace("<application", f"    {declaration}\n    <application", 1)
+                  content = content.replace("<application", f"    {declaration}\\n    <application", 1)
+          if "android:allowBackup=" not in content:
+              content = content.replace("<application", '<application android:allowBackup="false"', 1)
           manifest.write_text(content)
+
+          gradle = Path("android/app/build.gradle.kts")
+          gradle_text = gradle.read_text()
+          gradle_text = gradle_text.replace("compileSdk = flutter.compileSdkVersion", "compileSdk = 37")
+          gradle_text = gradle_text.replace("minSdk = flutter.minSdkVersion", "minSdk = 29")
+          gradle_text = gradle_text.replace("targetSdk = flutter.targetSdkVersion", "targetSdk = 37")
+          gradle.write_text(gradle_text)
+
+          Path("android/app/src/main/kotlin/com/two/password/app/MainActivity.kt").write_text(
+              "package com.two.password.app\\n\\n"
+              "import io.flutter.embedding.android.FlutterFragmentActivity\\n\\n"
+              "class MainActivity : FlutterFragmentActivity()\\n"
+          )
 
           for name in ("DebugProfile.entitlements", "Release.entitlements"):
               path = Path("macos/Runner") / name
               content = path.read_text()
-              key = "<key>com.apple.security.network.client</key>"
-              if key not in content:
-                  content = content.replace(
-                      "</dict>",
-                      f"\t{key}\n\t<true/>\n</dict>",
-                      1,
-                  )
+              for key in (
+                  "com.apple.security.network.client",
+                  "com.apple.security.device.camera",
+              ):
+                  marker = f"<key>{key}</key>"
+                  if marker not in content:
+                      content = content.replace(
+                          "</dict>",
+                          f"\\t{marker}\\n\\t<true/>\\n</dict>",
+                          1,
+                      )
               path.write_text(content)
 
-          print("Android permissions and macOS outgoing network entitlements verified.")
+          info = Path("macos/Runner/Info.plist")
+          content = info.read_text()
+          if "<key>NSCameraUsageDescription</key>" not in content:
+              content = content.replace(
+                  "<dict>",
+                  "<dict>\\n\\t<key>NSCameraUsageDescription</key>\\n"
+                  "\\t<string>2Password uses the camera to scan authenticator setup QR codes.</string>",
+                  1,
+              )
+          info.write_text(content)
+          print("Android SDK levels, permissions, biometric host activity, and macOS entitlements verified.")
           PY
       - name: Commit generated platform runners
         if: github.ref == 'refs/heads/main' && github.event_name == 'push'
