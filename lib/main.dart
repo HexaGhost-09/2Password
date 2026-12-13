@@ -1142,9 +1142,6 @@ class _VaultHomeState extends State<VaultHome> with WidgetsBindingObserver {
       PasswordMonitorPage(service: widget.service),
       _settings(),
     ];
-    final content = IndexedStack(index: tab, children: pages);
-    final useSidebar = profile.navigationStyle == NavigationStyle.sidebar;
-    final extendedRail = profile.width >= 1200;
 
     return PlatformNavigationShell(
       profile: profile,
