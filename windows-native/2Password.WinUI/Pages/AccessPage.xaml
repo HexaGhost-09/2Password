@@ -1,0 +1,15 @@
+<Page x:Class="TwoPassword.WinUI.Pages.AccessPage" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <Grid MaxWidth="460" HorizontalAlignment="Center" VerticalAlignment="Center" Padding="28">
+    <StackPanel Spacing="18">
+      <FontIcon Glyph="&#xE72E;" FontSize="34" Foreground="{ThemeResource SystemAccentColorBrush}" HorizontalAlignment="Center"/>
+      <TextBlock x:Name="Heading" Text="Unlock your vault" FontSize="30" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+      <TextBlock x:Name="Description" Text="Your passwords stay encrypted on this device." Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextAlignment="Center" TextWrapping="Wrap"/>
+      <PasswordBox x:Name="MasterPassword" Header="Master password" PlaceholderText="Enter your master password" PasswordRevealMode="Peek"/>
+      <TextBlock x:Name="ConfirmLabel" Text="Confirm master password" Visibility="Collapsed"/>
+      <PasswordBox x:Name="ConfirmPassword" PlaceholderText="Re-enter your master password" Visibility="Collapsed" PasswordRevealMode="Peek"/>
+      <InfoBar x:Name="ErrorBar" IsOpen="False" Severity="Error" IsClosable="False"/>
+      <Button x:Name="SubmitButton" Content="Unlock vault" Click="Submit_Click" HorizontalAlignment="Stretch" Style="{StaticResource AccentButtonStyle}"/>
+      <Button x:Name="ModeButton" Content="Create a new vault" Click="Mode_Click" HorizontalAlignment="Center" Appearance="Subtle"/>
+    </StackPanel>
+  </Grid>
+</Page>
