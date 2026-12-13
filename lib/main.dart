@@ -2239,10 +2239,10 @@ class _VaultHomeState extends State<VaultHome> with WidgetsBindingObserver {
           builder: (context, snapshot) => ListTile(
             contentPadding: const EdgeInsets.symmetric(horizontal: 12),
             leading: const Icon(Icons.password_rounded),
-            title: const Text('Android Autofill'),
+            title: const Text('2Password'),
             subtitle: Text(
               snapshot.data == AutofillServiceStatus.enabled
-                  ? 'Enabled · Select 2Password in Android settings'
+                  ? 'Enabled'
                   : 'Use saved logins in supported apps and browsers',
             ),
             trailing: TextButton(
