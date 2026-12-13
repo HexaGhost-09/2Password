@@ -2883,7 +2883,7 @@ class _AppUpdateTileState extends State<_AppUpdateTile> {
                     : _release!.hasUpdate
                     ? canInstallApk
                           ? 'Version ${_release!.version} is available'
-                          : 'Android v${_release!.version} is available; this platform build is not published yet'
+                          : 'Version ${_release!.version} is available on GitHub Releases'
                     : 'You are using the latest version'),
           ),
           trailing: _checking
