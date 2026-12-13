@@ -29,6 +29,14 @@ A private, open-source password manager. Your vault stays encrypted and local.
 
 Android is currently the downloadable build. Other platform builds are in development; their buttons will lead to releases when packages are published. There is no Google Play listing yet.
 
+## Screenshots
+
+<div align="center">
+  <img src="Screenshots/1.png" width="30%" alt="2Password screenshot 1">
+  <img src="Screenshots/1797072674718.jpeg" width="30%" alt="2Password screenshot 2">
+  <img src="Screenshots/1797072804216.jpeg" width="30%" alt="2Password screenshot 3">
+</div>
+
 ## What you get
 
 - Encrypted local vault using **Argon2id + AES-256-GCM**.
