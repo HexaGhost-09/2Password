@@ -55,7 +55,13 @@ enum SharedVaultStore {
       kSecAttrAccessGroup as String: appGroup
     ]
     let update = [kSecValueData as String: data]
-    let updateStatus = SecItemUpdate(query as CFDictionary, update as CFDictionary)
+    // Updating an existing user-presence-protected item must carry an
+    // authentication context too; otherwise Security may reject the update.
+    let updateContext = LAContext()
+    var updateQuery = query
+    updateQuery[kSecUseAuthenticationContext as String] = updateContext
+    updateQuery[kSecUseOperationPrompt as String] = "Confirm to refresh the 2Password shared vault key"
+    let updateStatus = SecItemUpdate(updateQuery as CFDictionary, update as CFDictionary)
     if updateStatus == errSecSuccess { return updateStatus }
     guard updateStatus == errSecItemNotFound else { return updateStatus }
 
