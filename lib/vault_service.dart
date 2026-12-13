@@ -240,6 +240,14 @@ class VaultService extends ChangeNotifier {
     authenticatorCodes = [];
     try {
       await _persist(salt);
+      if (defaultTargetPlatform == TargetPlatform.iOS) {
+        try {
+          await IOSSharedVault.storeProtectedVaultKey(key);
+        } on PlatformException {
+          // Keep local vault creation available when App Group provisioning
+          // has not yet been configured for this signing team.
+        }
+      }
     } catch (_) {
       _key = null;
       entries = [];
