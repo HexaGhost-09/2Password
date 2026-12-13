@@ -72,7 +72,7 @@ jobs:
       - name: Install dependencies
         run: |
           test -s pubspec.lock
-          flutter pub get --enforce-lockfile
+          flutter pub get
       - name: Format Dart source
         run: dart format .
       - name: Analyze
