@@ -794,27 +794,648 @@ class VaultService extends ChangeNotifier {
 
   Map<String, dynamic> _portableAuthenticator(Map raw, int index) {
     final code = Map<String, dynamic>.from(raw);
-    final secret = (code['secret'] ?? code['totp'] ?? '')
+    var secret = (code['secret'] ?? code['totp'] ?? code['otp'] ?? '')
         .toString()
-        .replaceAll(RegExp(r'[\s=-]'), '')
-        .toUpperCase();
-    final digits = int.tryParse((code['digits'] ?? 6).toString()) ?? 6;
-    final period = int.tryParse((code['period'] ?? 30).toString()) ?? 30;
-    if (!RegExp(r'^[A-Z2-7]{16,}$').hasMatch(secret) ||
-        digits < 6 ||
-        digits > 8 ||
-        period < 15 ||
-        period > 120) {
+        .trim();
+    var issuer = (code['issuer'] ?? code['provider'] ?? 'Authenticator')
+        .toString();
+    var account = (code['account'] ?? code['username'] ?? code['name'] ?? '')
+        .toString();
+    var digits = int.tryParse((code['digits'] ?? 6).toString()) ?? 6;
+    var period = int.tryParse((code['period'] ?? code['step'] ?? 30).toString()) ?? 30;
+
+    // Some password managers export the provisioning URI instead of the
+    // Base32 seed. Parse it locally; never send secrets to a remote service.
+    if (secret.toLowerCase().startsWith('otpauth://')) {
+      final uri = Uri.tryParse(secret);
+      if (uri == null || uri.scheme != 'otpauth') {
+        throw const FormatException('An imported authenticator URI is invalid.');
+      }
+      final query = uri.queryParameters;
+      final label = Uri.decodeComponent(uri.pathSegments.join('/'));
+      final split = label.split(':');
+      secret = query['secret'] ?? '';
+      if (issuer == 'Authenticator' && query['issuer']?.isNotEmpty == true) {
+        issuer = query['issuer']!;
+      } else if (issuer == 'Authenticator' && split.length > 1) {
+        issuer = split.first;
+      }
+      if (account.isEmpty) account = split.length > 1 ? split.sublist(1).join(':') : label;
+      digits = int.tryParse(query['digits'] ?? '') ?? digits;
+      period = int.tryParse(query['period'] ?? '') ?? period;
+    }
+
+    secret = secret.replaceAll(RegExp(r'[\s=-]'), '').toUpperCase();
+    if (!RegExp(r'^[A-Z2-7]{16,}
+
+  Map<String, dynamic> _decodePortableJson(String source) {
+    final decoded = jsonDecode(source);
+    if (decoded is List) {
+      return {
+        'entries': decoded
+            .asMap()
+            .entries
+            .map((item) => _portableEntry(item.value as Map, item.key))
+            .toList(),
+        'authenticatorCodes': <Map<String, dynamic>>[],
+      };
+    }
+    if (decoded is! Map) {
+      throw const FormatException('JSON export must contain an object or array.');
+    }
+    if (decoded['format'] == '2password-portable-export' &&
+        decoded['version'] != 1) {
+      throw const FormatException('Unsupported 2Password export version.');
+    }
+
+    // Aegis exports wrap their records in "db"; other common exports use
+    // "items", "entries", "logins", or "services".
+    final root = decoded['db'] is Map
+        ? Map<String, dynamic>.from(decoded['db'] as Map)
+        : Map<String, dynamic>.from(decoded);
+    final entriesRaw = root['entries'] ?? root['items'] ??
+        root['logins'] ?? root['services'] ?? decoded['items'] ?? [];
+    final codesRaw = root['authenticatorCodes'] ?? root['authenticators'] ??
+        root['totp'] ?? decoded['authenticatorCodes'] ??
+        decoded['authenticators'] ?? [];
+    if (entriesRaw is! List || codesRaw is! List) {
+      throw const FormatException('JSON export has invalid record lists.');
+    }
+
+    final entries = <Map<String, dynamic>>[];
+    final codes = <Map<String, dynamic>>[];
+    for (final value in entriesRaw) {
+      if (value is! Map) {
+        throw const FormatException('JSON export contains an invalid record.');
+      }
+      final item = Map<String, dynamic>.from(value);
+      final login = item['login'] is Map
+          ? Map<String, dynamic>.from(item['login'] as Map)
+          : <String, dynamic>{};
+      final info = item['info'] is Map
+          ? Map<String, dynamic>.from(item['info'] as Map)
+          : <String, dynamic>{};
+      final otp = item['otp'] is Map
+          ? Map<String, dynamic>.from(item['otp'] as Map)
+          : <String, dynamic>{};
+
+      // Aegis and authenticator exports store TOTP records separately from
+      // password records. Bitwarden stores an optional TOTP seed in login.
+      final secret = info['secret'] ?? otp['secret'] ?? item['secret'] ??
+          login['totp'] ?? item['totp'];
+      final isAuthenticatorRecord = secret != null &&
+          (item['type'] == 1 || item['type'] == 'totp' ||
+           item['type'] == 'authenticator' || info.isNotEmpty ||
+           item['otp'] is Map || item['issuer'] != null && item['password'] == null);
+      if (isAuthenticatorRecord) {
+        codes.add(_portableAuthenticator({
+          ...info,
+          ...otp,
+          'secret': secret,
+          'issuer': item['issuer'] ?? info['issuer'] ?? item['name'],
+          'account': item['account'] ?? item['name'] ?? item['username'],
+          'digits': info['digits'] ?? otp['digits'] ?? item['digits'],
+          'period': info['period'] ?? otp['period'] ?? item['period'],
+        }, codes.length));
+        continue;
+      }
+
+      entries.add(_portableEntry(item, entries.length));
+      final loginTotp = login['totp'] ?? item['totp'];
+      if (loginTotp is String && loginTotp.isNotEmpty) {
+        codes.add(_portableAuthenticator({
+          'secret': loginTotp,
+          'issuer': item['name'] ?? item['title'] ?? 'Authenticator',
+          'account': login['username'] ?? item['username'] ?? '',
+        }, codes.length));
+      }
+    }
+    for (final value in codesRaw) {
+      if (value is! Map) {
+        throw const FormatException('Authenticator export contains an invalid record.');
+      }
+      final item = Map<String, dynamic>.from(value);
+      final nested = item['info'] is Map
+          ? Map<String, dynamic>.from(item['info'] as Map)
+          : item['otp'] is Map
+              ? Map<String, dynamic>.from(item['otp'] as Map)
+              : <String, dynamic>{};
+      codes.add(_portableAuthenticator({
+        ...item,
+        ...nested,
+        'secret': nested['secret'] ?? item['secret'] ?? item['totp'],
+        'issuer': item['issuer'] ?? nested['issuer'] ?? item['name'],
+        'account': item['account'] ?? item['username'] ?? item['name'],
+      }, codes.length));
+    }
+    return {'entries': entries, 'authenticatorCodes': codes};
+  }
+
+  Map<String, dynamic> _decodePortableCsv(String source) {
+    final rows = _parseCsv(source.replaceFirst('\uFEFF', ''));
+    if (rows.length < 2)
+      throw const FormatException('CSV export is empty or missing records.');
+    final headers = rows.first
+        .map(
+          (value) => value.trim().toLowerCase().replaceAll(RegExp(r'\s+'), '_'),
+        )
+        .toList();
+    int indexOf(List<String> aliases) {
+      for (final alias in aliases) {
+        final index = headers.indexOf(alias);
+        if (index >= 0) return index;
+      }
+      return -1;
+    }
+
+    String valueAt(List<String> row, List<String> aliases) {
+      final index = indexOf(aliases);
+      return index >= 0 && index < row.length ? row[index] : '';
+    }
+
+    final items = <Map<String, dynamic>>[];
+    final codes = <Map<String, dynamic>>[];
+    for (final row in rows.skip(1)) {
+      final type = valueAt(row, [
+        'type',
+      ]).toLowerCase().replaceAll(RegExp(r'[\s_-]+'), '');
+      final secret = valueAt(row, ['secret', 'totp', 'login_totp', 'otp_secret', 'otpsecret', 'otpauth', 'otpauth_url', 'otp_auth']);
+      if (type == 'authenticator') {
+        if (secret.isNotEmpty) {
+          codes.add(
+            _portableAuthenticator({
+              'issuer': valueAt(row, ['issuer']),
+              'account': valueAt(row, [
+                'account',
+                'username',
+                'login_username',
+              ]),
+              'secret': secret,
+              'digits': valueAt(row, ['digits']),
+              'period': valueAt(row, ['period']),
+            }, codes.length),
+          );
+        }
+        continue;
+      }
+      final name = valueAt(row, ['title', 'name', 'website_name', 'login_name', 'item_name']);
+      final username = valueAt(row, ['username', 'login_username', 'user', 'login', 'email', 'email_address']);
+      final password = valueAt(row, ['password', 'login_password', 'pass']);
+      if (name.isEmpty && username.isEmpty && password.isEmpty) {
+        if (secret.isNotEmpty) {
+          codes.add(
+            _portableAuthenticator({
+              'issuer': valueAt(row, ['issuer']),
+              'account': valueAt(row, [
+                'account',
+                'username',
+                'login_username',
+              ]),
+              'secret': secret,
+              'digits': valueAt(row, ['digits']),
+              'period': valueAt(row, ['period']),
+            }, codes.length),
+          );
+        }
+        continue;
+      }
+      final fields = <String, dynamic>{};
+      final rawFields = valueAt(row, ['fields_json']);
+      if (rawFields.isNotEmpty) {
+        final parsed = jsonDecode(rawFields);
+        if (parsed is! Map)
+          throw const FormatException(
+            'CSV fields_json must contain an object.',
+          );
+        fields.addAll(Map<String, dynamic>.from(parsed));
+      }
+      final website = valueAt(row, ['website', 'url', 'login_uri', 'uri', 'hostname', 'login_url']);
+      if (website.isNotEmpty) fields['website'] = website;
+      final mappedType = switch (type) {
+        'securenote' => 'secureNote',
+        'identity' => 'identity',
+        'paymentcard' => 'paymentCard',
+        _ => 'login',
+      };
+      items.add(
+        _portableEntry({
+          'type': mappedType,
+          'title': name.isEmpty ? 'Imported login' : name,
+          'username': username,
+          'password': password,
+          'notes': valueAt(row, ['notes', 'note']),
+          'category': valueAt(row, ['category', 'folder']),
+          'favorite': valueAt(row, ['favorite']) == 'true',
+          'fields': fields,
+        }, items.length),
+      );
+      if (secret.isNotEmpty) {
+        codes.add(
+          _portableAuthenticator({
+            'issuer': valueAt(row, ['issuer']),
+            'account': valueAt(row, ['account', 'username', 'login_username']),
+            'secret': secret,
+            'digits': valueAt(row, ['digits']),
+            'period': valueAt(row, ['period']),
+          }, codes.length),
+        );
+      }
+    }
+    return {'entries': items, 'authenticatorCodes': codes};
+  }
+
+  Future<void> importPortableData(String format, List<int> bytes) async {
+    _requireUnlocked();
+    if (bytes.length > 25 * 1024 * 1024) {
+      throw const FormatException('Import file exceeds the 25 MB limit.');
+    }
+    final normalized = format.toLowerCase().replaceAll('.', '');
+    late final Map<String, dynamic> decoded;
+    if (normalized == 'zip') {
+      final archive = ZipDecoder().decodeBytes(bytes);
+      final expandedBytes = archive.files.fold<int>(
+        0,
+        (total, file) => total + file.size,
+      );
+      if (expandedBytes > 100 * 1024 * 1024) {
+        throw const FormatException(
+          'ZIP expands beyond the 100 MB import limit.',
+        );
+      }
+      ArchiveFile? findFile(String extension) {
+        for (final file in archive.files) {
+          if (file.isFile && file.name.toLowerCase().endsWith(extension))
+            return file;
+        }
+        return null;
+      }
+
+      final jsonFile = findFile('.json');
+      final csvFile = findFile('.csv');
+      if (jsonFile != null) {
+        decoded = _decodePortableJson(
+          utf8.decode(jsonFile.content as List<int>),
+        );
+      } else if (csvFile != null) {
+        decoded = _decodePortableCsv(utf8.decode(csvFile.content as List<int>));
+      } else {
+        throw const FormatException('ZIP must contain a JSON or CSV export.');
+      }
+    } else if (normalized == 'json') {
+      decoded = _decodePortableJson(utf8.decode(bytes));
+    } else if (normalized == 'csv') {
+      decoded = _decodePortableCsv(utf8.decode(bytes));
+    } else {
+      throw const FormatException('Choose a CSV, JSON, or ZIP file.');
+    }
+    await _commitMutation(() {
+      entries.addAll(decoded['entries'] as List<Map<String, dynamic>>);
+      authenticatorCodes.addAll(
+        decoded['authenticatorCodes'] as List<Map<String, dynamic>>,
+      );
+    });
+  }
+
+  Future<Uint8List> exportPortableZip() async {
+    final jsonBytes = utf8.encode(exportPortableJson());
+    final csvBytes = utf8.encode(exportPortableCsv());
+    final note = utf8.encode(
+      '2Password portable export. JSON and CSV contain unencrypted credentials. Keep this ZIP private.\n',
+    );
+    final archive = Archive()
+      ..addFile(ArchiveFile('2password.json', jsonBytes.length, jsonBytes))
+      ..addFile(ArchiveFile('2password.csv', csvBytes.length, csvBytes))
+      ..addFile(ArchiveFile('README.txt', note.length, note));
+    final encoded = ZipEncoder().encode(archive);
+    return Uint8List.fromList(encoded);
+  }
+
+  Future<void> recoverEncryptedBackup({
+    required String backup,
+    required String backupPassword,
+    required String newMasterPassword,
+  }) async {
+    if (newMasterPassword.length < 12) {
+      throw ArgumentError(
+        'Use at least 12 characters for the new master password.',
+      );
+    }
+    final restored = await _decryptBackup(backup, backupPassword);
+    final salt = _randomBytes(16);
+    final newKey = await _derive(newMasterPassword, salt);
+    final payload = utf8.encode(
+      jsonEncode({
+        'entries': restored['entries'],
+        'deletedEntries': restored['deletedEntries'],
+        'authenticatorCodes': restored['authenticatorCodes'],
+      }),
+    );
+    final box = await _cipher.encrypt(
+      payload,
+      secretKey: SecretKey(newKey),
+      nonce: _cipher.newNonce(),
+    );
+    final envelope = jsonEncode({
+      'version': _formatVersion,
+      'kdf': 'argon2id',
+      'memory_kib': _memoryKiB,
+      'iterations': _iterations,
+      'parallelism': 1,
+      'salt': base64Encode(salt),
+      'cipher': 'aes-256-gcm',
+      'nonce': base64Encode(box.nonce),
+      'ciphertext': base64Encode(box.cipherText),
+      'mac': base64Encode(box.mac.bytes),
+    });
+    // Fail closed if the old device-bound biometric key cannot be removed.
+    await _biometricStorage.delete();
+    await _storage.write(envelope);
+    _key = newKey;
+    entries = restored['entries'] as List<Map<String, dynamic>>;
+    deletedEntries = restored['deletedEntries'] as List<Map<String, dynamic>>;
+    authenticatorCodes =
+        restored['authenticatorCodes'] as List<Map<String, dynamic>>;
+    hasVault = true;
+    isUnlocked = true;
+    notifyListeners();
+  }
+
+  Future<void> _commitMutation(void Function() mutation) async {
+    _requireUnlocked();
+    final previousEntries = entries
+        .map((entry) => Map<String, dynamic>.from(entry))
+        .toList();
+    final previousTrash = deletedEntries
+        .map((entry) => Map<String, dynamic>.from(entry))
+        .toList();
+    final previousCodes = authenticatorCodes
+        .map((code) => Map<String, dynamic>.from(code))
+        .toList();
+    mutation();
+    try {
+      await _persist();
+    } catch (_) {
+      entries = previousEntries;
+      deletedEntries = previousTrash;
+      authenticatorCodes = previousCodes;
+      rethrow;
+    }
+    notifyListeners();
+  }
+
+  Future<void> addAuthenticatorCode({
+    required String issuer,
+    required String account,
+    required String secret,
+    int digits = 6,
+    int period = 30,
+  }) => _commitMutation(() {
+    final normalized = secret.replaceAll(RegExp(r'[\s=-]'), '').toUpperCase();
+    if (normalized.length < 16 ||
+        !RegExp(r'^[A-Z2-7]+$').hasMatch(normalized)) {
+      throw const FormatException('Invalid Base32 secret.');
+    }
+    if (digits < 6 || digits > 8 || period < 15 || period > 120) {
+      throw ArgumentError('Unsupported TOTP settings.');
+    }
+    authenticatorCodes.removeWhere((code) => code['secret'] == normalized);
+    authenticatorCodes.insert(0, {
+      'id': DateTime.now().microsecondsSinceEpoch.toString(),
+      'issuer': issuer.trim().isEmpty ? 'Authenticator' : issuer.trim(),
+      'account': account.trim(),
+      'secret': normalized,
+      'digits': digits,
+      'period': period,
+    });
+  });
+
+  Future<void> deleteAuthenticatorCode(String id) => _commitMutation(() {
+    authenticatorCodes.removeWhere((code) => code['id'] == id);
+  });
+
+  Future<void> addEntry({
+    required String title,
+    required String username,
+    required String password,
+    required String notes,
+    String category = 'Uncategorized',
+    String type = 'login',
+    Map<String, String> fields = const {},
+  }) => _commitMutation(() {
+    if (!const [
+      'login',
+      'secureNote',
+      'identity',
+      'paymentCard',
+    ].contains(type)) {
+      throw ArgumentError('Unsupported vault item type.');
+    }
+    entries.insert(0, {
+      'id': DateTime.now().microsecondsSinceEpoch.toString(),
+      'type': type,
+      'fields': Map<String, String>.from(fields),
+      'title': title,
+      'username': username,
+      'password': password,
+      'notes': notes,
+      'category': category.trim().isEmpty ? 'Uncategorized' : category.trim(),
+      'passwordHistory': <Map<String, dynamic>>[],
+      'favorite': false,
+    });
+  });
+
+  Future<void> updateEntry({
+    required String id,
+    required String title,
+    required String username,
+    required String password,
+    required String notes,
+    required String category,
+    String? type,
+    Map<String, String>? fields,
+  }) => _commitMutation(() {
+    final index = entries.indexWhere((entry) => entry['id'] == id);
+    if (index < 0) throw StateError('Vault item no longer exists.');
+    final nextType = type ?? entries[index]['type'] ?? 'login';
+    if (!const [
+      'login',
+      'secureNote',
+      'identity',
+      'paymentCard',
+    ].contains(nextType)) {
+      throw ArgumentError('Unsupported vault item type.');
+    }
+    final current = entries[index];
+    final previousPassword = current['password']?.toString() ?? '';
+    final history = ((current['passwordHistory'] as List?) ?? const [])
+        .whereType<Map>()
+        .map((item) => Map<String, dynamic>.from(item))
+        .toList();
+    if (previousPassword.isNotEmpty && previousPassword != password) {
+      history.insert(0, {
+        'password': previousPassword,
+        'changedAt': DateTime.now().toUtc().toIso8601String(),
+      });
+      if (history.length > 10) history.removeRange(10, history.length);
+    }
+    entries[index] = {
+      ...current,
+      'passwordHistory': history,
+      'type': nextType,
+      'fields':
+          fields ??
+          Map<String, String>.from(
+            (entries[index]['fields'] as Map?)?.map(
+                  (k, v) => MapEntry(k.toString(), v.toString()),
+                ) ??
+                const {},
+          ),
+      'title': title,
+      'username': username,
+      'password': password,
+      'notes': notes,
+      'category': category.trim().isEmpty ? 'Uncategorized' : category.trim(),
+    };
+  });
+
+  Future<void> toggleFavorite(String id) => _commitMutation(() {
+    final item = entries.firstWhere((entry) => entry['id'] == id);
+    item['favorite'] = !(item['favorite'] as bool? ?? false);
+  });
+
+  Future<void> deleteEntry(String id) => deleteEntries([id]);
+
+  Future<void> deleteEntries(Iterable<String> ids) => _commitMutation(() {
+    final selectedIds = ids.toSet();
+    if (selectedIds.isEmpty) return;
+    final selected = entries
+        .where((entry) => selectedIds.contains(entry['id']))
+        .toList();
+    if (selected.length != selectedIds.length) {
+      throw StateError('One or more selected vault items no longer exist.');
+    }
+    final deletedAt = DateTime.now().toUtc().toIso8601String();
+    entries.removeWhere((entry) => selectedIds.contains(entry['id']));
+    for (final entry in selected.reversed) {
+      deletedEntries.insert(0, {...entry, 'deletedAt': deletedAt});
+    }
+  });
+
+  Future<void> setEntriesFavorite(Iterable<String> ids, bool favorite) =>
+      _commitMutation(() {
+        final selectedIds = ids.toSet();
+        if (selectedIds.isEmpty) return;
+        final selected = entries
+            .where((entry) => selectedIds.contains(entry['id']))
+            .toList();
+        if (selected.length != selectedIds.length) {
+          throw StateError('One or more selected vault items no longer exist.');
+        }
+        for (final entry in selected) {
+          entry['favorite'] = favorite;
+        }
+      });
+
+  Future<void> restoreEntry(String id) => _commitMutation(() {
+    final index = deletedEntries.indexWhere((entry) => entry['id'] == id);
+    if (index < 0) throw StateError('Deleted item no longer exists.');
+    final restored = Map<String, dynamic>.from(deletedEntries.removeAt(index))
+      ..remove('deletedAt');
+    entries.insert(0, restored);
+  });
+  Future<void> permanentlyDeleteEntry(String id) => _commitMutation(() {
+    deletedEntries.removeWhere((entry) => entry['id'] == id);
+  });
+  Future<void> emptyTrash() => _commitMutation(() => deletedEntries.clear());
+
+  List<Map<String, String>> passwordMonitorFindings() {
+    _requireUnlocked();
+    const common = <String>{
+      'password',
+      'password123',
+      '123456',
+      '123456789',
+      'qwerty',
+      'qwerty123',
+      'admin',
+      'letmein',
+      'welcome',
+      'iloveyou',
+      '12345678',
+      'abc123',
+      '111111',
+      'monkey',
+      'dragon',
+    };
+    final logins = entries
+        .where(
+          (e) =>
+              (e['type'] == null || e['type'] == 'login') &&
+              (e['password'] as String? ?? '').isNotEmpty,
+        )
+        .toList();
+    final counts = <String, int>{};
+    for (final e in logins) {
+      final p = e['password'] as String;
+      counts[p] = (counts[p] ?? 0) + 1;
+    }
+    final findings = <Map<String, String>>[];
+    for (final e in logins) {
+      final p = e['password'] as String,
+          title = e['title']?.toString() ?? 'Untitled login';
+      if (counts[p]! > 1)
+        findings.add({
+          'title': title,
+          'kind': 'Reused password',
+          'detail': 'Used by ${counts[p]} entries.',
+        });
+      if (p.length < 12)
+        findings.add({
+          'title': title,
+          'kind': 'Weak password',
+          'detail': 'Use at least 12 characters.',
+        });
+      if (common.contains(p.toLowerCase()))
+        findings.add({
+          'title': title,
+          'kind': 'Common password',
+          'detail': 'Matches a commonly known weak password.',
+        });
+    }
+    return findings;
+  }
+
+  List<Map<String, String>> scanPasswordMonitor() {
+    final findings = passwordMonitorFindings();
+    recentPasswordNotifications = findings;
+    notifyListeners();
+    return findings;
+  }
+
+  Future<void> lock() async {
+    _key = null;
+    entries = [];
+    deletedEntries = [];
+    authenticatorCodes = [];
+    recentPasswordNotifications = [];
+    isUnlocked = false;
+    notifyListeners();
+  }
+
+  void _requireUnlocked() {
+    if (!isUnlocked || _key == null) {
+      throw StateError('Unlock the vault first.');
+    }
+  }
+}
+).hasMatch(secret) ||
+        digits < 6 || digits > 8 || period < 15 || period > 120) {
       throw const FormatException('An imported authenticator code is invalid.');
     }
     return {
-      'id':
-          'import-totp-' +
-          DateTime.now().microsecondsSinceEpoch.toString() +
-          '-' +
-          index.toString(),
-      'issuer': (code['issuer'] ?? 'Authenticator').toString(),
-      'account': (code['account'] ?? code['username'] ?? '').toString(),
+      'id': 'import-totp-${DateTime.now().microsecondsSinceEpoch}-$index',
+      'issuer': issuer,
+      'account': account,
       'secret': secret,
       'digits': digits,
       'period': period,
