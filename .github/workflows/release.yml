@@ -30,7 +30,7 @@ jobs:
           java-version: '17'
       - uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.50.2'
+          flutter-version: '3.50.3'
           channel: stable
           cache: true
       - name: Cache Pub dependencies
@@ -230,6 +230,7 @@ jobs:
               '    <uses-permission android:name="android.permission.USE_BIOMETRIC" />',
               '    <uses-permission android:name="android.permission.CAMERA" />',
               '    <uses-permission android:name="android.permission.INTERNET" />',
+              '    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />',
           ]
           for permission in permissions:
               name = permission.split('"')[1]
@@ -332,7 +333,7 @@ jobs:
         run: |
           apk="2Password.apk"
           test -s "$apk"
-          notes="$(printf '%s\n' '## 2Password $TAG' '' '- CXF 1.0 passkey migration import/export for portable credentials.' '- Encrypted-vault passkey persistence and backup recovery improvements.' '- Windows 11 Fluent navigation shell and cross-platform UI refinements.' '- iOS shared-vault foundation and unsigned iOS package.' '- Native Windows, macOS, and Linux installers.' '- No website bundle or checksum files in release downloads.')"
+          notes="$(printf '%s\n' '## 2Password $TAG' '' '- Beta release for cross-platform testing.' '- Refresh Flutter SDK and core package dependencies.' '- Align Android, Windows, macOS, Linux, and iOS build versions from pubspec metadata.' '- Declare Android internet and notification permissions; enable macOS outgoing network access.' '- Fix Android update discovery for the current APK filename and support beta-channel update checks.' '- Keep iOS package unsigned; native iOS Password AutoFill remains unavailable.' '- No website bundle or checksum files in release downloads.')"
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" "$apk" --clobber
             gh release edit "$TAG" --title "2Password $TAG" --notes "$notes"
@@ -369,7 +370,7 @@ jobs:
         run: choco install unzip -y --no-progress
       - uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.50.2'
+          flutter-version: '3.50.3'
           channel: stable
           cache: true
       - name: Cache Pub dependencies
