@@ -11,6 +11,7 @@ public sealed partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        Closed += (_, _) => _store.Lock();
         ExtendsContentIntoTitleBar = true;
         SetTitleBar(AppTitleBar);
         Navigation.IsPaneVisible = false;
@@ -44,5 +45,4 @@ public sealed partial class MainWindow : Window
         var dialog = new ContentDialog { Title = "Settings", Content = "2Password for Windows is a native WinUI 3 application. Additional settings are being implemented.", CloseButtonText = "Close", XamlRoot = ContentFrame.XamlRoot };
         await dialog.ShowAsync();
     }
-    protected override void OnClosed(WindowEventArgs args) { _store.Lock(); base.OnClosed(args); }
 }
