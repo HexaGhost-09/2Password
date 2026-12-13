@@ -936,10 +936,10 @@ class VaultService extends ChangeNotifier {
     var account = (code['account'] ?? code['username'] ?? code['name'] ?? '')
         .toString();
     var digits = int.tryParse((code['digits'] ?? 6).toString()) ?? 6;
-    var period = int.tryParse((code['period'] ?? code['step'] ?? 30).toString()) ?? 30;
+    var period =
+        int.tryParse((code['period'] ?? code['step'] ?? 30).toString()) ?? 30;
 
-    // Some password managers export the provisioning URI instead of the
-    // Base32 seed. Parse it locally; never send secrets to a remote service.
+    // Parse provisioning URIs locally; authenticator secrets never leave the device.
     if (secret.toLowerCase().startsWith('otpauth://')) {
       final uri = Uri.tryParse(secret);
       if (uri == null || uri.scheme != 'otpauth') {
@@ -954,13 +954,31 @@ class VaultService extends ChangeNotifier {
       } else if (issuer == 'Authenticator' && split.length > 1) {
         issuer = split.first;
       }
-      if (account.isEmpty) account = split.length > 1 ? split.sublist(1).join(':') : label;
+      if (account.isEmpty) {
+        account = split.length > 1 ? split.sublist(1).join(':') : label;
+      }
       digits = int.tryParse(query['digits'] ?? '') ?? digits;
       period = int.tryParse(query['period'] ?? '') ?? period;
     }
 
-    secret = secret.replaceAll(RegExp(r'[\s=-]'), '').toUpperCase();
-    if (!RegExp(r'^[A-Z2-7]{16,}
+    secret = secret.replaceAll(RegExp(r'[\\s=-]'), '').toUpperCase();
+    if (!RegExp(r'^[A-Z2-7]{16,}$').hasMatch(secret) ||
+        digits < 6 ||
+        digits > 8 ||
+        period < 15 ||
+        period > 120) {
+      throw const FormatException('An imported authenticator code is invalid.');
+    }
+    return {
+      'id':
+          'import-totp-${DateTime.now().microsecondsSinceEpoch}-$index',
+      'issuer': issuer,
+      'account': account,
+      'secret': secret,
+      'digits': digits,
+      'period': period,
+    };
+  }
 
   Map<String, dynamic> _decodePortableJson(String source) {
     final decoded = jsonDecode(source);
