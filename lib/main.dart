@@ -4183,6 +4183,113 @@ class _DataTransferPageState extends State<DataTransferPage> {
     }
   }
 
+  Future<bool> _confirmPasskeyTransfer({
+    required String title,
+    required String message,
+    required String confirmLabel,
+  }) async {
+    return await showDialog<bool>(
+          context: context,
+          builder: (dialog) => AlertDialog(
+            title: Text(title),
+            content: Text(message),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialog, false),
+                child: const Text('Cancel'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(dialog, true),
+                child: Text(confirmLabel),
+              ),
+            ],
+          ),
+        ) ??
+        false;
+  }
+
+  Future<void> _exportPasskeys() async {
+    if (widget.service.passkeys.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('There are no passkeys to export.')),
+      );
+      return;
+    }
+    final skipped = widget.service.passkeysExcludedFromCxfExport;
+    final confirmed = await _confirmPasskeyTransfer(
+      title: 'Export passkeys?',
+      message: 'This creates a CXF 1.0 file containing private-key material for ${widget.service.passkeys.length - skipped} passkeys. Anyone who obtains this file may be able to use those passkeys. Save it only for an immediate trusted-provider transfer, then securely delete it. $skipped passkeys with non-zero signature counters will be excluded.',
+      confirmLabel: 'Export passkeys',
+    );
+    if (!confirmed || !mounted) return;
+    setState(() => _busy = true);
+    try {
+      final document = widget.service.exportPasskeysCxf(
+        accountUsername: '',
+        accountEmail: '',
+      );
+      final path = await FilePicker.platform.saveFile(
+        dialogTitle: 'Export passkeys in CXF format',
+        fileName: '2password-passkeys.cxf.json',
+        type: FileType.custom,
+        allowedExtensions: ['json'],
+        bytes: Uint8List.fromList(utf8.encode(document)),
+      );
+      if (mounted && path != null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Passkey export saved. Keep it secure and delete it after transfer.')),
+        );
+      }
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Passkey export failed: ${error is FormatException ? error.message : 'unexpected error'}')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _importPasskeys() async {
+    final picked = await FilePicker.platform.pickFiles(
+      type: FileType.custom,
+      allowedExtensions: ['json'],
+      withData: true,
+    );
+    if (picked == null || !mounted) return;
+    final bytes = picked.files.single.bytes;
+    if (bytes == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not read the selected passkey file.')),
+      );
+      return;
+    }
+    final confirmed = await _confirmPasskeyTransfer(
+      title: 'Import passkeys?',
+      message: 'The selected CXF file contains private-key material. Import only from a provider you trust. Passkeys will be added to your encrypted vault; duplicates will be skipped.',
+      confirmLabel: 'Import passkeys',
+    );
+    if (!confirmed || !mounted) return;
+    setState(() => _busy = true);
+    try {
+      final count = await widget.service.importPasskeysCxf(utf8.decode(bytes));
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(count == 0 ? 'No new passkeys found. Duplicates were skipped.' : '$count passkey(s) added to your encrypted vault.')),
+        );
+      }
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Passkey import failed: ${error is FormatException ? error.message : 'invalid or unsupported file'}')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   Future<void> _import() async {
     final picked = await FilePicker.platform.pickFiles(
       type: FileType.custom,
@@ -4287,6 +4394,35 @@ class _DataTransferPageState extends State<DataTransferPage> {
           onTap: _busy ? null : () => _export('zip'),
         ),
         if (_busy) const LinearProgressIndicator(),
+        const Divider(height: 28),
+        Text(
+          'Passkey migration · CXF 1.0',
+          style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                fontWeight: FontWeight.w800,
+              ),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          '${widget.service.passkeys.length} stored passkey(s) · ${widget.service.passkeysExcludedFromCxfExport} excluded from export by signature-counter rules',
+          style: const TextStyle(color: Colors.grey),
+        ),
+        const SizedBox(height: 6),
+        const Text(
+          'Exchange passkeys with a compatible provider using the FIDO standard. CXF files contain private keys and must be handled as highly sensitive temporary data.',
+          style: TextStyle(color: Colors.grey, height: 1.45),
+        ),
+        ListTile(
+          leading: const Icon(Icons.key_outlined),
+          title: const Text('Import passkeys (CXF JSON)'),
+          subtitle: const Text('Add compatible passkeys to the encrypted vault'),
+          onTap: _busy ? null : _importPasskeys,
+        ),
+        ListTile(
+          leading: const Icon(Icons.ios_share_rounded),
+          title: const Text('Export passkeys (CXF JSON)'),
+          subtitle: const Text('Creates a sensitive file with private-key material'),
+          onTap: _busy || widget.service.passkeys.isEmpty ? null : _exportPasskeys,
+        ),
         const SizedBox(height: 18),
         const Text(
           'Security warning',
