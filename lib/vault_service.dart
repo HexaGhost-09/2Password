@@ -458,8 +458,6 @@ class VaultService extends ChangeNotifier {
           'entries': entries,
           'deletedEntries': deletedEntries,
           'authenticatorCodes': authenticatorCodes,
-      'passkeys': passkeys,
-        'passkeys': passkeys,
           'passkeys': passkeys,
         }),
       ),
@@ -510,6 +508,7 @@ class VaultService extends ChangeNotifier {
         'entries': entries,
         'deletedEntries': deletedEntries,
         'authenticatorCodes': authenticatorCodes,
+        'passkeys': passkeys,
       }),
     );
     final box = await _cipher.encrypt(payload, secretKey: key, nonce: nonce);
@@ -719,6 +718,7 @@ class VaultService extends ChangeNotifier {
       'createdAt': DateTime.now().toUtc().toIso8601String(),
       'entries': entries,
       'authenticatorCodes': authenticatorCodes,
+      'passkeys': passkeys,
     };
   }
 
@@ -1300,6 +1300,7 @@ class VaultService extends ChangeNotifier {
     deletedEntries = restored['deletedEntries'] as List<Map<String, dynamic>>;
     authenticatorCodes =
         restored['authenticatorCodes'] as List<Map<String, dynamic>>;
+    passkeys = restored['passkeys'] as List<Map<String, dynamic>>;
     hasVault = true;
     isUnlocked = true;
     notifyListeners();
