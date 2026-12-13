@@ -79,7 +79,7 @@ jobs:
           for name in permissions:
               declaration = f'<uses-permission android:name="{name}" />'
               if name not in content:
-                  content = content.replace("<application", f"    {declaration}\\n    <application", 1)
+                  content = content.replace("<application", f"    {declaration}\n    <application", 1)
           manifest.write_text(content)
 
           for name in ("DebugProfile.entitlements", "Release.entitlements"):
@@ -89,7 +89,7 @@ jobs:
               if key not in content:
                   content = content.replace(
                       "</dict>",
-                      f"\\t{key}\\n\\t<true/>\\n</dict>",
+                      f"\t{key}\n\t<true/>\n</dict>",
                       1,
                   )
               path.write_text(content)
