@@ -151,15 +151,6 @@ class PlatformNavigationShell extends StatelessWidget {
                           const Text('2Password',
                               style: TextStyle(
                                   color: Colors.white38, fontSize: 12)),
-                        if (floatingActionButton != null)
-                          IconButton(
-                            tooltip: 'Add item',
-                            onPressed: () {
-                              // The primary add action remains available in the
-                              // floating action button on the content surface.
-                            },
-                            icon: const Icon(Icons.more_horiz_rounded),
-                          ),
                       ],
                     ),
                   ),

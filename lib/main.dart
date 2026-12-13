@@ -1135,25 +1135,6 @@ class _VaultHomeState extends State<VaultHome> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     final profile = PlatformProfile.of(context);
-    final destinations = const [
-      NavigationDestination(
-        icon: Icon(Icons.grid_view_rounded),
-        label: 'Vault',
-      ),
-      NavigationDestination(
-        icon: Icon(Icons.auto_awesome_rounded),
-        label: 'Generator',
-      ),
-      NavigationDestination(
-        icon: Icon(Icons.shield_moon_outlined),
-        label: 'Codes',
-      ),
-      NavigationDestination(
-        icon: Icon(Icons.health_and_safety_outlined),
-        label: 'Monitor',
-      ),
-      NavigationDestination(icon: Icon(Icons.tune_rounded), label: 'Settings'),
-    ];
     final pages = [
       _vault(),
       const GeneratorPanel(),
