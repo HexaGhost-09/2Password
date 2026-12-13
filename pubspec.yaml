@@ -1,5 +1,5 @@
 name: app
-description: A local-first password manager built with Flutter.
+description: A private, local-first password manager.
 publish_to: none
 version: 0.2.0+20
 
