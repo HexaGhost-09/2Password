@@ -45,7 +45,7 @@ jobs:
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.50.2'
+          flutter-version: '3.50.3'
           channel: stable
           cache: true
       - name: Install dependencies
@@ -103,7 +103,7 @@ jobs:
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.50.2'
+          flutter-version: '3.50.3'
           channel: stable
           cache: true
       - name: Install dependencies
@@ -118,18 +118,17 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Download v0.1.9 Android release APK
+      - name: Download latest stable Android release APK
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           mkdir -p release-assets
-          gh release download v0.1.9 --repo "${GITHUB_REPOSITORY}" --pattern "2Password-v0.1.9-android.apk" --dir release-assets
-          gh release download v0.1.9 --repo "${GITHUB_REPOSITORY}" --pattern "2Password-v0.1.9-android.apk.sha256" --dir release-assets || true
-          test -s release-assets/2Password-v0.1.9-android.apk
+          gh release download --repo "${GITHUB_REPOSITORY}" --pattern "2Password.apk" --dir release-assets
+          test -s release-assets/2Password.apk
       - name: Upload Android APK to Actions artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: platform-android-v0.1.9
+          name: platform-android-latest-stable
           path: release-assets/*
           if-no-files-found: error
           retention-days: 7
