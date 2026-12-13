@@ -17,8 +17,10 @@ concurrency:
   cancel-in-progress: true
 jobs:
   publish:
-    if: ${{ github.event_name == 'workflow_dispatch' || github.ref_type == 'tag' || startsWith(github.event.head_commit.message, 'Release v') }}
+    if: ${{ github.event_name == 'workflow_dispatch' || github.ref_type == 'tag' || startsWith(github.event.head_commit.message, 'Release v') || startsWith(github.event.head_commit.message, 'Beta release v') }}
     runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.release.outputs.tag }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
@@ -63,10 +65,18 @@ jobs:
         run: |
           version="$(sed -n 's/^version: \([0-9][^+ ]*\).*/\1/p' pubspec.yaml)"
           test -n "$version"
-          if [ -n "$INPUT_TAG" ]; then tag="$INPUT_TAG"; elif [ "$REF_TYPE" = "tag" ]; then tag="$REF_NAME"; else tag="v$version"; fi
+          if [ -n "$INPUT_TAG" ]; then
+            tag="$INPUT_TAG"
+          elif [ "$REF_TYPE" = "tag" ]; then
+            tag="$REF_NAME"
+          elif [ "$COMMIT_MESSAGE" = "Beta release v$version" ]; then
+            tag="v$version-beta"
+          else
+            tag="v$version"
+          fi
           if [ "$tag" != "v$version" ] && [ "$tag" != "v$version-beta" ]; then echo "::error::Tag $tag does not match pubspec version $version or its beta tag."; exit 1; fi
-          if [ "$REF_TYPE" != "tag" ] && [ "$COMMIT_MESSAGE" != "Release $tag" ] && [ -z "$INPUT_TAG" ]; then
-            echo "::error::Release commits must be named exactly 'Release $tag'."; exit 1
+          if [ "$REF_TYPE" != "tag" ] && [ "$COMMIT_MESSAGE" != "Release $tag" ] && [ "$COMMIT_MESSAGE" != "Beta release v$version" ] && [ -z "$INPUT_TAG" ]; then
+            echo "::error::Release commits must be named exactly 'Release $tag' or 'Beta release v$version'."; exit 1
           fi
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
       - name: Install dependencies
@@ -302,7 +312,7 @@ jobs:
           # Retry with backoff instead of failing the release on a transient outage.
           for attempt in 1 2 3 4; do
             echo "APK build attempt $attempt/4"
-            if flutter build apk --release --no-pub --no-shrink --dart-define=APP_BETA=${{ contains(github.ref_name, '-') }}; then
+            if flutter build apk --release --no-pub --no-shrink --dart-define=APP_BETA=${{ contains(github.ref_name, '-') || startsWith(github.event.head_commit.message, 'Beta release v') }}; then
               exit 0
             fi
             if [ "$attempt" -lt 4 ]; then
@@ -344,7 +354,7 @@ jobs:
           fi
   build-platforms:
     name: Build ${{ matrix.platform }}
-    if: ${{ github.ref_type == 'tag' || (github.event_name == 'push' && startsWith(github.event.head_commit.message, 'Release v')) || github.event_name == 'workflow_dispatch' }}
+    if: ${{ github.ref_type == 'tag' || (github.event_name == 'push' && (startsWith(github.event.head_commit.message, 'Release v') || startsWith(github.event.head_commit.message, 'Beta release v'))) || github.event_name == 'workflow_dispatch' }}
     strategy:
       fail-fast: false
       max-parallel: 6
@@ -415,7 +425,7 @@ jobs:
         run: |
           choco install innosetup -y --no-progress
           $env:CL = "/D_SILENCE_EXPERIMENTAL_COROUTINE_DEPRECATION_WARNINGS"
-          flutter build windows --release --dart-define=APP_BETA=${{ contains(github.ref_name, '-') }}
+          flutter build windows --release --dart-define=APP_BETA=${{ contains(github.ref_name, '-') || startsWith(github.event.head_commit.message, 'Beta release v') }}
           $source = "build/windows/x64/runner/Release"
           if (!(Test-Path "$source/app.exe")) { throw "Windows executable was not produced." }
           Rename-Item "$source/app.exe" "2PasswordApp.exe"
@@ -446,7 +456,7 @@ jobs:
         if: matrix.platform == 'macos'
         shell: bash
         run: |
-          flutter build macos --release --dart-define=APP_BETA=${{ contains(github.ref_name, '-') }}
+          flutter build macos --release --dart-define=APP_BETA=${{ contains(github.ref_name, '-') || startsWith(github.event.head_commit.message, 'Beta release v') }}
           app="$(find build/macos/Build/Products/Release -maxdepth 1 -name '*.app' -print -quit)"
           test -n "$app"
           /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName 2Password" "$app/Contents/Info.plist" || true
@@ -459,7 +469,7 @@ jobs:
         if: matrix.platform == 'linux'
         shell: bash
         run: |
-          flutter build linux --release --dart-define=APP_BETA=${{ contains(github.ref_name, '-') }}
+          flutter build linux --release --dart-define=APP_BETA=${{ contains(github.ref_name, '-') || startsWith(github.event.head_commit.message, 'Beta release v') }}
           bundle="build/linux/x64/release/bundle"
           test -s "$bundle/2Password"
           package="$(mktemp -d)"
@@ -496,7 +506,7 @@ jobs:
         run: |
           /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName 2Password" ios/Runner/Info.plist
           /usr/libexec/PlistBuddy -c "Set :CFBundleName 2Password" ios/Runner/Info.plist
-          flutter build ipa --release --no-codesign --dart-define=APP_BETA=${{ contains(github.ref_name, '-') }}
+          flutter build ipa --release --no-codesign --dart-define=APP_BETA=${{ contains(github.ref_name, '-') || startsWith(github.event.head_commit.message, 'Beta release v') }}
           archive_app="build/ios/archive/Runner.xcarchive/Products/Applications/Runner.app"
           test -d "$archive_app"
           temp_ipa="$(mktemp -d)"
@@ -532,7 +542,7 @@ jobs:
       - name: Upload platform packages to the same GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
-          VERSION: ${{ github.ref_type == 'tag' && github.ref_name || (github.event_name == 'workflow_dispatch' && inputs.tag || '') }}
+          VERSION: ${{ needs.publish.outputs.tag }}
         run: |
           set -euo pipefail
           version="$(sed -n 's/^version: \([0-9][^+ ]*\).*/\1/p' pubspec.yaml)"
