@@ -57,6 +57,16 @@ jobs:
           fi
       - name: Generate all platform projects
         run: flutter create --platforms=android,ios,macos,windows,linux,web --org com.two.password --project-name app .
+      - name: Commit generated Windows desktop runner
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f windows
+          if ! git diff --cached --quiet; then
+            git commit -m "feat(windows): add native Flutter desktop runner"
+            git push origin HEAD:main
+          fi
       - name: Generate dependency license inventory
         run: python3 tool/audit_licenses.py > DEPENDENCIES.md
       - name: Format Dart source
