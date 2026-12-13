@@ -308,6 +308,16 @@ jobs:
             java -version 2>&1
             cat "$apk.sha256"
           } > build-info.txt
+      - name: Upload Android APK to Actions artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: platform-android
+          path: |
+            2Password-${{ steps.release.outputs.tag }}-android.apk
+            2Password-${{ steps.release.outputs.tag }}-android.apk.sha256
+            build-info.txt
+          if-no-files-found: error
+          retention-days: 7
       - name: Publish APK
         env:
           GH_TOKEN: ${{ github.token }}
