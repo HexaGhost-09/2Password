@@ -884,8 +884,8 @@ class VaultService extends ChangeNotifier {
       final secret = info['secret'] ?? otp['secret'] ?? item['secret'] ??
           login['totp'] ?? item['totp'];
       final isAuthenticatorRecord = secret != null &&
-          (item['type'] == 1 || item['type'] == 'totp' ||
-           item['type'] == 'authenticator' || info.isNotEmpty ||
+          (item['type'] == 'totp' || item['type'] == 'authenticator' ||
+           info.containsKey('secret') ||
            item['otp'] is Map || item['issuer'] != null && item['password'] == null);
       if (isAuthenticatorRecord) {
         codes.add(_portableAuthenticator({
