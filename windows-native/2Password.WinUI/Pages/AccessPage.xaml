@@ -9,7 +9,7 @@
       <PasswordBox x:Name="ConfirmPassword" PlaceholderText="Re-enter your master password" Visibility="Collapsed" PasswordRevealMode="Peek"/>
       <InfoBar x:Name="ErrorBar" IsOpen="False" Severity="Error" IsClosable="False"/>
       <Button x:Name="SubmitButton" Content="Unlock vault" Click="Submit_Click" HorizontalAlignment="Stretch" Style="{StaticResource AccentButtonStyle}"/>
-      <Button x:Name="ModeButton" Content="Create a new vault" Click="Mode_Click" HorizontalAlignment="Center" Appearance="Subtle"/>
+      <Button x:Name="ModeButton" Content="Create a new vault" Click="Mode_Click" HorizontalAlignment="Center"/>
     </StackPanel>
   </Grid>
 </Page>
