@@ -847,6 +847,21 @@ class VaultService extends ChangeNotifier {
         decoded['version'] != 1) {
       throw const FormatException('Unsupported 2Password export version.');
     }
+    final rawItems = decoded['items'] ?? decoded['entries'] ?? [];
+    final containsPasskeys = decoded['passkeys'] is List &&
+            (decoded['passkeys'] as List).isNotEmpty ||
+        rawItems is List && rawItems.any((value) {
+          if (value is! Map) return false;
+          final login = value['login'];
+          return login is Map &&
+              login['fido2Credentials'] is List &&
+              (login['fido2Credentials'] as List).isNotEmpty;
+        });
+    if (containsPasskeys) {
+      throw const FormatException(
+        'This export contains passkeys. Password and authenticator imports are supported, but passkey migration is not available yet.',
+      );
+    }
 
     // Aegis exports wrap their records in "db"; other common exports use
     // "items", "entries", "logins", or "services".
