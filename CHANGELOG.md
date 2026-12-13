@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Build and CI
+- Stop `flutter create` from regenerating the checked-in iOS Xcode project, preserving native extension targets and entitlements as iOS work is added.
+- Add a macOS-hosted unsigned iOS Simulator build check so Xcode project errors are caught in CI.
+
 ### Added
 - Add a Windows 11-style Fluent navigation shell while retaining the shared encrypted vault screens.
 - Clarify Android browser Autofill setup, including Chrome 135+ provider selection.
