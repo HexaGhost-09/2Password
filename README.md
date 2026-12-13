@@ -31,7 +31,7 @@ The iOS package is unsigned and must be signed before installation. The website 
 
 ## Beta testing — v0.2.2 Beta
 
-<badge>Pre-release</badge> Version 0.2.2 (build 22). This is a testing build; back up your encrypted vault before installing.
+**Pre-release** Version 0.2.2 (build 22). This is a testing build; back up your encrypted vault before installing.
 
 | Platform | Beta download |
 |:--|:--:|
@@ -78,8 +78,8 @@ Beta builds check for later beta releases from the in-app App updates setting. S
 
 ## Platform support
 
-- Android: system Autofill provider; Chrome 135+ may require enabling 2Password in Chrome Settings → Autofill services.
-- iOS: system Password AutoFill integration is planned and is not available in this build.
+- Android: system Autofill provider; Chrome 135+ may require enabling 2Password in Chrome Settings → Autofill services. Internet is an automatically granted normal permission. Camera and Android 13+ notification access are OS-controlled; the current Notifications centre is in-app only and does not post system notifications.
+- iOS: system Password AutoFill integration is planned and is not available in this build. Camera and Face ID usage descriptions are configured; internet access needs no separate iOS permission.
 - Windows UI: The Fluent navigation is in place; the entire set of vault screens has not yet been redesigned with Fluent controls.
 - Cloud backup: coming soon; this build keeps vault data encrypted and local, with manual encrypted backup files available.
 - Passkeys: CXF 1.0 migration import/export is available for portable credentials. Device-bound or non-exportable keys cannot be recreated from metadata alone; native credential-provider integration is not available yet.
