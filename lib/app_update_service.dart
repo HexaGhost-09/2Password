@@ -22,65 +22,110 @@ class AppRelease {
 class AppUpdateService {
   static const _api =
       'https://api.github.com/repos/HexaGhost-09/2Password/releases/latest';
+  static const _releasesApi =
+      'https://api.github.com/repos/HexaGhost-09/2Password/releases?per_page=20';
+
   final http.Client _client;
   AppUpdateService({http.Client? client}) : _client = client ?? http.Client();
 
   Future<AppRelease> check() async {
     final info = await PackageInfo.fromPlatform();
+    final isBetaChannel = info.version.contains('-');
     final response = await _client.get(
-      Uri.parse(_api),
+      Uri.parse(isBetaChannel ? _releasesApi : _api),
       headers: const {
         'Accept': 'application/vnd.github+json',
-        'User-Agent': '2Password-Android',
+        'User-Agent': '2Password',
       },
     );
-    if (response.statusCode != 200)
+    if (response.statusCode != 200) {
       throw StateError('GitHub returned ${response.statusCode}.');
-    final data = jsonDecode(response.body) as Map<String, dynamic>;
+    }
+
+    final Map<String, dynamic> data;
+    if (isBetaChannel) {
+      final releases = (jsonDecode(response.body) as List<dynamic>)
+          .cast<Map<String, dynamic>>();
+      final betaReleases = releases.where(
+        (release) =>
+            release['prerelease'] == true && release['draft'] != true,
+      );
+      data = betaReleases.isNotEmpty
+          ? betaReleases.first
+          : throw const FormatException(
+              'No beta release is currently available.',
+            );
+    } else {
+      data = jsonDecode(response.body) as Map<String, dynamic>;
+    }
+
     final tag = (data['tag_name'] as String? ?? '').replaceFirst(
       RegExp(r'^v'),
       '',
     );
-    final apk = (data['assets'] as List<dynamic>? ?? [])
-        .cast<Map<String, dynamic>>()
-        .where(
-          (asset) => (asset['name'] as String? ?? '').endsWith('-android.apk'),
-        )
-        .cast<Map<String, dynamic>>()
-        .toList();
-    final apkAsset = apk.isEmpty ? null : apk.first;
+    final assets = (data['assets'] as List<dynamic>? ?? [])
+        .cast<Map<String, dynamic>>();
+    final apkAsset = assets.cast<Map<String, dynamic>?>().firstWhere(
+      (asset) {
+        final name = asset?['name'] as String? ?? '';
+        return name == '2Password.apk' || name.endsWith('-android.apk');
+      },
+      orElse: () => null,
+    );
     if (tag.isEmpty ||
         apkAsset == null ||
         apkAsset['browser_download_url'] is! String) {
       throw const FormatException(
-        'The latest GitHub release does not contain an Android APK.',
+        'The selected GitHub release does not contain an Android APK.',
       );
     }
+
     return AppRelease(
       version: tag,
       url:
           data['html_url'] as String? ??
-          'https://github.com/HexaGhost-09/2Password/releases/latest',
+          'https://github.com/HexaGhost-09/2Password/releases',
       apkUrl: apkAsset['browser_download_url'] as String,
       hasUpdate: _compare(tag, info.version) > 0,
     );
   }
 
   int _compare(String a, String b) {
-    final left = a
-        .split(RegExp(r'[.+-]'))
-        .map((v) => int.tryParse(v) ?? 0)
-        .toList();
-    final right = b
-        .split(RegExp(r'[.+-]'))
-        .map((v) => int.tryParse(v) ?? 0)
-        .toList();
-    for (var i = 0; i < 3; i++) {
-      final x = i < left.length ? left[i] : 0;
-      final y = i < right.length ? right[i] : 0;
-      if (x != y) return x.compareTo(y);
+    final pattern = RegExp(
+      r'^(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?',
+    );
+    final left = pattern.firstMatch(a);
+    final right = pattern.firstMatch(b);
+    if (left == null || right == null) return a.compareTo(b);
+
+    for (var i = 1; i <= 3; i++) {
+      final comparison =
+          int.parse(left.group(i)!).compareTo(int.parse(right.group(i)!));
+      if (comparison != 0) return comparison;
     }
-    return 0;
+
+    final leftPre = left.group(4);
+    final rightPre = right.group(4);
+    if (leftPre == null && rightPre == null) return 0;
+    if (leftPre == null) return 1;
+    if (rightPre == null) return -1;
+
+    final leftParts = leftPre.split('.');
+    final rightParts = rightPre.split('.');
+    for (var i = 0; i < leftParts.length && i < rightParts.length; i++) {
+      final x = leftParts[i];
+      final y = rightParts[i];
+      if (x == y) continue;
+      final xNumber = int.tryParse(x);
+      final yNumber = int.tryParse(y);
+      if (xNumber != null && yNumber != null) {
+        return xNumber.compareTo(yNumber);
+      }
+      if (xNumber != null) return -1;
+      if (yNumber != null) return 1;
+      return x.compareTo(y);
+    }
+    return leftParts.length.compareTo(rightParts.length);
   }
 
   Future<void> downloadAndInstall(AppRelease release) async {
