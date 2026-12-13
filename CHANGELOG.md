@@ -4,6 +4,7 @@
 
 ### Build and CI
 - Stop `flutter create` from regenerating the checked-in iOS Xcode project, preserving native extension targets and entitlements as iOS work is added.
+- Add the iOS App Group encrypted-vault container and shared Keychain bridge; protect the shared 256-bit vault key with user-presence access control and migrate existing encrypted vault data on read.
 - Add a macOS-hosted unsigned iOS Simulator build check so Xcode project errors are caught in CI.
 
 ### Added
@@ -12,7 +13,7 @@
 - Show iOS Password AutoFill and cloud backup as coming soon instead of implying they are available.
 
 ### Scope
-- iOS credential-provider extension and secure shared-vault integration are not yet complete.
+- The iOS shared-vault bridge is in place, but the Credential Provider extension target, extension-side implementation, Apple Developer App Group registration, and signed-device verification are still pending.
 - Functional passkey migration remains unavailable; device-bound or non-exportable passkeys cannot be transferred as ordinary password records.
 
 
