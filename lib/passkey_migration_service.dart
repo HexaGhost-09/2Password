@@ -3,9 +3,10 @@ import 'dart:math';
 
 /// FIDO Credential Exchange Format (CXF) 1.0 passkey migration codec.
 ///
-/// The CXF document contains private key material. Callers must keep the
-/// document in memory only and persist imported records inside the encrypted
-/// 2Password vault. Never write an unencrypted CXF document to disk.
+/// The CXF document contains private key material. Prefer native OS-mediated
+/// credential exchange so the document stays in memory. The current UI offers
+/// an explicitly confirmed plaintext-file fallback; callers must warn users
+/// and persist imported records only inside the encrypted 2Password vault.
 class PasskeyMigrationService {
   static const formatMajor = 1;
   static const formatMinor = 0;
