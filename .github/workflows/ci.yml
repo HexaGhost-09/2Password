@@ -102,6 +102,8 @@ jobs:
               for key in (
                   "com.apple.security.network.client",
                   "com.apple.security.device.camera",
+                  "com.apple.security.files.user-selected.read-only",
+                  "com.apple.security.files.user-selected.read-write",
               ):
                   marker = f"<key>{key}</key>"
                   if marker not in content:
