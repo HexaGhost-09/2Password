@@ -12,9 +12,10 @@ import UIKit
 
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
-    let sharedVaultRegistrar = engineBridge.pluginRegistry.registrar(
+    if let sharedVaultRegistrar = engineBridge.pluginRegistry.registrar(
       forPlugin: "SharedVaultPlugin"
-    )
-    SharedVaultPlugin.register(with: sharedVaultRegistrar)
+    ) {
+      SharedVaultPlugin.register(with: sharedVaultRegistrar)
+    }
   }
 }
