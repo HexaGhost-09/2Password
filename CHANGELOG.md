@@ -2,6 +2,9 @@
 
 ## [0.2.0] - 2026-12-13
 
+### Release
+- Stable v0.2.0 cross-platform release.
+
 ### Fixed
 - Replace Flutter template branding with the 2Password logo across Android, iOS, macOS, Windows, and Linux packages.
 - Publish clean platform installers with consistent 2Password filenames.
