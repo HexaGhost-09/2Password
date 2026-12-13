@@ -1971,7 +1971,7 @@ class _VaultHomeState extends State<VaultHome> with WidgetsBindingObserver {
             leading: Icon(Icons.key_outlined),
             title: Text('Passkeys'),
             subtitle: Text(
-              'Not available in local-only mode. Website passkeys require a relying-party service and verified domain association.',
+              'Coming soon · Passkey creation, system autofill, and secure credential migration are not available in this build.',
             ),
           ),
         ]),
