@@ -19,8 +19,8 @@
 4. Regenerate or update provisioning profiles so the App Group entitlement is included.
 5. Test on a signed physical device with a device passcode configured. The shared Keychain key is deliberately unavailable on devices without a passcode.
 
-Apple documents that registered App Groups also act as Keychain access groups. The extension must still implement its own native access to the shared container and protected Keychain item; the Flutter method channel in Runner is not itself the extension implementation.
+Apple documents that registered App Groups also act as Keychain access groups. The native `SharedVaultStore.swift` is deliberately independent of Flutter so it can be added to both Runner and the future Credential Provider extension target. The extension target must compile that same source file and use the same App Group entitlement; `SharedVaultPlugin.swift` is Runner-only.
 
 ## Current boundary
 
-This commit adds the Runner-side storage bridge and key protection. It does not create the Credential Provider extension target or make iOS AutoFill available yet. CI can compile the unsigned iOS Simulator app, but only a correctly provisioned signed-device build can verify App Group and Keychain entitlements end to end.
+This commit adds the Runner-side storage bridge, a reusable native Swift storage layer, and key protection. It does not create the Credential Provider extension target or make iOS AutoFill available yet. CI can compile the unsigned iOS Simulator app, but only a correctly provisioned signed-device build can verify App Group and Keychain entitlements end to end.
