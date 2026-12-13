@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-13
+
 ### Build and CI
 - Stop `flutter create` from regenerating the checked-in iOS Xcode project, preserving native extension targets and entitlements as iOS work is added.
 - Add the iOS App Group encrypted-vault container and shared Keychain bridge; protect the shared 256-bit vault key with user-presence access control and migrate existing encrypted vault data on read.
