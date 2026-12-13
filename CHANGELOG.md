@@ -1,5 +1,17 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+- Add a Windows 11-style Fluent navigation shell while retaining the shared encrypted vault screens.
+- Clarify Android browser Autofill setup, including Chrome 135+ provider selection.
+- Show iOS Password AutoFill and cloud backup as coming soon instead of implying they are available.
+
+### Scope
+- iOS credential-provider extension and secure shared-vault integration are not yet complete.
+- Functional passkey migration remains unavailable; device-bound or non-exportable passkeys cannot be transferred as ordinary password records.
+
+
 ## [0.2.0] - 2026-12-13
 
 ### Release
