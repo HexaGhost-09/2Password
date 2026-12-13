@@ -1273,6 +1273,7 @@ class VaultService extends ChangeNotifier {
         'entries': restored['entries'],
         'deletedEntries': restored['deletedEntries'],
         'authenticatorCodes': restored['authenticatorCodes'],
+        'passkeys': restored['passkeys'],
       }),
     );
     final box = await _cipher.encrypt(
