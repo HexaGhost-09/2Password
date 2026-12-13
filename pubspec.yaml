@@ -7,6 +7,7 @@ environment:
   sdk: ">=3.10.0 <4.0.0"
 
 dependencies:
+  fluent_ui: ^4.18.1
   flutter:
     sdk: flutter
   cryptography: ^2.9.0
