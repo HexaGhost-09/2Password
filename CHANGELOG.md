@@ -6,6 +6,7 @@
 
 ### Release
 - Publish v0.2.2 as a GitHub prerelease for cross-platform beta testing.
+- Build all platform artifacts as version 0.2.2 (build 22) with the beta update channel enabled.
 
 ### Platform alignment
 - Align all native package versions to 0.2.2 (build 22) while marking this release as beta through build-time channel metadata.
