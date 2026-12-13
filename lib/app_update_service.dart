@@ -20,6 +20,7 @@ class AppRelease {
 }
 
 class AppUpdateService {
+  static const _isBetaBuild = bool.fromEnvironment('APP_BETA');
   static const _api =
       'https://api.github.com/repos/HexaGhost-09/2Password/releases/latest';
   static const _releasesApi =
@@ -30,7 +31,8 @@ class AppUpdateService {
 
   Future<AppRelease> check() async {
     final info = await PackageInfo.fromPlatform();
-    final isBetaChannel = info.version.contains('-');
+    final isBetaChannel = _isBetaBuild;
+    final installedVersion = isBetaChannel ? '${info.version}-beta' : info.version;
     final response = await _client.get(
       Uri.parse(isBetaChannel ? _releasesApi : _api),
       headers: const {
@@ -86,7 +88,7 @@ class AppUpdateService {
           data['html_url'] as String? ??
           'https://github.com/HexaGhost-09/2Password/releases',
       apkUrl: apkAsset['browser_download_url'] as String,
-      hasUpdate: _compare(tag, info.version) > 0,
+      hasUpdate: _compare(tag, installedVersion) > 0,
     );
   }
 
