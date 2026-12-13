@@ -61,3 +61,11 @@ The iOS package is unsigned and must be signed before installation. The website 
 *Your vault. Your keys. Your control.*
 
 </div>
+
+## Platform support
+
+- Android: system Autofill provider; Chrome 135+ may require enabling 2Password in Chrome Settings → Autofill services.
+- iOS: system Password AutoFill integration is planned and is not available in this build.
+- Windows: Windows 11-style navigation and controls are provided by the Fluent UI design library.
+- Cloud backup: coming soon; this build keeps vault data encrypted and local, with manual encrypted backup files available.
+- Passkeys: functional passkey migration is not available yet. Passkey exports that require device-bound or non-exportable private keys cannot be recreated from metadata alone.
