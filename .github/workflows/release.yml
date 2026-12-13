@@ -343,7 +343,7 @@ jobs:
         run: |
           apk="2Password.apk"
           test -s "$apk"
-          notes="$(printf '%s\n' '## 2Password $TAG' '' '- Beta release for cross-platform testing.' '- Refresh Flutter SDK and core package dependencies.' '- Align Android, Windows, macOS, Linux, and iOS build versions from pubspec metadata.' '- Declare Android internet and notification permissions; enable macOS outgoing network access.' '- In-app notification centre remains local; OS push notifications are not implemented.' '- Fix Android update discovery for the current APK filename and support beta-channel update checks.' '- Keep iOS package unsigned; native iOS Password AutoFill remains unavailable.' '- No website bundle or checksum files in release downloads.')"
+          notes="$(printf '%s\n' "## 2Password $TAG" '' '- Beta release for cross-platform testing.' '- Refresh Flutter SDK and core package dependencies.' '- Align Android, Windows, macOS, Linux, and iOS build versions from pubspec metadata.' '- Declare Android internet and notification permissions; enable macOS outgoing network access.' '- In-app notification centre remains local; OS push notifications are not implemented.' '- Fix Android update discovery for the current APK filename and support beta-channel update checks.' '- Keep iOS package unsigned; native iOS Password AutoFill remains unavailable.' '- No website bundle or checksum files in release downloads.')"
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" "$apk" --clobber
             gh release edit "$TAG" --title "2Password $TAG" --notes "$notes"
