@@ -300,29 +300,17 @@ jobs:
           done
           echo "::error::APK build failed after 4 attempts."
           exit 1
-      - name: Verify signed APK and generate checksums
+      - name: Verify signed APK
         run: |
-          apk="2Password-${{ steps.release.outputs.tag }}-android.apk"
-          cp build/app/outputs/flutter-apk/app-release.apk "$apk"
+          cp build/app/outputs/flutter-apk/app-release.apk 2Password.apk
           apksigner_path="$(find "$ANDROID_SDK_ROOT/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
           test -x "$apksigner_path"
-          "$apksigner_path" verify --verbose --print-certs "$apk"
-          sha256sum "$apk" > "$apk.sha256"
-          {
-            echo "Release: ${{ steps.release.outputs.tag }}"
-            echo "Commit: ${{ github.sha }}"
-            flutter --version
-            java -version 2>&1
-            cat "$apk.sha256"
-          } > build-info.txt
+          "$apksigner_path" verify --verbose --print-certs 2Password.apk
       - name: Upload Android APK to Actions artifacts
         uses: actions/upload-artifact@v4
         with:
           name: platform-android
-          path: |
-            2Password-${{ steps.release.outputs.tag }}-android.apk
-            2Password-${{ steps.release.outputs.tag }}-android.apk.sha256
-            build-info.txt
+          path: 2Password.apk
           if-no-files-found: error
           retention-days: 7
       - name: Publish APK
@@ -330,17 +318,17 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ steps.release.outputs.tag }}
         run: |
-          apk="2Password-$TAG-android.apk"
+          apk="2Password.apk"
           test -s "$apk"
-          test -s "$apk.sha256"
+          notes="## 2Password v0.2.0\n\n- Official 2Password branding across platforms.\n- Native installers for Windows, macOS, and Linux.\n- Unsigned iOS IPA.\n- No website bundle or checksum files in release downloads.\n- General fixes and packaging improvements."
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" "$apk" "2Password-$TAG-android.apk.sha256" build-info.txt --clobber
+            gh release upload "$TAG" "$apk" --clobber
+            gh release edit "$TAG" --title "2Password $TAG" --notes "$notes"
           elif [[ "$TAG" == *-* ]]; then
-            gh release create "$TAG" "$apk" "2Password-$TAG-android.apk.sha256" build-info.txt --generate-notes --prerelease --title "$TAG"
+            gh release create "$TAG" "$apk" --prerelease --title "2Password $TAG" --notes "$notes"
           else
-            gh release create "$TAG" "$apk" "2Password-$TAG-android.apk.sha256" build-info.txt --generate-notes --title "$TAG"
+            gh release create "$TAG" "$apk" --title "2Password $TAG" --notes "$notes"
           fi
-
   build-platforms:
     name: Build ${{ matrix.platform }}
     if: ${{ github.ref_type == 'tag' || (github.event_name == 'push' && startsWith(github.event.head_commit.message, 'Release v')) || github.event_name == 'workflow_dispatch' }}
@@ -357,8 +345,6 @@ jobs:
             runner: ubuntu-latest
           - platform: ios
             runner: macos-latest
-          - platform: web
-            runner: ubuntu-latest
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 35
     steps:
@@ -395,6 +381,12 @@ jobs:
           echo "version=$version" >> "$GITHUB_OUTPUT"
       - name: Install dependencies
         run: flutter pub get
+      - name: Generate 2Password platform icons
+        shell: bash
+        run: |
+          npm install --no-save sharp
+          node -e "require('sharp')('assets/branding/2password-icon.svg').resize(1024,1024).png().toFile('assets/branding/2password-icon.png').then(()=>process.exit(0))"
+          dart run flutter_launcher_icons
       - name: Enable Linux desktop target
         if: matrix.platform == 'linux'
         run: flutter config --enable-linux-desktop
@@ -408,12 +400,35 @@ jobs:
         if: matrix.platform == 'windows'
         shell: pwsh
         run: |
+          choco install innosetup -y --no-progress
           $env:CL = "/D_SILENCE_EXPERIMENTAL_COROUTINE_DEPRECATION_WARNINGS"
           flutter build windows --release
           $source = "build/windows/x64/runner/Release"
           if (!(Test-Path "$source/app.exe")) { throw "Windows executable was not produced." }
-          Rename-Item "$source/app.exe" "2Password.exe"
-          Compress-Archive -Path "$source/*" -DestinationPath "2Password-v${{ steps.release.outputs.version }}-windows-x64.zip" -Force
+          Rename-Item "$source/app.exe" "2PasswordApp.exe"
+          @'
+          [Setup]
+          AppId={{B74F6F7A-27B1-4A3E-94F8-2A55A5D02000}
+          AppName=2Password
+          AppVersion=0.2.0
+          DefaultDirName={autopf}\2Password
+          DefaultGroupName=2Password
+          OutputDir=.
+          OutputBaseFilename=2Password
+          SetupIconFile=windows\runner\resources\app_icon.ico
+          UninstallDisplayIcon={app}\2PasswordApp.exe
+          Compression=lzma2
+          SolidCompression=yes
+          ArchitecturesInstallIn64BitMode=x64
+          [Files]
+          Source: "build\windows\x64\runner\Release\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+          [Icons]
+          Name: "{autoprograms}\2Password"; Filename: "{app}\2PasswordApp.exe"
+          [Run]
+          Filename: "{app}\2PasswordApp.exe"; Description: "Launch 2Password"; Flags: postinstall nowait skipifsilent
+          '@ | Set-Content -Encoding ASCII installer.iss
+          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" installer.iss
+          if (!(Test-Path "2Password.exe")) { throw "Windows installer was not produced." }
       - name: Build macOS
         if: matrix.platform == 'macos'
         shell: bash
@@ -422,16 +437,46 @@ jobs:
           app="$(find build/macos/Build/Products/Release -maxdepth 1 -name '*.app' -print -quit)"
           test -n "$app"
           /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName 2Password" "$app/Contents/Info.plist" || true
-          ditto -c -k --sequesterRsrc --keepParent "$app" "2Password-v${{ steps.release.outputs.version }}-macos.zip"
+          /usr/libexec/PlistBuddy -c "Set :CFBundleName 2Password" "$app/Contents/Info.plist" || true
+          mkdir -p dmg-stage
+          cp -R "$app" dmg-stage/2Password.app
+          ln -s /Applications dmg-stage/Applications
+          hdiutil create -volname "2Password" -srcfolder dmg-stage -ov -format UDZO 2Password.dmg
       - name: Build Linux
         if: matrix.platform == 'linux'
         shell: bash
         run: |
           flutter build linux --release
           bundle="build/linux/x64/release/bundle"
-          test -s "$bundle/app"
-          cp "$bundle/app" "$bundle/2Password"
-          tar -C "$(dirname "$bundle")" -czf "2Password-v${{ steps.release.outputs.version }}-linux-x64.tar.gz" "$(basename "$bundle")"
+          test -s "$bundle/2Password"
+          package="$(mktemp -d)"
+          mkdir -p "$package/DEBIAN" "$package/opt/2password" "$package/usr/bin" "$package/usr/share/applications" "$package/usr/share/icons/hicolor/512x512/apps"
+          cp -a "$bundle/." "$package/opt/2password/"
+          cp assets/branding/2password-icon.png "$package/usr/share/icons/hicolor/512x512/apps/2password.png"
+          printf '#!/bin/sh\nexec /opt/2password/2Password "$@"\n' > "$package/usr/bin/2password"
+          chmod 755 "$package/usr/bin/2password"
+          cat > "$package/usr/share/applications/2password.desktop" <<'DESKTOP'
+          [Desktop Entry]
+          Type=Application
+          Name=2Password
+          Comment=Local-first password manager
+          Exec=2password
+          Icon=2password
+          Terminal=false
+          Categories=Utility;Security;
+          DESKTOP
+          cat > "$package/DEBIAN/control" <<CONTROL
+          Package: 2password
+          Version: ${{ steps.release.outputs.version }}
+          Section: utils
+          Priority: optional
+          Architecture: amd64
+          Maintainer: HexaGhost-09
+          Description: Local-first password manager
+          CONTROL
+          chmod 755 "$package/DEBIAN"
+          dpkg-deb --build --root-owner-group "$package" 2Password.deb
+          test -s 2Password.deb
       - name: Build unsigned iOS IPA
         if: matrix.platform == 'ios'
         shell: bash
@@ -447,24 +492,14 @@ jobs:
           (cd "$temp_ipa" && /usr/bin/zip -qry "$GITHUB_WORKSPACE/2Password-v${{ steps.release.outputs.version }}-ios-unsigned.ipa" Payload)
           rm -rf "$temp_ipa"
           test -s "2Password-v${{ steps.release.outputs.version }}-ios-unsigned.ipa"
-      - name: Build Web
-        if: matrix.platform == 'web'
-        shell: bash
-        run: |
-          flutter build web --release
-          test -s build/web/index.html
-          cd build && zip -qr "../2Password-v${{ steps.release.outputs.version }}-web.zip" web
-      - name: Generate checksum
-        shell: bash
-        run: |
-          file="$(find . -maxdepth 1 -type f -name '2Password-v*' -print -quit)"
-          test -n "$file"
-          sha256sum "$file" > "$file.sha256"
       - uses: actions/upload-artifact@v4
         with:
-          name: platform-${{ matrix.platform }}
+          name: desktop-${{ matrix.platform }}
           path: |
-            2Password-v*
+            2Password.exe
+            2Password.dmg
+            2Password.deb
+            2Password.ipa
           if-no-files-found: error
           retention-days: 3
 
@@ -478,7 +513,7 @@ jobs:
       - name: Download platform packages
         uses: actions/download-artifact@v4
         with:
-          pattern: platform-*
+          pattern: desktop-*
           path: release-assets
           merge-multiple: true
       - name: Upload platform packages to the same GitHub Release
