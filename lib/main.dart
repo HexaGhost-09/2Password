@@ -388,9 +388,7 @@ class _AccessState extends State<AccessScreen> {
   Future<void> recoverFromBackup() async {
     final picked = await FilePicker.pickFile(
       type: FileType.custom,
-      darwinOptions: const DarwinOptions(saveExtensions: ['2pvault']),
-        windowsOptions: const WindowsOptions(saveExtensions: ['2pvault']),
-        linuxOptions: const LinuxOptions(saveExtensions: ['2pvault']),
+      allowedExtensions: ['2pvault'],
     );
     if (picked == null) return;
     final bytes = await _readPickedFileBytes(picked);
@@ -2670,7 +2668,9 @@ class _BackupRecoveryPageState extends State<BackupRecoveryPage> {
       final path = await FilePicker.saveFile(
         dialogTitle: 'Save encrypted 2Password backup',
         fileName: '2Password-backup.2pvault',
-        allowedExtensions: ['2pvault'],
+        darwinOptions: const DarwinOptions(saveExtensions: ['2pvault']),
+        windowsOptions: const WindowsOptions(saveExtensions: ['2pvault']),
+        linuxOptions: const LinuxOptions(saveExtensions: ['2pvault']),
         bytes: Uint8List.fromList(utf8.encode(backup)),
       );
       if (mounted && path != null) {
@@ -4274,9 +4274,7 @@ class _DataTransferPageState extends State<DataTransferPage> {
   Future<void> _importPasskeys() async {
     final picked = await FilePicker.pickFile(
       type: FileType.custom,
-      darwinOptions: const DarwinOptions(saveExtensions: ['json']),
-        windowsOptions: const WindowsOptions(saveExtensions: ['json']),
-        linuxOptions: const LinuxOptions(saveExtensions: ['json']),
+      allowedExtensions: ['json'],
     );
     if (picked == null || !mounted) return;
     final bytes = await _readPickedFileBytes(picked);
