@@ -323,3 +323,128 @@ jobs:
           else
             gh release create "$TAG" "$apk" "2Password-$TAG-android.apk.sha256" build-info.txt --generate-notes --title "$TAG"
           fi
+
+  build-platforms:
+    name: Build \${{ matrix.platform }}
+    if: \${{ github.ref_type == 'tag' || (github.event_name == 'push' && startsWith(github.event.head_commit.message, 'Release v')) || github.event_name == 'workflow_dispatch' }}
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        include:
+          - platform: windows
+            runner: windows-latest
+          - platform: macos
+            runner: macos-latest
+          - platform: linux
+            runner: ubuntu-latest
+          - platform: ios
+            runner: macos-latest
+          - platform: web
+            runner: ubuntu-latest
+    runs-on: \${{ matrix.runner }}
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.2'
+          channel: stable
+          cache: true
+      - name: Install Linux build dependencies
+        if: matrix.platform == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev libsecret-1-dev
+      - name: Resolve release version
+        id: release
+        shell: bash
+        run: |
+          version="$(sed -n 's/^version: \\([0-9][^+ ]*\\).*/\\1/p' pubspec.yaml)"
+          test -n "$version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: Install dependencies
+        run: flutter pub get
+      - name: Build Windows
+        if: matrix.platform == 'windows'
+        shell: pwsh
+        run: |
+          flutter build windows --release
+          $source = "build/windows/x64/runner/Release"
+          if (!(Test-Path "$source/app.exe")) { throw "Windows executable was not produced." }
+          Rename-Item "$source/app.exe" "2Password.exe"
+          Compress-Archive -Path "$source/*" -DestinationPath "2Password-v\${{ steps.release.outputs.version }}-windows-x64.zip" -Force
+      - name: Build macOS
+        if: matrix.platform == 'macos'
+        shell: bash
+        run: |
+          flutter build macos --release
+          app="$(find build/macos/Build/Products/Release -maxdepth 1 -name '*.app' -print -quit)"
+          test -n "$app"
+          /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName 2Password" "$app/Contents/Info.plist" || true
+          ditto -c -k --sequesterRsrc --keepParent "$app" "2Password-v\${{ steps.release.outputs.version }}-macos.zip"
+      - name: Build Linux
+        if: matrix.platform == 'linux'
+        shell: bash
+        run: |
+          flutter build linux --release
+          bundle="build/linux/x64/release/bundle"
+          test -s "$bundle/app"
+          cp "$bundle/app" "$bundle/2Password"
+          tar -C "$(dirname "$bundle")" -czf "2Password-v\${{ steps.release.outputs.version }}-linux-x64.tar.gz" "$(basename "$bundle")"
+      - name: Build unsigned iOS IPA
+        if: matrix.platform == 'ios'
+        shell: bash
+        run: |
+          /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName 2Password" ios/Runner/Info.plist
+          /usr/libexec/PlistBuddy -c "Set :CFBundleName 2Password" ios/Runner/Info.plist
+          flutter build ipa --release --no-codesign
+          ipa="$(find build/ios/ipa -maxdepth 1 -name '*.ipa' -print -quit)"
+          test -n "$ipa"
+          cp "$ipa" "2Password-v\${{ steps.release.outputs.version }}-ios-unsigned.ipa"
+      - name: Build Web
+        if: matrix.platform == 'web'
+        shell: bash
+        run: |
+          flutter build web --release --pwa-strategy=offline
+          test -s build/web/index.html
+          cd build && zip -qr "../2Password-v\${{ steps.release.outputs.version }}-web.zip" web
+      - name: Generate checksum
+        shell: bash
+        run: |
+          file="$(find . -maxdepth 1 -type f -name '2Password-v*' -print -quit)"
+          test -n "$file"
+          sha256sum "$file" > "$file.sha256"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: platform-\${{ matrix.platform }}
+          path: |
+            2Password-v*
+          if-no-files-found: error
+          retention-days: 3
+
+  publish-platforms:
+    name: Publish all platform builds
+    needs: [publish, build-platforms]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download platform packages
+        uses: actions/download-artifact@v4
+        with:
+          pattern: platform-*
+          path: release-assets
+          merge-multiple: true
+      - name: Upload platform packages to the same GitHub Release
+        env:
+          GH_TOKEN: \${{ github.token }}
+          VERSION: \${{ github.event_name == 'workflow_dispatch' && inputs.tag || '' }}
+        run: |
+          set -euo pipefail
+          version="$(sed -n 's/^version: \\([0-9][^+ ]*\\).*/\\1/p' pubspec.yaml)"
+          tag="\${VERSION:-v$version}"
+          test -n "$(find release-assets -maxdepth 1 -type f -name '2Password-v*' -print -quit)"
+          gh release upload "$tag" release-assets/2Password-v* --clobber
