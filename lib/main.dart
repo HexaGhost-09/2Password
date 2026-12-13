@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
+import 'dart:typed_data';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -48,6 +49,14 @@ void autofillEntryPoint() {
 }
 
 const accent = Color(0xFFB7F36B);
+
+Future<Uint8List?> _readPickedFileBytes(PlatformFile file) async {
+  try {
+    return await file.readAsBytes();
+  } catch (_) {
+    return null;
+  }
+}
 bool isIdleLockExpired(DateTime lastInteraction, DateTime now) =>
     now.difference(lastInteraction) >= const Duration(minutes: 5);
 
@@ -377,13 +386,14 @@ class _AccessState extends State<AccessScreen> {
   }
 
   Future<void> recoverFromBackup() async {
-    final picked = await FilePicker.platform.pickFiles(
+    final picked = await FilePicker.pickFile(
       type: FileType.custom,
-      allowedExtensions: ['2pvault'],
-      withData: true,
+      darwinOptions: const DarwinOptions(saveExtensions: ['2pvault']),
+        windowsOptions: const WindowsOptions(saveExtensions: ['2pvault']),
+        linuxOptions: const LinuxOptions(saveExtensions: ['2pvault']),
     );
     if (picked == null) return;
-    final bytes = picked.files.single.bytes;
+    final bytes = await _readPickedFileBytes(picked);
     if (bytes == null) {
       if (mounted)
         setState(() => error = 'Could not read the selected backup file.');
@@ -2657,10 +2667,9 @@ class _BackupRecoveryPageState extends State<BackupRecoveryPage> {
     setState(() => _busy = true);
     try {
       final backup = await widget.service.exportEncryptedBackup(password);
-      final path = await FilePicker.platform.saveFile(
+      final path = await FilePicker.saveFile(
         dialogTitle: 'Save encrypted 2Password backup',
         fileName: '2Password-backup.2pvault',
-        type: FileType.custom,
         allowedExtensions: ['2pvault'],
         bytes: Uint8List.fromList(utf8.encode(backup)),
       );
@@ -2686,13 +2695,12 @@ class _BackupRecoveryPageState extends State<BackupRecoveryPage> {
   }
 
   Future<void> _restoreBackup() async {
-    final picked = await FilePicker.platform.pickFiles(
+    final picked = await FilePicker.pickFile(
       type: FileType.custom,
       allowedExtensions: ['2pvault'],
-      withData: true,
     );
     if (picked == null || !mounted) return;
-    final bytes = picked.files.single.bytes;
+    final bytes = await _readPickedFileBytes(picked);
     if (bytes == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -4159,11 +4167,12 @@ class _DataTransferPageState extends State<DataTransferPage> {
         'zip' => await widget.service.exportPortableZip(),
         _ => throw ArgumentError('Unsupported export format.'),
       };
-      final path = await FilePicker.platform.saveFile(
+      final path = await FilePicker.saveFile(
         dialogTitle: 'Export 2Password vault',
         fileName: '2password-export.$format',
-        type: FileType.custom,
-        allowedExtensions: [format],
+        darwinOptions: DarwinOptions(saveExtensions: [format]),
+        windowsOptions: WindowsOptions(saveExtensions: [format]),
+        linuxOptions: LinuxOptions(saveExtensions: [format]),
         bytes: bytes,
       );
       if (mounted && path != null)
@@ -4230,11 +4239,12 @@ class _DataTransferPageState extends State<DataTransferPage> {
         accountUsername: '',
         accountEmail: '',
       );
-      final path = await FilePicker.platform.saveFile(
+      final path = await FilePicker.saveFile(
         dialogTitle: 'Export passkeys in CXF format',
         fileName: '2password-passkeys.cxf.json',
-        type: FileType.custom,
-        allowedExtensions: ['json'],
+        darwinOptions: const DarwinOptions(saveExtensions: ['json']),
+        windowsOptions: const WindowsOptions(saveExtensions: ['json']),
+        linuxOptions: const LinuxOptions(saveExtensions: ['json']),
         bytes: Uint8List.fromList(utf8.encode(document)),
       );
       if (mounted && path != null) {
@@ -4262,13 +4272,14 @@ class _DataTransferPageState extends State<DataTransferPage> {
   }
 
   Future<void> _importPasskeys() async {
-    final picked = await FilePicker.platform.pickFiles(
+    final picked = await FilePicker.pickFile(
       type: FileType.custom,
-      allowedExtensions: ['json'],
-      withData: true,
+      darwinOptions: const DarwinOptions(saveExtensions: ['json']),
+        windowsOptions: const WindowsOptions(saveExtensions: ['json']),
+        linuxOptions: const LinuxOptions(saveExtensions: ['json']),
     );
     if (picked == null || !mounted) return;
-    final bytes = picked.files.single.bytes;
+    final bytes = await _readPickedFileBytes(picked);
     if (bytes == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -4314,13 +4325,13 @@ class _DataTransferPageState extends State<DataTransferPage> {
   }
 
   Future<void> _import() async {
-    final picked = await FilePicker.platform.pickFiles(
+    final picked = await FilePicker.pickFile(
       type: FileType.custom,
       allowedExtensions: ['csv', 'json', 'zip'],
-      withData: true,
     );
     if (picked == null || !mounted) return;
-    final file = picked.files.single, bytes = picked.files.single.bytes;
+    final file = picked;
+    final bytes = await _readPickedFileBytes(file);
     if (bytes == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Could not read the selected file.')),
