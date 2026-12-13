@@ -2,6 +2,27 @@
 
 ## [Unreleased]
 
+## [0.2.2-beta] - 2026-12-13
+
+### Platform alignment
+- Align all native package versions to 0.2.2 (build 22) while marking this release as beta through build-time channel metadata.
+- Upgrade CI and release builds to Flutter 3.50.3 / Dart 3.14.3.
+- Refresh compatible Flutter dependencies: file_picker 13.6.1, open_filex 5.0.0, flutter_secure_storage 11.2.0, package_info_plus 10.2.2, local_auth 3.0.3, http 1.7.0, and flutter_lints 6.0.0.
+- Keep fluent_ui, cryptography, mobile_scanner, archive, OTP, and Autofill dependencies on their current stable versions.
+
+### Permissions and networking
+- Declare Android INTERNET, CAMERA, USE_BIOMETRIC, and POST_NOTIFICATIONS permissions in the checked-in manifest and release build configuration.
+- Add the macOS outgoing network-client entitlement to debug and release builds.
+- Android grants INTERNET automatically; Android 13+ still requires user approval for POST_NOTIFICATIONS. The in-app Notifications centre remains local-only and does not currently post OS notifications.
+- iOS does not require an app manifest permission for ordinary internet access; native iOS notification permission and delivery are not implemented.
+
+### Fixed
+- Make the update checker recognize the current 2Password.apk asset name as well as legacy Android asset names.
+- Let beta builds check for newer prereleases while stable builds continue checking stable releases only.
+- Compare prerelease versions correctly so a beta does not appear newer than the corresponding stable version.
+- Use one pubspec-derived version/build number across Android, iOS, Windows, macOS, and Linux.
+- Keep the iOS IPA unsigned; native iOS Password AutoFill remains unavailable.
+
 ## [0.2.1] - 2026-12-13
 
 ### Fixed
