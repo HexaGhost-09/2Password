@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.2.0] - 2026-12-13
+
+### Fixed
+- Replace Flutter template branding with the 2Password logo across Android, iOS, macOS, Windows, and Linux packages.
+- Publish clean platform installers with consistent 2Password filenames.
+- Remove website builds and checksum files from GitHub Releases.
+- Add concise release notes and align the app version across platforms.
+
+### Downloads
+- Android: `2Password.apk`
+- Windows: `2Password.exe` installer
+- macOS: `2Password.dmg`
+- iOS: unsigned `2Password.ipa`
+- Linux: `2Password.deb`
+
+
 ## [0.1.7] - Unreleased
 
 ### Added
