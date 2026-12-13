@@ -9,12 +9,13 @@
 
 ### Added
 - Add a Windows 11-style Fluent navigation shell while retaining the shared encrypted vault screens.
+- Add CXF 1.0 passkey import/export, encrypted-vault storage and backup recovery, duplicate detection, and signature-counter export filtering.
 - Clarify Android browser Autofill setup, including Chrome 135+ provider selection.
 - Show iOS Password AutoFill and cloud backup as coming soon instead of implying they are available.
 
 ### Scope
 - The iOS shared-vault bridge is in place, but the Credential Provider extension target, extension-side implementation, Apple Developer App Group registration, and signed-device verification are still pending.
-- Functional passkey migration remains unavailable; device-bound or non-exportable passkeys cannot be transferred as ordinary password records.
+- Add the FIDO CXF 1.0 passkey import/export codec and encrypted-vault persistence; native iOS/Android credential-provider exchange and WebAuthn cryptographic verification remain pending.
 
 
 ## [0.2.0] - 2026-12-13
