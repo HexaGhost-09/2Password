@@ -18,7 +18,7 @@
 
 A CXF passkey contains the actual private key as PKCS#8 DER, not just account metadata. Export documents therefore contain highly sensitive key material. The preferred future flow is native OS-mediated exchange that keeps the document in memory. Until that integration exists, the app offers an explicitly confirmed plaintext-file fallback; users must store the file temporarily, transfer it only to a trusted provider, and securely delete it immediately afterward. Never log the document.
 
-The current Dart codec performs structural PKCS#8 DER validation. It does not yet parse the key with a platform cryptographic provider or prove that the private key reproduces the originally registered public key. That verification is required before production credential-provider use.
+The Dart codec validates the PKCS#8 `PrivateKeyInfo` structure and supports P-256 (ES256) and Ed25519 keys. It checks P-256 scalar bounds and, when the EC key embeds a public point, verifies that point against the private scalar. CXF records currently do not preserve the originally registered public key, so the codec cannot prove correspondence to the credential's public key. Native provider use still requires that verification.
 
 CXF 1.0 excludes credentials with non-zero signature counters from export. The import codec sets the counter to zero as required by the specification.
 
