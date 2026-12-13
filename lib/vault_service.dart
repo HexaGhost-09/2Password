@@ -678,6 +678,9 @@ class VaultService extends ChangeNotifier {
     });
   }
 
+  int get passkeysExcludedFromCxfExport =>
+      passkeys.where((item) => (item['signCount'] as int? ?? 0) != 0).length;
+
   /// Creates an interoperable FIDO CXF 1.0 passkey export.
   /// Passkey private keys remain inside this encrypted vault until the caller
   /// explicitly initiates a user-authorized credential exchange.
@@ -718,7 +721,8 @@ class VaultService extends ChangeNotifier {
       'createdAt': DateTime.now().toUtc().toIso8601String(),
       'entries': entries,
       'authenticatorCodes': authenticatorCodes,
-      'passkeys': passkeys,
+      // Passkey private keys are deliberately excluded from generic plaintext
+      // JSON/CSV exports. Use the explicit, user-authorized CXF export instead.
     };
   }
 
