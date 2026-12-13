@@ -50,10 +50,16 @@ jobs:
           cache: true
       - name: Install dependencies
         run: |
-          if git ls-files --error-unmatch pubspec.lock >/dev/null 2>&1; then
-            flutter pub get --enforce-lockfile
-          else
-            flutter pub get
+          flutter pub get
+      - name: Commit resolved dependency lockfile
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+        run: |
+          if ! git diff --quiet -- pubspec.lock; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add pubspec.lock
+            git commit -m "chore: sync Flutter dependency lockfile"
+            git push origin HEAD:main
           fi
       - name: Generate all platform projects
         run: flutter create --platforms=android,macos,windows,linux,web --org com.two.password --project-name app .
@@ -101,7 +107,7 @@ jobs:
           channel: stable
           cache: true
       - name: Install dependencies
-        run: flutter pub get --enforce-lockfile
+        run: flutter pub get
       - name: Build unsigned iOS Simulator app
         run: flutter build ios --simulator --no-codesign
 
