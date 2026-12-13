@@ -320,7 +320,7 @@ jobs:
         run: |
           apk="2Password.apk"
           test -s "$apk"
-          notes="$(printf '%s\n' '## 2Password v0.2.0' '' '- Official 2Password branding across platforms.' '- Native installers for Windows, macOS, and Linux.' '- Unsigned iOS IPA.' '- No website bundle or checksum files in release downloads.' '- General fixes and packaging improvements.')"
+          notes="$(printf '%s\n' '## 2Password $TAG' '' '- Official 2Password branding across platforms.' '- Native installers for Windows, macOS, and Linux.' '- Unsigned iOS IPA.' '- No website bundle or checksum files in release downloads.' '- General fixes and packaging improvements.')"
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" "$apk" --clobber
             gh release edit "$TAG" --title "2Password $TAG" --notes "$notes"
@@ -410,7 +410,7 @@ jobs:
           [Setup]
           AppId={{B74F6F7A-27B1-4A3E-94F8-2A55A5D02000}
           AppName=2Password
-          AppVersion=0.2.0
+          AppVersion=${{ steps.release.outputs.version }}
           DefaultDirName={autopf}\2Password
           DefaultGroupName=2Password
           OutputDir=.
