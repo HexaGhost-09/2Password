@@ -43,6 +43,8 @@ class SecureVaultStorage implements VaultStorage {
         return legacy;
       } on PlatformException {
         return _storage.read(key: _key);
+      } on MissingPluginException {
+        return _storage.read(key: _key);
       }
     }
     return _storage.read(key: _key);
@@ -57,6 +59,8 @@ class SecureVaultStorage implements VaultStorage {
       } on PlatformException {
         // The app keeps its encrypted local copy; extension sharing requires
         // the App Group to be registered and present in the provisioning profile.
+      } on MissingPluginException {
+        // Preserve compatibility with iOS builds before the native bridge.
       }
     }
   }
@@ -71,6 +75,8 @@ class SecureVaultStorage implements VaultStorage {
       } on PlatformException {
         // The local vault is still deleted; stale shared data is inaccessible
         // without its protected Keychain key.
+      } on MissingPluginException {
+        // Preserve compatibility with iOS builds before the native bridge.
       }
     }
   }
@@ -246,6 +252,8 @@ class VaultService extends ChangeNotifier {
         } on PlatformException {
           // Keep local vault creation available when App Group provisioning
           // has not yet been configured for this signing team.
+        } on MissingPluginException {
+          // Older native builds can still create and use a local vault.
         }
       }
     } catch (_) {
@@ -387,6 +395,8 @@ class VaultService extends ChangeNotifier {
         } on PlatformException {
           // Do not block normal vault access if App Group provisioning has
           // not been completed. The Credential Provider cannot unlock yet.
+        } on MissingPluginException {
+          // Older native builds can still unlock the local vault.
         }
       }
       _key = key;
