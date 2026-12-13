@@ -15,6 +15,7 @@ import 'password_strength.dart';
 import 'totp_service.dart';
 import 'vault_service.dart';
 import 'platform/platform_profile.dart';
+import 'platform/platform_navigation_shell.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -1164,72 +1165,11 @@ class _VaultHomeState extends State<VaultHome> with WidgetsBindingObserver {
     final useSidebar = profile.navigationStyle == NavigationStyle.sidebar;
     final extendedRail = profile.width >= 1200;
 
-    return Scaffold(
-      body: SafeArea(
-        child: useSidebar
-            ? Row(
-                children: [
-                  NavigationRail(
-                    backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-                    selectedIndex: tab,
-                    onDestinationSelected: (value) =>
-                        setState(() => tab = value),
-                    labelType: extendedRail
-                        ? NavigationRailLabelType.none
-                        : NavigationRailLabelType.all,
-                    extended: extendedRail,
-                    leading: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 20),
-                      child: extendedRail
-                          ? const Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(Icons.key_rounded, color: accent),
-                                SizedBox(width: 10),
-                                Text(
-                                  '2Password',
-                                  style: TextStyle(fontWeight: FontWeight.w800),
-                                ),
-                              ],
-                            )
-                          : const Icon(Icons.key_rounded, color: accent),
-                    ),
-                    destinations: const [
-                      NavigationRailDestination(
-                        icon: Icon(Icons.grid_view_rounded),
-                        label: Text('Vault'),
-                      ),
-                      NavigationRailDestination(
-                        icon: Icon(Icons.auto_awesome_rounded),
-                        label: Text('Generator'),
-                      ),
-                      NavigationRailDestination(
-                        icon: Icon(Icons.shield_moon_outlined),
-                        label: Text('Codes'),
-                      ),
-                      NavigationRailDestination(
-                        icon: Icon(Icons.health_and_safety_outlined),
-                        label: Text('Monitor'),
-                      ),
-                      NavigationRailDestination(
-                        icon: Icon(Icons.tune_rounded),
-                        label: Text('Settings'),
-                      ),
-                    ],
-                  ),
-                  const VerticalDivider(width: 1, thickness: 1),
-                  Expanded(
-                    child: Center(
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 1440),
-                        child: content,
-                      ),
-                    ),
-                  ),
-                ],
-              )
-            : content,
-      ),
+    return PlatformNavigationShell(
+      profile: profile,
+      selectedIndex: tab,
+      onDestinationSelected: (value) => setState(() => tab = value),
+      pages: pages,
       floatingActionButton: tab == 0
           ? FloatingActionButton(
               backgroundColor: accent,
@@ -1238,43 +1178,6 @@ class _VaultHomeState extends State<VaultHome> with WidgetsBindingObserver {
               child: const Icon(Icons.add_rounded),
             )
           : null,
-      bottomNavigationBar: useSidebar
-          ? null
-          : profile.platform == AppPlatform.ios
-          ? CupertinoTabBar(
-              currentIndex: tab,
-              onTap: (value) => setState(() => tab = value),
-              activeColor: accent,
-              backgroundColor: Theme.of(context).colorScheme.surface,
-              items: const [
-                BottomNavigationBarItem(
-                  icon: Icon(Icons.grid_view_rounded),
-                  label: 'Vault',
-                ),
-                BottomNavigationBarItem(
-                  icon: Icon(Icons.auto_awesome_rounded),
-                  label: 'Generator',
-                ),
-                BottomNavigationBarItem(
-                  icon: Icon(Icons.shield_moon_outlined),
-                  label: 'Codes',
-                ),
-                BottomNavigationBarItem(
-                  icon: Icon(Icons.health_and_safety_outlined),
-                  label: 'Monitor',
-                ),
-                BottomNavigationBarItem(
-                  icon: Icon(Icons.tune_rounded),
-                  label: 'Settings',
-                ),
-              ],
-            )
-          : NavigationBar(
-              backgroundColor: Colors.transparent,
-              selectedIndex: tab,
-              onDestinationSelected: (value) => setState(() => tab = value),
-              destinations: destinations,
-            ),
     );
   }
 

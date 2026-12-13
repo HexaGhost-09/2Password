@@ -55,6 +55,8 @@ jobs:
           else
             flutter pub get
           fi
+      - name: Generate native platform projects
+        run: flutter create --platforms=android,ios,macos,windows,linux --org com.two.password --project-name app .
       - name: Generate dependency license inventory
         run: python3 tool/audit_licenses.py > DEPENDENCIES.md
       - name: Format Dart source
