@@ -29,6 +29,20 @@ A private, open-source password manager. Your vault stays encrypted and local.
 
 The iOS package is unsigned and must be signed before installation. The website is hosted separately; no web bundle is attached to releases. There is no Google Play listing yet.
 
+## Beta testing — v0.2.2 Beta
+
+<badge>Pre-release</badge> Version 0.2.2 (build 22). This is a testing build; back up your encrypted vault before installing.
+
+| Platform | Beta download |
+|:--|:--:|
+| **Android** | [Download APK](https://github.com/HexaGhost-09/2Password/releases/download/v0.2.2-beta/2Password.apk) |
+| **Windows** | [Download installer](https://github.com/HexaGhost-09/2Password/releases/download/v0.2.2-beta/2Password.exe) |
+| **macOS** | [Download DMG](https://github.com/HexaGhost-09/2Password/releases/download/v0.2.2-beta/2Password.dmg) |
+| **Linux** | [Download DEB](https://github.com/HexaGhost-09/2Password/releases/download/v0.2.2-beta/2Password.deb) |
+| **iPhone & iPad** | [Download unsigned IPA](https://github.com/HexaGhost-09/2Password/releases/download/v0.2.2-beta/2Password.ipa) |
+
+Beta builds check for later beta releases from the in-app App updates setting. Stable builds continue checking stable releases.
+
 ## Screenshots
 
 <div align="center">
