@@ -489,9 +489,9 @@ jobs:
           temp_ipa="$(mktemp -d)"
           mkdir -p "$temp_ipa/Payload"
           cp -R "$archive_app" "$temp_ipa/Payload/2Password.app"
-          (cd "$temp_ipa" && /usr/bin/zip -qry "$GITHUB_WORKSPACE/2Password-v${{ steps.release.outputs.version }}-ios-unsigned.ipa" Payload)
+          (cd "$temp_ipa" && /usr/bin/zip -qry "$GITHUB_WORKSPACE/2Password.ipa" Payload)
           rm -rf "$temp_ipa"
-          test -s "2Password-v${{ steps.release.outputs.version }}-ios-unsigned.ipa"
+          test -s "2Password.ipa"
       - uses: actions/upload-artifact@v4
         with:
           name: desktop-${{ matrix.platform }}
@@ -524,5 +524,5 @@ jobs:
           set -euo pipefail
           version="$(sed -n 's/^version: \([0-9][^+ ]*\).*/\1/p' pubspec.yaml)"
           tag="${VERSION:-v$version}"
-          test -n "$(find release-assets -maxdepth 1 -type f -name '2Password-v*' -print -quit)"
-          gh release upload "$tag" release-assets/2Password-v* --clobber
+          test -n "$(find release-assets -maxdepth 1 -type f -name '2Password.*' -print -quit)"
+          gh release upload "$tag" release-assets/2Password.* --clobber
