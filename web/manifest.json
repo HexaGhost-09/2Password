@@ -1,11 +1,11 @@
 {
-    "name": "app",
-    "short_name": "app",
+    "name": "2Password",
+    "short_name": "2Password",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#080A0C",
+    "theme_color": "#080A0C",
+    "description": "2Password — private, encrypted password manager.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
