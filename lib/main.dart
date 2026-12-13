@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:fluent_ui' as fluent;
 import 'package:flutter/services.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter_autofill_service/flutter_autofill_service.dart';
@@ -1135,8 +1136,9 @@ class _VaultHomeState extends State<VaultHome> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     final profile = PlatformProfile.of(context);
+    final isWindows = profile.platform == AppPlatform.windows;
     final pages = [
-      _vault(),
+      isWindows ? _windowsVault() : _vault(),
       const GeneratorPanel(),
       _authenticator(),
       PasswordMonitorPage(service: widget.service),
@@ -1158,6 +1160,293 @@ class _VaultHomeState extends State<VaultHome> with WidgetsBindingObserver {
           : null,
     );
   }
+
+  Widget _windowsVault() {
+    final entries = visible;
+    final total = widget.service.entries.length;
+    final favoriteCount = widget.service.entries
+        .where((entry) => entry['favorite'] == true)
+        .length;
+    return fluent.ScaffoldPage(
+      header: fluent.PageHeader(
+        title: const Text('Vault'),
+        commandBar: fluent.CommandBar(
+          primaryItems: [
+            fluent.CommandBarButton(
+              icon: const Icon(Icons.add_rounded),
+              label: const Text('New item'),
+              onPressed: _add,
+            ),
+            fluent.CommandBarButton(
+              icon: const Icon(Icons.notifications_none_rounded),
+              label: const Text('Notifications'),
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => NotificationsPage(service: widget.service),
+                ),
+              ),
+            ),
+            fluent.CommandBarButton(
+              icon: const Icon(Icons.delete_outline_rounded),
+              label: const Text('Trash'),
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => TrashPage(service: widget.service),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+      content: LayoutBuilder(
+        builder: (context, constraints) {
+          final columns = constraints.maxWidth >= 1100
+              ? 3
+              : constraints.maxWidth >= 720
+              ? 2
+              : 1;
+          return ListView(
+            padding: const EdgeInsets.fromLTRB(28, 8, 28, 32),
+            children: [
+              const Text(
+                'Your passwords, notes and identities.',
+                style: TextStyle(color: Colors.white70, fontSize: 14),
+              ),
+              const SizedBox(height: 22),
+              Row(
+                children: [
+                  Expanded(
+                    child: _windowsMetric(
+                      'Saved items',
+                      total.toString(),
+                      Icons.key_rounded,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: _windowsMetric(
+                      'Favorites',
+                      favoriteCount.toString(),
+                      Icons.star_outline_rounded,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: _windowsMetric(
+                      'In trash',
+                      widget.service.deletedEntries.length.toString(),
+                      Icons.delete_outline_rounded,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 22),
+              fluent.TextBox(
+                placeholder: 'Search your vault',
+                onChanged: (value) => setState(() => query = value),
+                prefix: const Padding(
+                  padding: EdgeInsets.only(left: 10),
+                  child: Icon( fluent.FluentIcons.search, size: 16),
+                ),
+              ),
+              const SizedBox(height: 14),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final category in categories)
+                    category == selectedCategory
+                        ? fluent.FilledButton(
+                            onPressed: () => setState(
+                              () => selectedCategory = category,
+                            ),
+                            child: Text(category),
+                          )
+                        : fluent.Button(
+                            onPressed: () => setState(
+                              () => selectedCategory = category,
+                            ),
+                            child: Text(category),
+                          ),
+                  favorites
+                      ? fluent.FilledButton(
+                          onPressed: () => setState(() => favorites = false),
+                          child: const Text('Favorites'),
+                        )
+                      : fluent.Button(
+                          onPressed: () => setState(() => favorites = true),
+                          child: const Text('Favorites'),
+                        ),
+                ],
+              ),
+              const SizedBox(height: 20),
+              Row(
+                children: [
+                  const Text(
+                    'All items',
+                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600),
+                  ),
+                  const Spacer(),
+                  Text(
+                    '${entries.length} items',
+                    style: const TextStyle(color: Colors.white54),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              if (entries.isEmpty)
+                Container(
+                  padding: const EdgeInsets.all(32),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF1B1D1A),
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: Colors.white12),
+                  ),
+                  child: const Column(
+                    children: [
+                      Icon(Icons.shield_outlined, size: 36, color: Colors.white54),
+                      SizedBox(height: 12),
+                      Text('No matching items'),
+                      SizedBox(height: 6),
+                      Text(
+                        'Try another search or add a new item.',
+                        style: TextStyle(color: Colors.white54),
+                      ),
+                    ],
+                  ),
+                )
+              else
+                GridView.builder(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: columns,
+                    crossAxisSpacing: 12,
+                    mainAxisSpacing: 12,
+                    mainAxisExtent: 88,
+                  ),
+                  itemCount: entries.length,
+                  itemBuilder: (context, index) {
+                    final entry = entries[index];
+                    final id = entry['id'] as String;
+                    final selected = _selectedEntryIds.contains(id);
+                    final type = entry['type']?.toString() ?? 'login';
+                    final icon = _itemIcon(type);
+                    return Material(
+                      color: selected
+                          ? const Color(0xFF293322)
+                          : const Color(0xFF1B1D1A),
+                      borderRadius: BorderRadius.circular(8),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(8),
+                        onTap: () => _selectionMode
+                            ? _toggleEntrySelection(id)
+                            : _details(entry),
+                        onLongPress: () => _toggleEntrySelection(id),
+                        child: Padding(
+                          padding: const EdgeInsets.all(14),
+                          child: Row(
+                            children: [
+                              Container(
+                                width: 42,
+                                height: 42,
+                                decoration: BoxDecoration(
+                                  color: accent.withValues(alpha: .12),
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                child: Icon(icon, color: accent, size: 20),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      entry['title']?.toString() ?? 'Untitled',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      _itemSubtitle(entry),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        color: Colors.white54,
+                                        fontSize: 12,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              fluent.IconButton(
+                                icon: Icon(
+                                  entry['favorite'] == true
+                                      ? fluent.FluentIcons.favorite_star_fill
+                                      : fluent.FluentIcons.favorite_star,
+                                  color: entry['favorite'] == true
+                                      ? accent
+                                      : Colors.white54,
+                                ),
+                                onPressed: () {
+                                  widget.service.toggleFavorite(id);
+                                  setState(() {});
+                                },
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _windowsMetric(String label, String value, IconData icon) =>
+      Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: const Color(0xFF1B1D1A),
+          border: Border.all(color: Colors.white12),
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: Row(
+          children: [
+            Icon(icon, color: accent, size: 20),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    value,
+                    style: const TextStyle(
+                      fontSize: 22,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  Text(
+                    label,
+                    style: const TextStyle(
+                      fontSize: 11,
+                      color: Colors.white54,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      );
 
   Widget _vault() => CustomScrollView(
     slivers: [
