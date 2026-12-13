@@ -20,6 +20,7 @@
 - iOS does not require an app manifest permission for ordinary internet access; native iOS notification permission and delivery are not implemented.
 
 ### Fixed
+- Migrate file import/export to the current static file_picker API and add scoped macOS file-picker entitlements.
 - Make the update checker recognize the current 2Password.apk asset name as well as legacy Android asset names.
 - Let beta builds check for newer prereleases while stable builds continue checking stable releases only.
 - Compare prerelease versions correctly so a beta does not appear newer than the corresponding stable version.
