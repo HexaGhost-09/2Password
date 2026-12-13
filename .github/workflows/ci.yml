@@ -78,7 +78,7 @@ jobs:
           ):
               declaration = f'<uses-permission android:name="{name}" />'
               if name not in content:
-                  content = content.replace("<application", f"    {declaration}\\n    <application", 1)
+                  content = content.replace("<application", f"    {declaration}\n    <application", 1)
           if "android:allowBackup=" not in content:
               content = content.replace("<application", '<application android:allowBackup="false"', 1)
           manifest.write_text(content)
@@ -91,9 +91,9 @@ jobs:
           gradle.write_text(gradle_text)
 
           Path("android/app/src/main/kotlin/com/two/password/app/MainActivity.kt").write_text(
-              "package com.two.password.app\\n\\n"
-              "import io.flutter.embedding.android.FlutterFragmentActivity\\n\\n"
-              "class MainActivity : FlutterFragmentActivity()\\n"
+              "package com.two.password.app\n\n"
+              "import io.flutter.embedding.android.FlutterFragmentActivity\n\n"
+              "class MainActivity : FlutterFragmentActivity()\n"
           )
 
           for name in ("DebugProfile.entitlements", "Release.entitlements"):
@@ -107,7 +107,7 @@ jobs:
                   if marker not in content:
                       content = content.replace(
                           "</dict>",
-                          f"\\t{marker}\\n\\t<true/>\\n</dict>",
+                          f"\t{marker}\n\t<true/>\n</dict>",
                           1,
                       )
               path.write_text(content)
@@ -117,8 +117,8 @@ jobs:
           if "<key>NSCameraUsageDescription</key>" not in content:
               content = content.replace(
                   "<dict>",
-                  "<dict>\\n\\t<key>NSCameraUsageDescription</key>\\n"
-                  "\\t<string>2Password uses the camera to scan authenticator setup QR codes.</string>",
+                  "<dict>\n\t<key>NSCameraUsageDescription</key>\n"
+                  "\t<string>2Password uses the camera to scan authenticator setup QR codes.</string>",
                   1,
               )
           info.write_text(content)
