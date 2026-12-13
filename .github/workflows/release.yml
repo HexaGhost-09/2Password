@@ -362,11 +362,20 @@ jobs:
         id: release
         shell: bash
         run: |
-          version="$(sed -n 's/^version: \([0-9][^+ ]*\\).*/\1/p' pubspec.yaml)"
+          version="$(sed -n 's/^version: \([0-9][^+ ]*\).*/\1/p' pubspec.yaml)"
           test -n "$version"
           echo "version=$version" >> "$GITHUB_OUTPUT"
       - name: Install dependencies
         run: flutter pub get
+      - name: Enable Linux desktop target
+        if: matrix.platform == 'linux'
+        run: flutter config --enable-linux-desktop
+      - name: Enable Windows desktop target
+        if: matrix.platform == 'windows'
+        run: flutter config --enable-windows-desktop
+      - name: Enable macOS desktop target
+        if: matrix.platform == 'macos'
+        run: flutter config --enable-macos-desktop
       - name: Build Windows
         if: matrix.platform == 'windows'
         shell: pwsh
@@ -444,7 +453,7 @@ jobs:
           VERSION: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || '' }}
         run: |
           set -euo pipefail
-          version="$(sed -n 's/^version: \([0-9][^+ ]*\\).*/\1/p' pubspec.yaml)"
+          version="$(sed -n 's/^version: \([0-9][^+ ]*\).*/\1/p' pubspec.yaml)"
           tag="${VERSION:-v$version}"
           test -n "$(find release-assets -maxdepth 1 -type f -name '2Password-v*' -print -quit)"
           gh release upload "$tag" release-assets/2Password-v* --clobber
