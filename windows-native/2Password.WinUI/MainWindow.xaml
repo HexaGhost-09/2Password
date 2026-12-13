@@ -5,12 +5,12 @@
     <TitleBar x:Name="AppTitleBar" Title="2Password" Subtitle="Private password manager"/>
     <NavigationView x:Name="Navigation" Grid.Row="1" PaneDisplayMode="Left" IsBackButtonVisible="Collapsed" IsSettingsVisible="True" IsPaneToggleButtonVisible="True" SelectionChanged="Navigation_SelectionChanged">
       <NavigationView.MenuItems>
-        <NavigationViewItem Content="Vault" Tag="vault"><NavigationViewItem.Icon><SymbolIcon Symbol="Lock"/></NavigationViewItem.Icon></NavigationViewItem>
-        <NavigationViewItem Content="Password generator" Tag="generator"><NavigationViewItem.Icon><SymbolIcon Symbol="Permissions"/></NavigationViewItem.Icon></NavigationViewItem>
-        <NavigationViewItem Content="Authenticator" Tag="codes"><NavigationViewItem.Icon><SymbolIcon Symbol="Shield"/></NavigationViewItem.Icon></NavigationViewItem>
-        <NavigationViewItem Content="Password monitor" Tag="monitor"><NavigationViewItem.Icon><SymbolIcon Symbol="Health"/></NavigationViewItem.Icon></NavigationViewItem>
+        <NavigationViewItem Content="Vault" Tag="vault"><NavigationViewItem.Icon><FontIcon Glyph="&#xE72E;"/></NavigationViewItem.Icon></NavigationViewItem>
+        <NavigationViewItem Content="Password generator" Tag="generator"><NavigationViewItem.Icon><FontIcon Glyph="&#xE945;"/></NavigationViewItem.Icon></NavigationViewItem>
+        <NavigationViewItem Content="Authenticator" Tag="codes"><NavigationViewItem.Icon><FontIcon Glyph="&#xE72E;"/></NavigationViewItem.Icon></NavigationViewItem>
+        <NavigationViewItem Content="Password monitor" Tag="monitor"><NavigationViewItem.Icon><FontIcon Glyph="&#xE9D9;"/></NavigationViewItem.Icon></NavigationViewItem>
       </NavigationView.MenuItems>
-      <NavigationView.FooterMenuItems><NavigationViewItem Content="Settings" Tag="settings"><NavigationViewItem.Icon><SymbolIcon Symbol="Setting"/></NavigationViewItem.Icon></NavigationViewItem></NavigationView.FooterMenuItems>
+      <NavigationView.FooterMenuItems><NavigationViewItem Content="Settings" Tag="settings"><NavigationViewItem.Icon><FontIcon Glyph="&#xE713;"/></NavigationViewItem.Icon></NavigationViewItem></NavigationView.FooterMenuItems>
       <Grid x:Name="ContentHost" Padding="28">
         <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
         <InfoBar x:Name="StatusBar" IsOpen="False" Severity="Informational" Margin="0,0,0,16"/>
