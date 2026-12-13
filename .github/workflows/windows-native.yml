@@ -26,9 +26,9 @@ jobs:
         with:
           dotnet-version: '10.0.x'
       - name: Restore
-        run: dotnet restore windows-native/2Password.WinUI/2Password.WinUI.csproj
+        run: dotnet restore windows-native/2Password.WinUI/2Password.WinUI.csproj --runtime win-x64
       - name: Build
-        run: dotnet build windows-native/2Password.WinUI/2Password.WinUI.csproj --configuration Release --no-restore -p:Platform=x64
+        run: dotnet build windows-native/2Password.WinUI/2Password.WinUI.csproj --configuration Release --runtime win-x64 --no-restore -p:Platform=x64
       - name: Publish unpackaged Windows app
         run: dotnet publish windows-native/2Password.WinUI/2Password.WinUI.csproj --configuration Release --runtime win-x64 --self-contained false --no-restore -p:Platform=x64 -o artifacts/windows-native
       - name: Upload native Windows build
