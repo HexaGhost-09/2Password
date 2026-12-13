@@ -6,23 +6,23 @@
 // @dart = 3.10
 
 import 'dart:io'; // flutter_ignore: dart_io_import.
-import 'package:file_picker/file_picker.dart' as file_picker;
+import 'package:android_file_picker/android_file_picker.dart' as android_file_picker;
 import 'package:local_auth_android/local_auth_android.dart' as local_auth_android;
 import 'package:path_provider_android/path_provider_android.dart' as path_provider_android;
-import 'package:file_picker/file_picker.dart' as file_picker;
+import 'package:file_picker_darwin/file_picker_darwin.dart' as file_picker_darwin;
 import 'package:local_auth_darwin/local_auth_darwin.dart' as local_auth_darwin;
 import 'package:path_provider_foundation/path_provider_foundation.dart' as path_provider_foundation;
-import 'package:file_picker/file_picker.dart' as file_picker;
+import 'package:file_picker_linux/file_picker_linux.dart' as file_picker_linux;
 import 'package:package_info_plus/package_info_plus.dart' as package_info_plus;
 import 'package:path_provider_linux/path_provider_linux.dart' as path_provider_linux;
-import 'package:file_picker/file_picker.dart' as file_picker;
+import 'package:file_picker_darwin/file_picker_darwin.dart' as file_picker_darwin;
 import 'package:local_auth_darwin/local_auth_darwin.dart' as local_auth_darwin;
 import 'package:path_provider_foundation/path_provider_foundation.dart' as path_provider_foundation;
-import 'package:file_picker/file_picker.dart' as file_picker;
 import 'package:flutter_secure_storage_windows/flutter_secure_storage_windows.dart' as flutter_secure_storage_windows;
 import 'package:local_auth_windows/local_auth_windows.dart' as local_auth_windows;
 import 'package:package_info_plus/package_info_plus.dart' as package_info_plus;
 import 'package:path_provider_windows/path_provider_windows.dart' as path_provider_windows;
+import 'package:windows_file_picker/windows_file_picker.dart' as windows_file_picker;
 
 @pragma('vm:entry-point')
 class _PluginRegistrant {
@@ -31,10 +31,10 @@ class _PluginRegistrant {
   static void register() {
     if (Platform.isAndroid) {
       try {
-        file_picker.FilePickerIO.registerWith();
+        android_file_picker.FilePickerAndroid.registerWith();
       } catch (err) {
         print(
-          '`file_picker` threw an error: $err. '
+          '`android_file_picker` threw an error: $err. '
           'The app may not function as expected until you remove this plugin from pubspec.yaml'
         );
       }
@@ -59,10 +59,10 @@ class _PluginRegistrant {
 
     } else if (Platform.isIOS) {
       try {
-        file_picker.FilePickerIO.registerWith();
+        file_picker_darwin.FilePickerDarwin.registerWith();
       } catch (err) {
         print(
-          '`file_picker` threw an error: $err. '
+          '`file_picker_darwin` threw an error: $err. '
           'The app may not function as expected until you remove this plugin from pubspec.yaml'
         );
       }
@@ -87,10 +87,10 @@ class _PluginRegistrant {
 
     } else if (Platform.isLinux) {
       try {
-        file_picker.FilePickerLinux.registerWith();
+        file_picker_linux.FilePickerLinux.registerWith();
       } catch (err) {
         print(
-          '`file_picker` threw an error: $err. '
+          '`file_picker_linux` threw an error: $err. '
           'The app may not function as expected until you remove this plugin from pubspec.yaml'
         );
       }
@@ -115,10 +115,10 @@ class _PluginRegistrant {
 
     } else if (Platform.isMacOS) {
       try {
-        file_picker.FilePickerMacOS.registerWith();
+        file_picker_darwin.FilePickerDarwin.registerWith();
       } catch (err) {
         print(
-          '`file_picker` threw an error: $err. '
+          '`file_picker_darwin` threw an error: $err. '
           'The app may not function as expected until you remove this plugin from pubspec.yaml'
         );
       }
@@ -142,15 +142,6 @@ class _PluginRegistrant {
       }
 
     } else if (Platform.isWindows) {
-      try {
-        file_picker.FilePickerWindows.registerWith();
-      } catch (err) {
-        print(
-          '`file_picker` threw an error: $err. '
-          'The app may not function as expected until you remove this plugin from pubspec.yaml'
-        );
-      }
-
       try {
         flutter_secure_storage_windows.FlutterSecureStorageWindows.registerWith();
       } catch (err) {
@@ -183,6 +174,15 @@ class _PluginRegistrant {
       } catch (err) {
         print(
           '`path_provider_windows` threw an error: $err. '
+          'The app may not function as expected until you remove this plugin from pubspec.yaml'
+        );
+      }
+
+      try {
+        windows_file_picker.FilePickerWindows.registerWith();
+      } catch (err) {
+        print(
+          '`windows_file_picker` threw an error: $err. '
           'The app may not function as expected until you remove this plugin from pubspec.yaml'
         );
       }

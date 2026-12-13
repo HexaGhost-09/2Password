@@ -32,7 +32,9 @@ class AppUpdateService {
   Future<AppRelease> check() async {
     final info = await PackageInfo.fromPlatform();
     final isBetaChannel = _isBetaBuild;
-    final installedVersion = isBetaChannel ? '${info.version}-beta' : info.version;
+    final installedVersion = isBetaChannel
+        ? '${info.version}-beta'
+        : info.version;
     final response = await _client.get(
       Uri.parse(isBetaChannel ? _releasesApi : _api),
       headers: const {
@@ -49,8 +51,7 @@ class AppUpdateService {
       final releases = (jsonDecode(response.body) as List<dynamic>)
           .cast<Map<String, dynamic>>();
       final betaReleases = releases.where(
-        (release) =>
-            release['prerelease'] == true && release['draft'] != true,
+        (release) => release['prerelease'] == true && release['draft'] != true,
       );
       data = betaReleases.isNotEmpty
           ? betaReleases.first
@@ -67,13 +68,10 @@ class AppUpdateService {
     );
     final assets = (data['assets'] as List<dynamic>? ?? [])
         .cast<Map<String, dynamic>>();
-    final apkAsset = assets.cast<Map<String, dynamic>?>().firstWhere(
-      (asset) {
-        final name = asset?['name'] as String? ?? '';
-        return name == '2Password.apk' || name.endsWith('-android.apk');
-      },
-      orElse: () => null,
-    );
+    final apkAsset = assets.cast<Map<String, dynamic>?>().firstWhere((asset) {
+      final name = asset?['name'] as String? ?? '';
+      return name == '2Password.apk' || name.endsWith('-android.apk');
+    }, orElse: () => null);
     if (tag.isEmpty ||
         apkAsset == null ||
         apkAsset['browser_download_url'] is! String) {
@@ -93,16 +91,15 @@ class AppUpdateService {
   }
 
   int _compare(String a, String b) {
-    final pattern = RegExp(
-      r'^(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?',
-    );
+    final pattern = RegExp(r'^(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?');
     final left = pattern.firstMatch(a);
     final right = pattern.firstMatch(b);
     if (left == null || right == null) return a.compareTo(b);
 
     for (var i = 1; i <= 3; i++) {
-      final comparison =
-          int.parse(left.group(i)!).compareTo(int.parse(right.group(i)!));
+      final comparison = int.parse(
+        left.group(i)!,
+      ).compareTo(int.parse(right.group(i)!));
       if (comparison != 0) return comparison;
     }
 

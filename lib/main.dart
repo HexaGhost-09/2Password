@@ -57,6 +57,7 @@ Future<Uint8List?> _readPickedFileBytes(PlatformFile file) async {
     return null;
   }
 }
+
 bool isIdleLockExpired(DateTime lastInteraction, DateTime now) =>
     now.difference(lastInteraction) >= const Duration(minutes: 5);
 

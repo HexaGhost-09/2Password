@@ -2,6 +2,12 @@
   "configVersion": 2,
   "packages": [
     {
+      "name": "android_file_picker",
+      "rootUri": "file:///home/runner/.pub-cache/hosted/pub.dev/android_file_picker-2.4.0",
+      "packageUri": "lib/",
+      "languageVersion": "3.10"
+    },
+    {
       "name": "archive",
       "rootUri": "file:///home/runner/.pub-cache/hosted/pub.dev/archive-4.7.1",
       "packageUri": "lib/",
@@ -93,9 +99,9 @@
     },
     {
       "name": "dbus",
-      "rootUri": "file:///home/runner/.pub-cache/hosted/pub.dev/dbus-0.7.15",
+      "rootUri": "file:///home/runner/.pub-cache/hosted/pub.dev/dbus-0.8.1",
       "packageUri": "lib/",
-      "languageVersion": "2.17"
+      "languageVersion": "3.0"
     },
     {
       "name": "fake_async",
@@ -110,10 +116,40 @@
       "languageVersion": "3.7"
     },
     {
-      "name": "file_picker",
-      "rootUri": "file:///home/runner/.pub-cache/hosted/pub.dev/file_picker-10.3.10",
+      "name": "ffi_leak_tracker",
+      "rootUri": "file:///home/runner/.pub-cache/hosted/pub.dev/ffi_leak_tracker-0.1.2",
       "packageUri": "lib/",
-      "languageVersion": "3.4"
+      "languageVersion": "3.10"
+    },
+    {
+      "name": "file_picker",
+      "rootUri": "file:///home/runner/.pub-cache/hosted/pub.dev/file_picker-13.6.1",
+      "packageUri": "lib/",
+      "languageVersion": "3.11"
+    },
+    {
+      "name": "file_picker_darwin",
+      "rootUri": "file:///home/runner/.pub-cache/hosted/pub.dev/file_picker_darwin-2.7.0",
+      "packageUri": "lib/",
+      "languageVersion": "3.11"
+    },
+    {
+      "name": "file_picker_linux",
+      "rootUri": "file:///home/runner/.pub-cache/hosted/pub.dev/file_picker_linux-2.1.0",
+      "packageUri": "lib/",
+      "languageVersion": "3.10"
+    },
+    {
+      "name": "file_picker_platform_interface",
+      "rootUri": "file:///home/runner/.pub-cache/hosted/pub.dev/file_picker_platform_interface-4.5.0",
+      "packageUri": "lib/",
+      "languageVersion": "3.10"
+    },
+    {
+      "name": "file_picker_web",
+      "rootUri": "file:///home/runner/.pub-cache/hosted/pub.dev/file_picker_web-4.3.0",
+      "packageUri": "lib/",
+      "languageVersion": "3.10"
     },
     {
       "name": "fluent_ui",
@@ -123,7 +159,7 @@
     },
     {
       "name": "flutter",
-      "rootUri": "file:///opt/hostedtoolcache/flutter/stable-3.50.2-x64/flutter/packages/flutter",
+      "rootUri": "file:///opt/hostedtoolcache/flutter/stable-3.50.3-x64/flutter/packages/flutter",
       "packageUri": "lib/",
       "languageVersion": "3.13"
     },
@@ -141,13 +177,13 @@
     },
     {
       "name": "flutter_lints",
-      "rootUri": "file:///home/runner/.pub-cache/hosted/pub.dev/flutter_lints-5.0.0",
+      "rootUri": "file:///home/runner/.pub-cache/hosted/pub.dev/flutter_lints-6.0.0",
       "packageUri": "lib/",
-      "languageVersion": "3.5"
+      "languageVersion": "3.8"
     },
     {
       "name": "flutter_localizations",
-      "rootUri": "file:///opt/hostedtoolcache/flutter/stable-3.50.2-x64/flutter/packages/flutter_localizations",
+      "rootUri": "file:///opt/hostedtoolcache/flutter/stable-3.50.3-x64/flutter/packages/flutter_localizations",
       "packageUri": "lib/",
       "languageVersion": "3.13"
     },
@@ -159,15 +195,15 @@
     },
     {
       "name": "flutter_secure_storage",
-      "rootUri": "file:///home/runner/.pub-cache/hosted/pub.dev/flutter_secure_storage-10.3.4",
+      "rootUri": "file:///home/runner/.pub-cache/hosted/pub.dev/flutter_secure_storage-11.2.0",
       "packageUri": "lib/",
-      "languageVersion": "3.3"
+      "languageVersion": "3.8"
     },
     {
       "name": "flutter_secure_storage_darwin",
-      "rootUri": "file:///home/runner/.pub-cache/hosted/pub.dev/flutter_secure_storage_darwin-0.3.2",
+      "rootUri": "file:///home/runner/.pub-cache/hosted/pub.dev/flutter_secure_storage_darwin-0.4.3",
       "packageUri": "lib/",
-      "languageVersion": "3.3"
+      "languageVersion": "3.5"
     },
     {
       "name": "flutter_secure_storage_linux",
@@ -189,19 +225,19 @@
     },
     {
       "name": "flutter_secure_storage_windows",
-      "rootUri": "file:///home/runner/.pub-cache/hosted/pub.dev/flutter_secure_storage_windows-4.1.0",
+      "rootUri": "file:///home/runner/.pub-cache/hosted/pub.dev/flutter_secure_storage_windows-4.2.2",
       "packageUri": "lib/",
       "languageVersion": "3.3"
     },
     {
       "name": "flutter_test",
-      "rootUri": "file:///opt/hostedtoolcache/flutter/stable-3.50.2-x64/flutter/packages/flutter_test",
+      "rootUri": "file:///opt/hostedtoolcache/flutter/stable-3.50.3-x64/flutter/packages/flutter_test",
       "packageUri": "lib/",
       "languageVersion": "3.13"
     },
     {
       "name": "flutter_web_plugins",
-      "rootUri": "file:///opt/hostedtoolcache/flutter/stable-3.50.2-x64/flutter/packages/flutter_web_plugins",
+      "rootUri": "file:///opt/hostedtoolcache/flutter/stable-3.50.3-x64/flutter/packages/flutter_web_plugins",
       "packageUri": "lib/",
       "languageVersion": "3.13"
     },
@@ -279,9 +315,9 @@
     },
     {
       "name": "lints",
-      "rootUri": "file:///home/runner/.pub-cache/hosted/pub.dev/lints-5.1.1",
+      "rootUri": "file:///home/runner/.pub-cache/hosted/pub.dev/lints-6.1.0",
       "packageUri": "lib/",
-      "languageVersion": "3.6"
+      "languageVersion": "3.8"
     },
     {
       "name": "listen",
@@ -369,7 +405,7 @@
     },
     {
       "name": "open_filex",
-      "rootUri": "file:///home/runner/.pub-cache/hosted/pub.dev/open_filex-4.7.0",
+      "rootUri": "file:///home/runner/.pub-cache/hosted/pub.dev/open_filex-5.0.0",
       "packageUri": "lib/",
       "languageVersion": "2.17"
     },
@@ -387,15 +423,15 @@
     },
     {
       "name": "package_info_plus",
-      "rootUri": "file:///home/runner/.pub-cache/hosted/pub.dev/package_info_plus-9.0.1",
+      "rootUri": "file:///home/runner/.pub-cache/hosted/pub.dev/package_info_plus-10.2.2",
       "packageUri": "lib/",
-      "languageVersion": "3.3"
+      "languageVersion": "3.10"
     },
     {
       "name": "package_info_plus_platform_interface",
-      "rootUri": "file:///home/runner/.pub-cache/hosted/pub.dev/package_info_plus_platform_interface-3.2.1",
+      "rootUri": "file:///home/runner/.pub-cache/hosted/pub.dev/package_info_plus_platform_interface-4.1.0",
       "packageUri": "lib/",
-      "languageVersion": "2.18"
+      "languageVersion": "3.10"
     },
     {
       "name": "path",
@@ -489,7 +525,7 @@
     },
     {
       "name": "sky_engine",
-      "rootUri": "file:///opt/hostedtoolcache/flutter/stable-3.50.2-x64/flutter/bin/cache/pkg/sky_engine",
+      "rootUri": "file:///opt/hostedtoolcache/flutter/stable-3.50.3-x64/flutter/bin/cache/pkg/sky_engine",
       "packageUri": "lib/",
       "languageVersion": "3.13"
     },
@@ -561,9 +597,15 @@
     },
     {
       "name": "win32",
-      "rootUri": "file:///home/runner/.pub-cache/hosted/pub.dev/win32-5.15.0",
+      "rootUri": "file:///home/runner/.pub-cache/hosted/pub.dev/win32-6.4.0",
       "packageUri": "lib/",
-      "languageVersion": "3.8"
+      "languageVersion": "3.10"
+    },
+    {
+      "name": "windows_file_picker",
+      "rootUri": "file:///home/runner/.pub-cache/hosted/pub.dev/windows_file_picker-2.2.0",
+      "packageUri": "lib/",
+      "languageVersion": "3.10"
     },
     {
       "name": "xdg_directories",
@@ -591,8 +633,8 @@
     }
   ],
   "generator": "pub",
-  "generatorVersion": "3.14.2",
-  "flutterRoot": "file:///opt/hostedtoolcache/flutter/stable-3.50.2-x64/flutter",
-  "flutterVersion": "3.50.2",
+  "generatorVersion": "3.14.3",
+  "flutterRoot": "file:///opt/hostedtoolcache/flutter/stable-3.50.3-x64/flutter",
+  "flutterVersion": "3.50.3",
   "pubCache": "file:///home/runner/.pub-cache"
 }
