@@ -1,0 +1,21 @@
+<Window x:Class="TwoPassword.WinUI.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="2Password">
+  <Window.SystemBackdrop><MicaBackdrop /></Window.SystemBackdrop>
+  <Grid x:Name="Root" MinWidth="760" MinHeight="560">
+    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+    <TitleBar x:Name="AppTitleBar" Title="2Password" Subtitle="Private password manager"/>
+    <NavigationView x:Name="Navigation" Grid.Row="1" PaneDisplayMode="Left" IsBackButtonVisible="Collapsed" IsSettingsVisible="True" IsPaneToggleButtonVisible="True" SelectionChanged="Navigation_SelectionChanged">
+      <NavigationView.MenuItems>
+        <NavigationViewItem Content="Vault" Tag="vault"><NavigationViewItem.Icon><SymbolIcon Symbol="Lock"/></NavigationViewItem.Icon></NavigationViewItem>
+        <NavigationViewItem Content="Password generator" Tag="generator"><NavigationViewItem.Icon><SymbolIcon Symbol="Permissions"/></NavigationViewItem.Icon></NavigationViewItem>
+        <NavigationViewItem Content="Authenticator" Tag="codes"><NavigationViewItem.Icon><SymbolIcon Symbol="Shield"/></NavigationViewItem.Icon></NavigationViewItem>
+        <NavigationViewItem Content="Password monitor" Tag="monitor"><NavigationViewItem.Icon><SymbolIcon Symbol="Health"/></NavigationViewItem.Icon></NavigationViewItem>
+      </NavigationView.MenuItems>
+      <NavigationView.FooterMenuItems><NavigationViewItem Content="Settings" Tag="settings"><NavigationViewItem.Icon><SymbolIcon Symbol="Setting"/></NavigationViewItem.Icon></NavigationViewItem></NavigationView.FooterMenuItems>
+      <Grid x:Name="ContentHost" Padding="28">
+        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+        <InfoBar x:Name="StatusBar" IsOpen="False" Severity="Informational" Margin="0,0,0,16"/>
+        <Frame x:Name="ContentFrame" Grid.Row="1"/>
+      </Grid>
+    </NavigationView>
+  </Grid>
+</Window>
