@@ -13,7 +13,7 @@ A private, open-source password manager. Your vault stays encrypted and local.
 
 </div>
 
-## Download 2Password v0.1.9
+## Download 2Password v0.1.9 (stable)
 
 <div align="center">
 
