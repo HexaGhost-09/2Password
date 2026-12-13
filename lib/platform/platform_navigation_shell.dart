@@ -41,10 +41,12 @@ class PlatformNavigationShell extends StatelessWidget {
           activeColor: const Color(0xFFB7F36B),
           backgroundColor: Theme.of(context).colorScheme.surface,
           items: _items
-              .map((item) => BottomNavigationBarItem(
-                    icon: Icon(item.icon),
-                    label: item.label,
-                  ))
+              .map(
+                (item) => BottomNavigationBarItem(
+                  icon: Icon(item.icon),
+                  label: item.label,
+                ),
+              )
               .toList(),
         ),
       );
@@ -60,10 +62,12 @@ class PlatformNavigationShell extends StatelessWidget {
         selectedIndex: selectedIndex,
         onDestinationSelected: onDestinationSelected,
         destinations: _items
-            .map((item) => NavigationDestination(
-                  icon: Icon(item.icon),
-                  label: item.label,
-                ))
+            .map(
+              (item) => NavigationDestination(
+                icon: Icon(item.icon),
+                label: item.label,
+              ),
+            )
             .toList(),
       ),
     );
@@ -84,7 +88,9 @@ class PlatformNavigationShell extends StatelessWidget {
               width: width,
               child: DecoratedBox(
                 decoration: BoxDecoration(
-                  color: isMac ? surface : Theme.of(context).scaffoldBackgroundColor,
+                  color: isMac
+                      ? surface
+                      : Theme.of(context).scaffoldBackgroundColor,
                   border: Border(right: BorderSide(color: divider)),
                 ),
                 child: Column(
@@ -94,24 +100,34 @@ class PlatformNavigationShell extends StatelessWidget {
                       padding: EdgeInsets.fromLTRB(isMac ? 18 : 22, 22, 18, 26),
                       child: Row(
                         children: [
-                          const Icon(Icons.key_rounded,
-                              color: Color(0xFFB7F36B), size: 25),
+                          const Icon(
+                            Icons.key_rounded,
+                            color: Color(0xFFB7F36B),
+                            size: 25,
+                          ),
                           const SizedBox(width: 11),
-                          const Text('2Password',
-                              style: TextStyle(
-                                  fontSize: 17, fontWeight: FontWeight.w800)),
+                          const Text(
+                            '2Password',
+                            style: TextStyle(
+                              fontSize: 17,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
                         ],
                       ),
                     ),
                     if (isMac)
                       const Padding(
                         padding: EdgeInsets.fromLTRB(18, 0, 18, 12),
-                        child: Text('VAULT',
-                            style: TextStyle(
-                                fontSize: 10,
-                                letterSpacing: 1.2,
-                                color: Colors.white54,
-                                fontWeight: FontWeight.w700)),
+                        child: Text(
+                          'VAULT',
+                          style: TextStyle(
+                            fontSize: 10,
+                            letterSpacing: 1.2,
+                            color: Colors.white54,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
                       ),
                     for (var index = 0; index < _items.length; index++)
                       _sidebarItem(context, index, isWindows, isMac),
@@ -122,10 +138,12 @@ class PlatformNavigationShell extends StatelessWidget {
                         isWindows
                             ? 'Private by design'
                             : isMac
-                                ? 'Stored on this Mac'
-                                : 'Local vault · Encrypted',
+                            ? 'Stored on this Mac'
+                            : 'Local vault · Encrypted',
                         style: const TextStyle(
-                            fontSize: 11, color: Colors.white38),
+                          fontSize: 11,
+                          color: Colors.white38,
+                        ),
                       ),
                     ),
                   ],
@@ -143,14 +161,22 @@ class PlatformNavigationShell extends StatelessWidget {
                     ),
                     child: Row(
                       children: [
-                        Text(_items[selectedIndex].label,
-                            style: const TextStyle(
-                                fontSize: 16, fontWeight: FontWeight.w700)),
+                        Text(
+                          _items[selectedIndex].label,
+                          style: const TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
                         const Spacer(),
                         if (isWindows)
-                          const Text('2Password',
-                              style: TextStyle(
-                                  color: Colors.white38, fontSize: 12)),
+                          const Text(
+                            '2Password',
+                            style: TextStyle(
+                              color: Colors.white38,
+                              fontSize: 12,
+                            ),
+                          ),
                       ],
                     ),
                   ),
@@ -173,18 +199,21 @@ class PlatformNavigationShell extends StatelessWidget {
   }
 
   Widget _sidebarItem(
-      BuildContext context, int index, bool isWindows, bool isMac) {
+    BuildContext context,
+    int index,
+    bool isWindows,
+    bool isMac,
+  ) {
     final item = _items[index];
     final selected = selectedIndex == index;
     final accent = const Color(0xFFB7F36B);
     return Padding(
-      padding: EdgeInsets.symmetric(
-          horizontal: isMac ? 10 : 12, vertical: 3),
+      padding: EdgeInsets.symmetric(horizontal: isMac ? 10 : 12, vertical: 3),
       child: Material(
         color: selected
             ? (isWindows
-                ? accent.withValues(alpha: .13)
-                : Colors.white.withValues(alpha: .07))
+                  ? accent.withValues(alpha: .13)
+                  : Colors.white.withValues(alpha: .07))
             : Colors.transparent,
         borderRadius: BorderRadius.circular(isMac ? 8 : 10),
         child: InkWell(
@@ -192,19 +221,25 @@ class PlatformNavigationShell extends StatelessWidget {
           onTap: () => onDestinationSelected(index),
           child: Padding(
             padding: EdgeInsets.symmetric(
-                horizontal: isMac ? 10 : 12, vertical: 11),
+              horizontal: isMac ? 10 : 12,
+              vertical: 11,
+            ),
             child: Row(
               children: [
-                Icon(item.icon,
-                    size: 19,
-                    color: selected ? accent : Colors.white60),
+                Icon(
+                  item.icon,
+                  size: 19,
+                  color: selected ? accent : Colors.white60,
+                ),
                 const SizedBox(width: 12),
-                Text(item.label,
-                    style: TextStyle(
-                        fontSize: 13,
-                        fontWeight:
-                            selected ? FontWeight.w700 : FontWeight.w500,
-                        color: selected ? Colors.white : Colors.white70)),
+                Text(
+                  item.label,
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                    color: selected ? Colors.white : Colors.white70,
+                  ),
+                ),
               ],
             ),
           ),
