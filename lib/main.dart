@@ -1964,6 +1964,7 @@ class _VaultHomeState extends State<VaultHome> with WidgetsBindingObserver {
         _settingsSubgroup('Authentication', Icons.fingerprint, [
           _biometricSettingsTile(),
           _autofillSettingsTile(),
+          _iosAutofillSettingsTile(),
           _autofillSaveSettingsTile(),
           const ListTile(
             contentPadding: EdgeInsets.symmetric(horizontal: 12),
@@ -2019,6 +2020,18 @@ class _VaultHomeState extends State<VaultHome> with WidgetsBindingObserver {
           ],
         ),
         _settingsSubgroup('Backup & recovery', Icons.backup_outlined, [
+          ListTile(
+            contentPadding: const EdgeInsets.symmetric(horizontal: 12),
+            leading: const Icon(Icons.cloud_outlined),
+            title: const Text('Cloud backup'),
+            subtitle: const Text(
+              'Coming soon · Encrypted sync and backup providers are not connected yet.',
+            ),
+            trailing: const Text(
+              'Coming soon',
+              style: TextStyle(color: Colors.white54),
+            ),
+          ),
           ListTile(
             contentPadding: const EdgeInsets.symmetric(horizontal: 12),
             leading: const Icon(Icons.import_export_rounded),
@@ -2231,6 +2244,19 @@ class _VaultHomeState extends State<VaultHome> with WidgetsBindingObserver {
           ),
         );
 
+  Widget _iosAutofillSettingsTile() =>
+      PlatformProfile.currentPlatform != AppPlatform.ios
+      ? const SizedBox.shrink()
+      : const ListTile(
+          contentPadding: EdgeInsets.symmetric(horizontal: 12),
+          leading: Icon(Icons.password_rounded),
+          title: Text('2Password'),
+          subtitle: Text(
+            'iOS Password AutoFill is coming soon. It requires a native credential extension.',
+          ),
+          trailing: Text('Coming soon', style: TextStyle(color: Colors.white54)),
+        );
+
   Widget _autofillSettingsTile() =>
       PlatformProfile.currentPlatform != AppPlatform.android
       ? const SizedBox.shrink()
@@ -2242,8 +2268,8 @@ class _VaultHomeState extends State<VaultHome> with WidgetsBindingObserver {
             title: const Text('2Password'),
             subtitle: Text(
               snapshot.data == AutofillServiceStatus.enabled
-                  ? 'Enabled'
-                  : 'Use saved logins in supported apps and browsers',
+                  ? 'Enabled. In Chrome 135+, also choose 2Password under Settings → Autofill services.'
+                  : 'Choose 2Password as your Android autofill provider. Browser support depends on the browser.',
             ),
             trailing: TextButton(
               onPressed: () async {
