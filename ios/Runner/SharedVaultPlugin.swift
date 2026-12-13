@@ -1,5 +1,6 @@
 import Flutter
 import Foundation
+import Security
 
 /// Flutter bridge for the Runner app. The pure Swift SharedVaultStore is also
 /// compiled into the native Credential Provider extension target.
