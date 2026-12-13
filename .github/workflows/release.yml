@@ -320,7 +320,7 @@ jobs:
         run: |
           apk="2Password.apk"
           test -s "$apk"
-          notes="$(printf '%s\n' '## 2Password $TAG' '' '- Official 2Password branding across platforms.' '- Native installers for Windows, macOS, and Linux.' '- Unsigned iOS IPA.' '- No website bundle or checksum files in release downloads.' '- General fixes and packaging improvements.')"
+          notes="$(printf '%s\n' '## 2Password $TAG' '' '- CXF 1.0 passkey migration import/export for portable credentials.' '- Encrypted-vault passkey persistence and backup recovery improvements.' '- Windows 11 Fluent navigation shell and cross-platform UI refinements.' '- iOS shared-vault foundation and unsigned iOS package.' '- Native Windows, macOS, and Linux installers.' '- No website bundle or checksum files in release downloads.')"
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" "$apk" --clobber
             gh release edit "$TAG" --title "2Password $TAG" --notes "$notes"
