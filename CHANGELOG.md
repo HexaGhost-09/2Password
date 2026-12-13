@@ -4,6 +4,9 @@
 
 ## [0.2.2-beta] - 2026-12-13
 
+### Release
+- Publish v0.2.2 as a GitHub prerelease for cross-platform beta testing.
+
 ### Platform alignment
 - Align all native package versions to 0.2.2 (build 22) while marking this release as beta through build-time channel metadata.
 - Upgrade CI and release builds to Flutter 3.50.3 / Dart 3.14.3.
