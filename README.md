@@ -13,17 +13,17 @@ A private, open-source password manager. Your vault stays encrypted and local.
 
 </div>
 
-## Download 2Password v0.2.0
+## Download 2Password v0.2.1
 
 <div align="center">
 
 | Platform | Download |
 |:--|:--:|
-| **Android** | [Download APK](https://github.com/HexaGhost-09/2Password/releases/download/v0.2.0/2Password.apk) |
-| **Windows** | [Download installer](https://github.com/HexaGhost-09/2Password/releases/download/v0.2.0/2Password.exe) |
-| **macOS** | [Download DMG](https://github.com/HexaGhost-09/2Password/releases/download/v0.2.0/2Password.dmg) |
-| **Linux** | [Download DEB](https://github.com/HexaGhost-09/2Password/releases/download/v0.2.0/2Password.deb) |
-| **iPhone & iPad** | [Download unsigned IPA](https://github.com/HexaGhost-09/2Password/releases/download/v0.2.0/2Password.ipa) |
+| **Android** | [Download APK](https://github.com/HexaGhost-09/2Password/releases/download/v0.2.1/2Password.apk) |
+| **Windows** | [Download installer](https://github.com/HexaGhost-09/2Password/releases/download/v0.2.1/2Password.exe) |
+| **macOS** | [Download DMG](https://github.com/HexaGhost-09/2Password/releases/download/v0.2.1/2Password.dmg) |
+| **Linux** | [Download DEB](https://github.com/HexaGhost-09/2Password/releases/download/v0.2.1/2Password.deb) |
+| **iPhone & iPad** | [Download unsigned IPA](https://github.com/HexaGhost-09/2Password/releases/download/v0.2.1/2Password.ipa) |
 
 </div>
 
@@ -68,4 +68,4 @@ The iOS package is unsigned and must be signed before installation. The website 
 - iOS: system Password AutoFill integration is planned and is not available in this build.
 - Windows UI: The Fluent navigation is in place; the entire set of vault screens has not yet been redesigned with Fluent controls.
 - Cloud backup: coming soon; this build keeps vault data encrypted and local, with manual encrypted backup files available.
-- Passkeys: functional passkey migration is not available yet. Passkey exports that require device-bound or non-exportable private keys cannot be recreated from metadata alone.
+- Passkeys: CXF 1.0 migration import/export is available for portable credentials. Device-bound or non-exportable keys cannot be recreated from metadata alone; native credential-provider integration is not available yet.
