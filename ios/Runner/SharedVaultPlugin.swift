@@ -90,7 +90,6 @@ final class SharedVaultPlugin: NSObject, FlutterPlugin {
 
     case "readVaultKey":
       let context = LAContext()
-      context.localizedReason = "Unlock 2Password to autofill a saved credential"
       let query: [String: Any] = [
         kSecClass as String: kSecClassGenericPassword,
         kSecAttrService as String: Self.keychainService,
