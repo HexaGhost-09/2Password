@@ -92,9 +92,7 @@ class PlatformNavigationShell extends StatelessWidget {
           }),
         ),
         child: fluent.NavigationView(
-          titleBar: const fluent.TitleBar(
-            title: Text('2Password'),
-          ),
+          titleBar: const fluent.TitleBar(title: Text('2Password')),
           pane: fluent.NavigationPane(
             selected: selectedIndex,
             onChanged: onDestinationSelected,

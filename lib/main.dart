@@ -1246,7 +1246,7 @@ class _VaultHomeState extends State<VaultHome> with WidgetsBindingObserver {
                 onChanged: (value) => setState(() => query = value),
                 prefix: const Padding(
                   padding: EdgeInsets.only(left: 10),
-                  child: Icon( fluent.FluentIcons.search, size: 16),
+                  child: Icon(fluent.FluentIcons.search, size: 16),
                 ),
               ),
               const SizedBox(height: 14),
@@ -1257,15 +1257,13 @@ class _VaultHomeState extends State<VaultHome> with WidgetsBindingObserver {
                   for (final category in categories)
                     category == selectedCategory
                         ? fluent.FilledButton(
-                            onPressed: () => setState(
-                              () => selectedCategory = category,
-                            ),
+                            onPressed: () =>
+                                setState(() => selectedCategory = category),
                             child: Text(category),
                           )
                         : fluent.Button(
-                            onPressed: () => setState(
-                              () => selectedCategory = category,
-                            ),
+                            onPressed: () =>
+                                setState(() => selectedCategory = category),
                             child: Text(category),
                           ),
                   favorites
@@ -1304,7 +1302,11 @@ class _VaultHomeState extends State<VaultHome> with WidgetsBindingObserver {
                   ),
                   child: const Column(
                     children: [
-                      Icon(Icons.shield_outlined, size: 36, color: Colors.white54),
+                      Icon(
+                        Icons.shield_outlined,
+                        size: 36,
+                        color: Colors.white54,
+                      ),
                       SizedBox(height: 12),
                       Text('No matching items'),
                       SizedBox(height: 6),
@@ -1411,42 +1413,38 @@ class _VaultHomeState extends State<VaultHome> with WidgetsBindingObserver {
     );
   }
 
-  Widget _windowsMetric(String label, String value, IconData icon) =>
-      Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: const Color(0xFF1B1D1A),
-          border: Border.all(color: Colors.white12),
-          borderRadius: BorderRadius.circular(8),
-        ),
-        child: Row(
-          children: [
-            Icon(icon, color: accent, size: 20),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    value,
-                    style: const TextStyle(
-                      fontSize: 22,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  Text(
-                    label,
-                    style: const TextStyle(
-                      fontSize: 11,
-                      color: Colors.white54,
-                    ),
-                  ),
-                ],
+  Widget _windowsMetric(String label, String value, IconData icon) => Container(
+    padding: const EdgeInsets.all(16),
+    decoration: BoxDecoration(
+      color: const Color(0xFF1B1D1A),
+      border: Border.all(color: Colors.white12),
+      borderRadius: BorderRadius.circular(8),
+    ),
+    child: Row(
+      children: [
+        Icon(icon, color: accent, size: 20),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                value,
+                style: const TextStyle(
+                  fontSize: 22,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
-            ),
-          ],
+              Text(
+                label,
+                style: const TextStyle(fontSize: 11, color: Colors.white54),
+              ),
+            ],
+          ),
         ),
-      );
+      ],
+    ),
+  );
 
   Widget _vault() => CustomScrollView(
     slivers: [
@@ -2543,7 +2541,10 @@ class _VaultHomeState extends State<VaultHome> with WidgetsBindingObserver {
           subtitle: Text(
             'iOS Password AutoFill is coming soon. It requires a native credential extension.',
           ),
-          trailing: Text('Coming soon', style: TextStyle(color: Colors.white54)),
+          trailing: Text(
+            'Coming soon',
+            style: TextStyle(color: Colors.white54),
+          ),
         );
 
   Widget _autofillSettingsTile() =>
@@ -4218,7 +4219,8 @@ class _DataTransferPageState extends State<DataTransferPage> {
     final skipped = widget.service.passkeysExcludedFromCxfExport;
     final confirmed = await _confirmPasskeyTransfer(
       title: 'Export passkeys?',
-      message: 'This creates a CXF 1.0 file containing private-key material for ${widget.service.passkeys.length - skipped} passkeys. Anyone who obtains this file may be able to use those passkeys. Save it only for an immediate trusted-provider transfer, then securely delete it. $skipped passkeys with non-zero signature counters will be excluded.',
+      message:
+          'This creates a CXF 1.0 file containing private-key material for ${widget.service.passkeys.length - skipped} passkeys. Anyone who obtains this file may be able to use those passkeys. Save it only for an immediate trusted-provider transfer, then securely delete it. $skipped passkeys with non-zero signature counters will be excluded.',
       confirmLabel: 'Export passkeys',
     );
     if (!confirmed || !mounted) return;
@@ -4237,13 +4239,21 @@ class _DataTransferPageState extends State<DataTransferPage> {
       );
       if (mounted && path != null) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Passkey export saved. Keep it secure and delete it after transfer.')),
+          const SnackBar(
+            content: Text(
+              'Passkey export saved. Keep it secure and delete it after transfer.',
+            ),
+          ),
         );
       }
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Passkey export failed: ${error is FormatException ? error.message : 'unexpected error'}')),
+          SnackBar(
+            content: Text(
+              'Passkey export failed: ${error is FormatException ? error.message : 'unexpected error'}',
+            ),
+          ),
         );
       }
     } finally {
@@ -4261,13 +4271,16 @@ class _DataTransferPageState extends State<DataTransferPage> {
     final bytes = picked.files.single.bytes;
     if (bytes == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Could not read the selected passkey file.')),
+        const SnackBar(
+          content: Text('Could not read the selected passkey file.'),
+        ),
       );
       return;
     }
     final confirmed = await _confirmPasskeyTransfer(
       title: 'Import passkeys?',
-      message: 'The selected CXF file contains private-key material. Import only from a provider you trust. Passkeys will be added to your encrypted vault; duplicates will be skipped.',
+      message:
+          'The selected CXF file contains private-key material. Import only from a provider you trust. Passkeys will be added to your encrypted vault; duplicates will be skipped.',
       confirmLabel: 'Import passkeys',
     );
     if (!confirmed || !mounted) return;
@@ -4276,13 +4289,23 @@ class _DataTransferPageState extends State<DataTransferPage> {
       final count = await widget.service.importPasskeysCxf(utf8.decode(bytes));
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(count == 0 ? 'No new passkeys found. Duplicates were skipped.' : '$count passkey(s) added to your encrypted vault.')),
+          SnackBar(
+            content: Text(
+              count == 0
+                  ? 'No new passkeys found. Duplicates were skipped.'
+                  : '$count passkey(s) added to your encrypted vault.',
+            ),
+          ),
         );
       }
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Passkey import failed: ${error is FormatException ? error.message : 'invalid or unsupported file'}')),
+          SnackBar(
+            content: Text(
+              'Passkey import failed: ${error is FormatException ? error.message : 'invalid or unsupported file'}',
+            ),
+          ),
         );
       }
     } finally {
@@ -4397,9 +4420,9 @@ class _DataTransferPageState extends State<DataTransferPage> {
         const Divider(height: 28),
         Text(
           'Passkey migration · CXF 1.0',
-          style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                fontWeight: FontWeight.w800,
-              ),
+          style: Theme.of(
+            context,
+          ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
         ),
         const SizedBox(height: 6),
         Text(
@@ -4414,14 +4437,20 @@ class _DataTransferPageState extends State<DataTransferPage> {
         ListTile(
           leading: const Icon(Icons.key_outlined),
           title: const Text('Import passkeys (CXF JSON)'),
-          subtitle: const Text('Add compatible passkeys to the encrypted vault'),
+          subtitle: const Text(
+            'Add compatible passkeys to the encrypted vault',
+          ),
           onTap: _busy ? null : _importPasskeys,
         ),
         ListTile(
           leading: const Icon(Icons.ios_share_rounded),
           title: const Text('Export passkeys (CXF JSON)'),
-          subtitle: const Text('Creates a sensitive file with private-key material'),
-          onTap: _busy || widget.service.passkeys.isEmpty ? null : _exportPasskeys,
+          subtitle: const Text(
+            'Creates a sensitive file with private-key material',
+          ),
+          onTap: _busy || widget.service.passkeys.isEmpty
+              ? null
+              : _exportPasskeys,
         ),
         const SizedBox(height: 18),
         const Text(

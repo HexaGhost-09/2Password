@@ -5,11 +5,12 @@
   "packages": [
     {
       "name": "app",
-      "version": "0.2.0+20",
+      "version": "0.2.1+21",
       "dependencies": [
         "archive",
         "cryptography",
         "file_picker",
+        "fluent_ui",
         "flutter",
         "flutter_autofill_service",
         "flutter_secure_storage",
@@ -129,6 +130,18 @@
         "meta",
         "sky_engine",
         "vector_math"
+      ]
+    },
+    {
+      "name": "fluent_ui",
+      "version": "4.18.1",
+      "dependencies": [
+        "flutter",
+        "intl",
+        "material_ui",
+        "math_expressions",
+        "recase",
+        "scroll_pos"
       ]
     },
     {
@@ -259,6 +272,18 @@
       "dependencies": []
     },
     {
+      "name": "scroll_pos",
+      "version": "0.5.0",
+      "dependencies": [
+        "flutter"
+      ]
+    },
+    {
+      "name": "recase",
+      "version": "4.1.0",
+      "dependencies": []
+    },
+    {
       "name": "path_provider",
       "version": "2.1.6",
       "dependencies": [
@@ -381,6 +406,23 @@
       "name": "base32",
       "version": "2.2.0",
       "dependencies": []
+    },
+    {
+      "name": "math_expressions",
+      "version": "3.2.1",
+      "dependencies": [
+        "petitparser",
+        "vector_math"
+      ]
+    },
+    {
+      "name": "intl",
+      "version": "0.20.3",
+      "dependencies": [
+        "clock",
+        "meta",
+        "path"
+      ]
     },
     {
       "name": "leak_tracker_testing",
@@ -608,6 +650,28 @@
       ]
     },
     {
+      "name": "material_ui",
+      "version": "1.13.0",
+      "dependencies": [
+        "collection",
+        "cupertino_ui",
+        "flutter",
+        "flutter_localizations",
+        "intl",
+        "material_color_utilities",
+        "vector_math"
+      ]
+    },
+    {
+      "name": "flutter_localizations",
+      "version": "0.0.0",
+      "dependencies": [
+        "flutter",
+        "intl",
+        "path"
+      ]
+    },
+    {
       "name": "source_span",
       "version": "1.10.2",
       "dependencies": [
@@ -624,15 +688,6 @@
         "flutter",
         "objective_c",
         "path_provider_platform_interface"
-      ]
-    },
-    {
-      "name": "intl",
-      "version": "0.20.3",
-      "dependencies": [
-        "clock",
-        "meta",
-        "path"
       ]
     },
     {
@@ -660,6 +715,16 @@
         "meta",
         "plugin_platform_interface",
         "web"
+      ]
+    },
+    {
+      "name": "cupertino_ui",
+      "version": "1.1.8",
+      "dependencies": [
+        "collection",
+        "flutter",
+        "flutter_localizations",
+        "intl"
       ]
     },
     {

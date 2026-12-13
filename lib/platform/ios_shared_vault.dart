@@ -7,8 +7,9 @@ import 'package:flutter/services.dart';
 class IOSSharedVault {
   IOSSharedVault._();
 
-  static const MethodChannel _channel =
-      MethodChannel('com.two.password.app/shared_vault');
+  static const MethodChannel _channel = MethodChannel(
+    'com.two.password.app/shared_vault',
+  );
 
   static Future<String?> readEncryptedVault() =>
       _channel.invokeMethod<String>('readVault');
@@ -26,10 +27,9 @@ class IOSSharedVault {
     if (key.length != 32) {
       throw ArgumentError.value(key.length, 'key', 'Expected 32 bytes.');
     }
-    return _channel.invokeMethod<void>(
-      'storeVaultKey',
-      {'key': base64Encode(key)},
-    );
+    return _channel.invokeMethod<void>('storeVaultKey', {
+      'key': base64Encode(key),
+    });
   }
 
   static Future<String?> readProtectedVaultKey() =>

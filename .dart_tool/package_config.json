@@ -86,6 +86,12 @@
       "languageVersion": "3.3"
     },
     {
+      "name": "cupertino_ui",
+      "rootUri": "file:///home/runner/.pub-cache/hosted/pub.dev/cupertino_ui-1.1.8",
+      "packageUri": "lib/",
+      "languageVersion": "3.13"
+    },
+    {
       "name": "dbus",
       "rootUri": "file:///home/runner/.pub-cache/hosted/pub.dev/dbus-0.7.15",
       "packageUri": "lib/",
@@ -110,6 +116,12 @@
       "languageVersion": "3.4"
     },
     {
+      "name": "fluent_ui",
+      "rootUri": "file:///home/runner/.pub-cache/hosted/pub.dev/fluent_ui-4.18.1",
+      "packageUri": "lib/",
+      "languageVersion": "3.8"
+    },
+    {
       "name": "flutter",
       "rootUri": "file:///opt/hostedtoolcache/flutter/stable-3.50.2-x64/flutter/packages/flutter",
       "packageUri": "lib/",
@@ -132,6 +144,12 @@
       "rootUri": "file:///home/runner/.pub-cache/hosted/pub.dev/flutter_lints-5.0.0",
       "packageUri": "lib/",
       "languageVersion": "3.5"
+    },
+    {
+      "name": "flutter_localizations",
+      "rootUri": "file:///opt/hostedtoolcache/flutter/stable-3.50.2-x64/flutter/packages/flutter_localizations",
+      "packageUri": "lib/",
+      "languageVersion": "3.13"
     },
     {
       "name": "flutter_plugin_android_lifecycle",
@@ -320,6 +338,18 @@
       "languageVersion": "3.5"
     },
     {
+      "name": "material_ui",
+      "rootUri": "file:///home/runner/.pub-cache/hosted/pub.dev/material_ui-1.13.0",
+      "packageUri": "lib/",
+      "languageVersion": "3.13"
+    },
+    {
+      "name": "math_expressions",
+      "rootUri": "file:///home/runner/.pub-cache/hosted/pub.dev/math_expressions-3.2.1",
+      "packageUri": "lib/",
+      "languageVersion": "3.8"
+    },
+    {
       "name": "meta",
       "rootUri": "file:///home/runner/.pub-cache/hosted/pub.dev/meta-1.19.0",
       "packageUri": "lib/",
@@ -440,10 +470,22 @@
       "languageVersion": "3.4"
     },
     {
+      "name": "recase",
+      "rootUri": "file:///home/runner/.pub-cache/hosted/pub.dev/recase-4.1.0",
+      "packageUri": "lib/",
+      "languageVersion": "2.12"
+    },
+    {
       "name": "record_use",
       "rootUri": "file:///home/runner/.pub-cache/hosted/pub.dev/record_use-1.1.1",
       "packageUri": "lib/",
       "languageVersion": "3.10"
+    },
+    {
+      "name": "scroll_pos",
+      "rootUri": "file:///home/runner/.pub-cache/hosted/pub.dev/scroll_pos-0.5.0",
+      "packageUri": "lib/",
+      "languageVersion": "2.15"
     },
     {
       "name": "sky_engine",

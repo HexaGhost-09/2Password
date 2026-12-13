@@ -19,10 +19,12 @@ This is a best-effort inventory, not legal advice or a substitute for reviewing 
 | cross_file | 0.3.5+5 | hosted | BSD-3-Clause |
 | crypto | 3.0.8 | hosted | BSD-3-Clause |
 | cryptography | 2.9.0 | hosted | Apache-2.0 |
+| cupertino_ui | 1.1.8 | hosted | BSD-3-Clause |
 | dbus | 0.7.15 | hosted | GPL-3.0 |
 | fake_async | 1.3.3 | hosted | Apache-2.0 |
 | ffi | 2.2.0 | hosted | BSD-3-Clause |
 | file_picker | 10.3.10 | hosted | MIT |
+| fluent_ui | 4.18.1 | hosted | BSD-3-Clause |
 | flutter_autofill_service | 0.23.0 | hosted | AGPL-3.0 |
 | flutter_launcher_icons | 0.14.4 | hosted | MIT |
 | flutter_lints | 5.0.0 | hosted | BSD-3-Clause |
@@ -55,6 +57,8 @@ This is a best-effort inventory, not legal advice or a substitute for reviewing 
 | logging | 1.3.0 | hosted | BSD-3-Clause |
 | matcher | 0.12.20 | hosted | BSD-3-Clause |
 | material_color_utilities | 0.13.0 | hosted | Apache-2.0 |
+| material_ui | 1.13.0 | hosted | BSD-3-Clause |
+| math_expressions | 3.2.1 | hosted | MIT |
 | meta | 1.19.0 | hosted | BSD-3-Clause |
 | mobile_scanner | 7.5.1 | hosted | BSD-3-Clause |
 | objective_c | 9.6.4 | hosted | BSD-3-Clause |
@@ -75,7 +79,9 @@ This is a best-effort inventory, not legal advice or a substitute for reviewing 
 | plugin_platform_interface | 2.1.8 | hosted | BSD-3-Clause |
 | posix | 6.5.4 | hosted | MIT |
 | pub_semver | 2.2.1 | hosted | BSD-3-Clause |
+| recase | 4.1.0 | hosted | Needs manual review |
 | record_use | 1.1.1 | hosted | BSD-3-Clause |
+| scroll_pos | 0.5.0 | hosted | MIT |
 | source_span | 1.10.2 | hosted | BSD-3-Clause |
 | stack_trace | 1.12.2 | hosted | BSD-3-Clause |
 | stream_channel | 2.1.4 | hosted | BSD-3-Clause |
@@ -92,8 +98,8 @@ This is a best-effort inventory, not legal advice or a substitute for reviewing 
 | xml | 7.2.0 | hosted | MIT |
 | yaml | 3.1.4 | hosted | MIT |
 
-Packages inventoried: 86
-License files requiring manual review: 0
+Packages inventoried: 92
+License files requiring manual review: 1
 
 ## Known project-level review item
 

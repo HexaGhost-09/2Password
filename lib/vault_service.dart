@@ -649,14 +649,27 @@ class VaultService extends ChangeNotifier {
       'deletedEntries': restoredDeleted,
       'authenticatorCodes': restoredCodes,
       'passkeys': ((decoded['passkeys'] as List?) ?? []).map((item) {
-        if (item is! Map) throw const FormatException('Invalid passkey record.');
+        if (item is! Map)
+          throw const FormatException('Invalid passkey record.');
         final passkey = Map<String, dynamic>.from(item);
-        for (final field in ['id', 'title', 'rpId', 'credentialId', 'username', 'userDisplayName', 'userHandle', 'privateKeyPkcs8']) {
+        for (final field in [
+          'id',
+          'title',
+          'rpId',
+          'credentialId',
+          'username',
+          'userDisplayName',
+          'userHandle',
+          'privateKeyPkcs8',
+        ]) {
           if (passkey[field] is! String || (passkey[field] as String).isEmpty) {
             throw const FormatException('A passkey record is incomplete.');
           }
         }
-        passkey['signCount'] = passkey['signCount'] is int && passkey['signCount'] >= 0 ? passkey['signCount'] : 0;
+        passkey['signCount'] =
+            passkey['signCount'] is int && passkey['signCount'] >= 0
+            ? passkey['signCount']
+            : 0;
         return passkey;
       }).toList(),
     };
@@ -706,8 +719,11 @@ class VaultService extends ChangeNotifier {
     final existing = passkeys
         .map((item) => '${item['rpId']}:${item['credentialId']}')
         .toSet();
-    final additions = incoming.where((item) =>
-        existing.add('${item['rpId']}:${item['credentialId']}')).toList();
+    final additions = incoming
+        .where(
+          (item) => existing.add('${item['rpId']}:${item['credentialId']}'),
+        )
+        .toList();
     if (additions.isEmpty) return 0;
     await _commitMutation(() => passkeys.addAll(additions));
     return additions.length;
@@ -943,7 +959,9 @@ class VaultService extends ChangeNotifier {
     if (secret.toLowerCase().startsWith('otpauth://')) {
       final uri = Uri.tryParse(secret);
       if (uri == null || uri.scheme != 'otpauth') {
-        throw const FormatException('An imported authenticator URI is invalid.');
+        throw const FormatException(
+          'An imported authenticator URI is invalid.',
+        );
       }
       final query = uri.queryParameters;
       final label = Uri.decodeComponent(uri.pathSegments.join('/'));
@@ -970,8 +988,7 @@ class VaultService extends ChangeNotifier {
       throw const FormatException('An imported authenticator code is invalid.');
     }
     return {
-      'id':
-          'import-totp-${DateTime.now().microsecondsSinceEpoch}-$index',
+      'id': 'import-totp-${DateTime.now().microsecondsSinceEpoch}-$index',
       'issuer': issuer,
       'account': account,
       'secret': secret,
@@ -993,22 +1010,26 @@ class VaultService extends ChangeNotifier {
       };
     }
     if (decoded is! Map) {
-      throw const FormatException('JSON export must contain an object or array.');
+      throw const FormatException(
+        'JSON export must contain an object or array.',
+      );
     }
     if (decoded['format'] == '2password-portable-export' &&
         decoded['version'] != 1) {
       throw const FormatException('Unsupported 2Password export version.');
     }
     final rawItems = decoded['items'] ?? decoded['entries'] ?? [];
-    final containsPasskeys = decoded['passkeys'] is List &&
+    final containsPasskeys =
+        decoded['passkeys'] is List &&
             (decoded['passkeys'] as List).isNotEmpty ||
-        rawItems is List && rawItems.any((value) {
-          if (value is! Map) return false;
-          final login = value['login'];
-          return login is Map &&
-              login['fido2Credentials'] is List &&
-              (login['fido2Credentials'] as List).isNotEmpty;
-        });
+        rawItems is List &&
+            rawItems.any((value) {
+              if (value is! Map) return false;
+              final login = value['login'];
+              return login is Map &&
+                  login['fido2Credentials'] is List &&
+                  (login['fido2Credentials'] as List).isNotEmpty;
+            });
     if (containsPasskeys) {
       throw const FormatException(
         'This export contains passkeys. Password and authenticator imports are supported, but passkey migration is not available yet.',
@@ -1020,11 +1041,20 @@ class VaultService extends ChangeNotifier {
     final root = decoded['db'] is Map
         ? Map<String, dynamic>.from(decoded['db'] as Map)
         : Map<String, dynamic>.from(decoded);
-    final entriesRaw = root['entries'] ?? root['items'] ??
-        root['logins'] ?? root['services'] ?? decoded['items'] ?? [];
-    final codesRaw = root['authenticatorCodes'] ?? root['authenticators'] ??
-        root['totp'] ?? decoded['authenticatorCodes'] ??
-        decoded['authenticators'] ?? [];
+    final entriesRaw =
+        root['entries'] ??
+        root['items'] ??
+        root['logins'] ??
+        root['services'] ??
+        decoded['items'] ??
+        [];
+    final codesRaw =
+        root['authenticatorCodes'] ??
+        root['authenticators'] ??
+        root['totp'] ??
+        decoded['authenticatorCodes'] ??
+        decoded['authenticators'] ??
+        [];
     if (entriesRaw is! List || codesRaw is! List) {
       throw const FormatException('JSON export has invalid record lists.');
     }
@@ -1048,52 +1078,67 @@ class VaultService extends ChangeNotifier {
 
       // Aegis and authenticator exports store TOTP records separately from
       // password records. Bitwarden stores an optional TOTP seed in login.
-      final secret = info['secret'] ?? otp['secret'] ?? item['secret'] ??
-          login['totp'] ?? item['totp'];
-      final isAuthenticatorRecord = secret != null &&
-          (item['type'] == 'totp' || item['type'] == 'authenticator' ||
-           info.containsKey('secret') ||
-           item['otp'] is Map || item['issuer'] != null && item['password'] == null);
+      final secret =
+          info['secret'] ??
+          otp['secret'] ??
+          item['secret'] ??
+          login['totp'] ??
+          item['totp'];
+      final isAuthenticatorRecord =
+          secret != null &&
+          (item['type'] == 'totp' ||
+              item['type'] == 'authenticator' ||
+              info.containsKey('secret') ||
+              item['otp'] is Map ||
+              item['issuer'] != null && item['password'] == null);
       if (isAuthenticatorRecord) {
-        codes.add(_portableAuthenticator({
-          ...info,
-          ...otp,
-          'secret': secret,
-          'issuer': item['issuer'] ?? info['issuer'] ?? item['name'],
-          'account': item['account'] ?? item['name'] ?? item['username'],
-          'digits': info['digits'] ?? otp['digits'] ?? item['digits'],
-          'period': info['period'] ?? otp['period'] ?? item['period'],
-        }, codes.length));
+        codes.add(
+          _portableAuthenticator({
+            ...info,
+            ...otp,
+            'secret': secret,
+            'issuer': item['issuer'] ?? info['issuer'] ?? item['name'],
+            'account': item['account'] ?? item['name'] ?? item['username'],
+            'digits': info['digits'] ?? otp['digits'] ?? item['digits'],
+            'period': info['period'] ?? otp['period'] ?? item['period'],
+          }, codes.length),
+        );
         continue;
       }
 
       entries.add(_portableEntry(item, entries.length));
       final loginTotp = login['totp'] ?? item['totp'];
       if (loginTotp is String && loginTotp.isNotEmpty) {
-        codes.add(_portableAuthenticator({
-          'secret': loginTotp,
-          'issuer': item['name'] ?? item['title'] ?? 'Authenticator',
-          'account': login['username'] ?? item['username'] ?? '',
-        }, codes.length));
+        codes.add(
+          _portableAuthenticator({
+            'secret': loginTotp,
+            'issuer': item['name'] ?? item['title'] ?? 'Authenticator',
+            'account': login['username'] ?? item['username'] ?? '',
+          }, codes.length),
+        );
       }
     }
     for (final value in codesRaw) {
       if (value is! Map) {
-        throw const FormatException('Authenticator export contains an invalid record.');
+        throw const FormatException(
+          'Authenticator export contains an invalid record.',
+        );
       }
       final item = Map<String, dynamic>.from(value);
       final nested = item['info'] is Map
           ? Map<String, dynamic>.from(item['info'] as Map)
           : item['otp'] is Map
-              ? Map<String, dynamic>.from(item['otp'] as Map)
-              : <String, dynamic>{};
-      codes.add(_portableAuthenticator({
-        ...item,
-        ...nested,
-        'secret': nested['secret'] ?? item['secret'] ?? item['totp'],
-        'issuer': item['issuer'] ?? nested['issuer'] ?? item['name'],
-        'account': item['account'] ?? item['username'] ?? item['name'],
-      }, codes.length));
+          ? Map<String, dynamic>.from(item['otp'] as Map)
+          : <String, dynamic>{};
+      codes.add(
+        _portableAuthenticator({
+          ...item,
+          ...nested,
+          'secret': nested['secret'] ?? item['secret'] ?? item['totp'],
+          'issuer': item['issuer'] ?? nested['issuer'] ?? item['name'],
+          'account': item['account'] ?? item['username'] ?? item['name'],
+        }, codes.length),
+      );
     }
     return {'entries': entries, 'authenticatorCodes': codes};
   }
@@ -1126,7 +1171,16 @@ class VaultService extends ChangeNotifier {
       final type = valueAt(row, [
         'type',
       ]).toLowerCase().replaceAll(RegExp(r'[\s_-]+'), '');
-      final secret = valueAt(row, ['secret', 'totp', 'login_totp', 'otp_secret', 'otpsecret', 'otpauth', 'otpauth_url', 'otp_auth']);
+      final secret = valueAt(row, [
+        'secret',
+        'totp',
+        'login_totp',
+        'otp_secret',
+        'otpsecret',
+        'otpauth',
+        'otpauth_url',
+        'otp_auth',
+      ]);
       if (type == 'authenticator') {
         if (secret.isNotEmpty) {
           codes.add(
@@ -1145,8 +1199,21 @@ class VaultService extends ChangeNotifier {
         }
         continue;
       }
-      final name = valueAt(row, ['title', 'name', 'website_name', 'login_name', 'item_name']);
-      final username = valueAt(row, ['username', 'login_username', 'user', 'login', 'email', 'email_address']);
+      final name = valueAt(row, [
+        'title',
+        'name',
+        'website_name',
+        'login_name',
+        'item_name',
+      ]);
+      final username = valueAt(row, [
+        'username',
+        'login_username',
+        'user',
+        'login',
+        'email',
+        'email_address',
+      ]);
       final password = valueAt(row, ['password', 'login_password', 'pass']);
       if (name.isEmpty && username.isEmpty && password.isEmpty) {
         if (secret.isNotEmpty) {
@@ -1176,7 +1243,14 @@ class VaultService extends ChangeNotifier {
           );
         fields.addAll(Map<String, dynamic>.from(parsed));
       }
-      final website = valueAt(row, ['website', 'url', 'login_uri', 'uri', 'hostname', 'login_url']);
+      final website = valueAt(row, [
+        'website',
+        'url',
+        'login_uri',
+        'uri',
+        'hostname',
+        'login_url',
+      ]);
       if (website.isNotEmpty) fields['website'] = website;
       final mappedType = switch (type) {
         'securenote' => 'secureNote',
