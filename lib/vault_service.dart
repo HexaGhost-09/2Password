@@ -5,7 +5,9 @@ import 'package:archive/archive.dart';
 
 import 'package:cryptography/cryptography.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'platform/ios_shared_vault.dart';
 import 'package:local_auth/local_auth.dart';
 
 abstract interface class VaultStorage {
@@ -23,11 +25,55 @@ class SecureVaultStorage implements VaultStorage {
   static const _key = '2password.encrypted.vault.v1';
 
   @override
-  Future<String?> read() => _storage.read(key: _key);
+  Future<String?> read() async {
+    if (defaultTargetPlatform == TargetPlatform.iOS) {
+      try {
+        final shared = await IOSSharedVault.readEncryptedVault();
+        if (shared != null) return shared;
+        // One-time migration from the previous FlutterSecureStorage location.
+        final legacy = await _storage.read(key: _key);
+        if (legacy != null) {
+          try {
+            await IOSSharedVault.writeEncryptedVault(legacy);
+          } on PlatformException {
+            // Keep the legacy copy usable if App Group provisioning is not
+            // available yet. The extension remains unavailable until fixed.
+          }
+        }
+        return legacy;
+      } on PlatformException {
+        return _storage.read(key: _key);
+      }
+    }
+    return _storage.read(key: _key);
+  }
+
   @override
-  Future<void> write(String value) => _storage.write(key: _key, value: value);
+  Future<void> write(String value) async {
+    await _storage.write(key: _key, value: value);
+    if (defaultTargetPlatform == TargetPlatform.iOS) {
+      try {
+        await IOSSharedVault.writeEncryptedVault(value);
+      } on PlatformException {
+        // The app keeps its encrypted local copy; extension sharing requires
+        // the App Group to be registered and present in the provisioning profile.
+      }
+    }
+  }
+
   @override
-  Future<void> delete() => _storage.delete(key: _key);
+  Future<void> delete() async {
+    await _storage.delete(key: _key);
+    if (defaultTargetPlatform == TargetPlatform.iOS) {
+      try {
+        await IOSSharedVault.deleteEncryptedVault();
+        await IOSSharedVault.deleteProtectedVaultKey();
+      } on PlatformException {
+        // The local vault is still deleted; stale shared data is inaccessible
+        // without its protected Keychain key.
+      }
+    }
+  }
 }
 
 abstract interface class BiometricAuthenticator {
@@ -327,6 +373,14 @@ class VaultService extends ChangeNotifier {
         }
         return entry;
       }).toList();
+      if (defaultTargetPlatform == TargetPlatform.iOS) {
+        try {
+          await IOSSharedVault.storeProtectedVaultKey(key);
+        } on PlatformException {
+          // Do not block normal vault access if App Group provisioning has
+          // not been completed. The Credential Provider cannot unlock yet.
+        }
+      }
       _key = key;
       entries = restoredEntries;
       deletedEntries = restoredDeleted;
