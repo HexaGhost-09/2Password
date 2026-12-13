@@ -13,22 +13,21 @@ A private, open-source password manager. Your vault stays encrypted and local.
 
 </div>
 
-## Download 2Password v0.1.9 (stable release)
+## Download 2Password v0.2.0
 
 <div align="center">
 
 | Platform | Download |
 |:--|:--:|
-| **Android** | [![Download APK](https://img.shields.io/badge/Download-APK-B7F36B?style=for-the-badge&logo=android&logoColor=111111)](https://github.com/HexaGhost-09/2Password/releases/download/v0.1.9/2Password-v0.1.9-android.apk) |
-| **Windows** | [![Download ZIP](https://img.shields.io/badge/Download-Windows%20ZIP-0078D4?style=for-the-badge&logo=windows)](https://github.com/HexaGhost-09/2Password/releases/download/v0.1.9/2Password-v0.1.9-windows-x64.zip) |
-| **macOS** | [![Download ZIP](https://img.shields.io/badge/Download-macOS%20ZIP-222222?style=for-the-badge&logo=apple)](https://github.com/HexaGhost-09/2Password/releases/download/v0.1.9/2Password-v0.1.9-macos.zip) |
-| **Linux** | [![Download TAR.GZ](https://img.shields.io/badge/Download-Linux-555555?style=for-the-badge&logo=linux)](https://github.com/HexaGhost-09/2Password/releases/download/v0.1.9/2Password-v0.1.9-linux-x64.tar.gz) |
-| **iPhone & iPad** | [![Unsigned IPA](https://img.shields.io/badge/Download-Unsigned%20IPA-555555?style=for-the-badge&logo=apple)](https://github.com/HexaGhost-09/2Password/releases/download/v0.1.9/2Password-v0.1.9-ios-unsigned.ipa) |
-| **Web** | [![Web build](https://img.shields.io/badge/Open-Web%20Build-4285F4?style=for-the-badge&logo=googlechrome)](https://github.com/HexaGhost-09/2Password/releases/download/v0.1.9/2Password-v0.1.9-web.zip) |
+| **Android** | [Download APK](https://github.com/HexaGhost-09/2Password/releases/download/v0.2.0/2Password.apk) |
+| **Windows** | [Download installer](https://github.com/HexaGhost-09/2Password/releases/download/v0.2.0/2Password.exe) |
+| **macOS** | [Download DMG](https://github.com/HexaGhost-09/2Password/releases/download/v0.2.0/2Password.dmg) |
+| **Linux** | [Download DEB](https://github.com/HexaGhost-09/2Password/releases/download/v0.2.0/2Password.deb) |
+| **iPhone & iPad** | [Download unsigned IPA](https://github.com/HexaGhost-09/2Password/releases/download/v0.2.0/2Password.ipa) |
 
 </div>
 
-Desktop, mobile, and web packages are attached to the v0.1.9 GitHub Release. The iOS package is unsigned and must be signed before installation. There is no Google Play listing yet.
+The iOS package is unsigned and must be signed before installation. The website is hosted separately; no web bundle is attached to releases. There is no Google Play listing yet.
 
 ## Screenshots
 
