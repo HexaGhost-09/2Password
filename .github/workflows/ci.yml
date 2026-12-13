@@ -63,6 +63,39 @@ jobs:
           fi
       - name: Generate all platform projects
         run: flutter create --platforms=android,macos,windows,linux,web --org com.two.password --project-name app .
+      - name: Preserve platform network and notification permissions
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          manifest = Path("android/app/src/main/AndroidManifest.xml")
+          content = manifest.read_text()
+          permissions = [
+              "android.permission.INTERNET",
+              "android.permission.POST_NOTIFICATIONS",
+              "android.permission.CAMERA",
+              "android.permission.USE_BIOMETRIC",
+          ]
+          for name in permissions:
+              declaration = f'<uses-permission android:name="{name}" />'
+              if name not in content:
+                  content = content.replace("<application", f"    {declaration}\\n    <application", 1)
+          manifest.write_text(content)
+
+          for name in ("DebugProfile.entitlements", "Release.entitlements"):
+              path = Path("macos/Runner") / name
+              content = path.read_text()
+              key = "<key>com.apple.security.network.client</key>"
+              if key not in content:
+                  content = content.replace(
+                      "</dict>",
+                      f"\\t{key}\\n\\t<true/>\\n</dict>",
+                      1,
+                  )
+              path.write_text(content)
+
+          print("Android permissions and macOS outgoing network entitlements verified.")
+          PY
       - name: Commit generated platform runners
         if: github.ref == 'refs/heads/main' && github.event_name == 'push'
         run: |
