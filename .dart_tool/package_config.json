@@ -123,7 +123,7 @@
     },
     {
       "name": "file_picker",
-      "rootUri": "file:///home/runner/.pub-cache/hosted/pub.dev/file_picker-13.6.1",
+      "rootUri": "file:///home/runner/.pub-cache/hosted/pub.dev/file_picker-13.6.2",
       "packageUri": "lib/",
       "languageVersion": "3.11"
     },
@@ -147,7 +147,7 @@
     },
     {
       "name": "file_picker_web",
-      "rootUri": "file:///home/runner/.pub-cache/hosted/pub.dev/file_picker_web-4.3.0",
+      "rootUri": "file:///home/runner/.pub-cache/hosted/pub.dev/file_picker_web-4.4.0",
       "packageUri": "lib/",
       "languageVersion": "3.10"
     },

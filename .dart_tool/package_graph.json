@@ -67,20 +67,6 @@
       ]
     },
     {
-      "name": "file_picker",
-      "version": "13.6.1",
-      "dependencies": [
-        "android_file_picker",
-        "cross_file",
-        "file_picker_darwin",
-        "file_picker_linux",
-        "file_picker_platform_interface",
-        "file_picker_web",
-        "flutter",
-        "windows_file_picker"
-      ]
-    },
-    {
       "name": "open_filex",
       "version": "5.0.0",
       "dependencies": [
@@ -309,83 +295,9 @@
       "dependencies": []
     },
     {
-      "name": "windows_file_picker",
-      "version": "2.2.0",
-      "dependencies": [
-        "cross_file",
-        "ffi",
-        "file_picker_platform_interface",
-        "flutter",
-        "meta",
-        "path",
-        "win32"
-      ]
-    },
-    {
-      "name": "file_picker_web",
-      "version": "4.3.0",
-      "dependencies": [
-        "cross_file",
-        "file_picker_platform_interface",
-        "flutter",
-        "flutter_web_plugins",
-        "meta",
-        "path",
-        "web"
-      ]
-    },
-    {
-      "name": "file_picker_platform_interface",
-      "version": "4.5.0",
-      "dependencies": [
-        "cross_file",
-        "flutter",
-        "path",
-        "plugin_platform_interface"
-      ]
-    },
-    {
-      "name": "file_picker_linux",
-      "version": "2.1.0",
-      "dependencies": [
-        "cross_file",
-        "dbus",
-        "file_picker_platform_interface",
-        "flutter",
-        "path"
-      ]
-    },
-    {
-      "name": "file_picker_darwin",
-      "version": "2.7.0",
-      "dependencies": [
-        "cross_file",
-        "file_picker_platform_interface",
-        "flutter",
-        "path"
-      ]
-    },
-    {
-      "name": "android_file_picker",
-      "version": "2.4.0",
-      "dependencies": [
-        "cross_file",
-        "file_picker_platform_interface",
-        "flutter",
-        "path"
-      ]
-    },
-    {
       "name": "ffi",
       "version": "2.2.0",
       "dependencies": []
-    },
-    {
-      "name": "plugin_platform_interface",
-      "version": "2.1.8",
-      "dependencies": [
-        "meta"
-      ]
     },
     {
       "name": "flutter_web_plugins",
@@ -401,6 +313,13 @@
         "flutter",
         "meta",
         "plugin_platform_interface"
+      ]
+    },
+    {
+      "name": "plugin_platform_interface",
+      "version": "2.1.8",
+      "dependencies": [
+        "meta"
       ]
     },
     {
@@ -476,6 +395,87 @@
       "dependencies": []
     },
     {
+      "name": "file_picker",
+      "version": "13.6.2",
+      "dependencies": [
+        "android_file_picker",
+        "cross_file",
+        "file_picker_darwin",
+        "file_picker_linux",
+        "file_picker_platform_interface",
+        "file_picker_web",
+        "flutter",
+        "windows_file_picker"
+      ]
+    },
+    {
+      "name": "windows_file_picker",
+      "version": "2.2.0",
+      "dependencies": [
+        "cross_file",
+        "ffi",
+        "file_picker_platform_interface",
+        "flutter",
+        "meta",
+        "path",
+        "win32"
+      ]
+    },
+    {
+      "name": "file_picker_web",
+      "version": "4.4.0",
+      "dependencies": [
+        "cross_file",
+        "file_picker_platform_interface",
+        "flutter",
+        "flutter_web_plugins",
+        "meta",
+        "path",
+        "web"
+      ]
+    },
+    {
+      "name": "file_picker_platform_interface",
+      "version": "4.5.0",
+      "dependencies": [
+        "cross_file",
+        "flutter",
+        "path",
+        "plugin_platform_interface"
+      ]
+    },
+    {
+      "name": "file_picker_linux",
+      "version": "2.1.0",
+      "dependencies": [
+        "cross_file",
+        "dbus",
+        "file_picker_platform_interface",
+        "flutter",
+        "path"
+      ]
+    },
+    {
+      "name": "file_picker_darwin",
+      "version": "2.7.0",
+      "dependencies": [
+        "cross_file",
+        "file_picker_platform_interface",
+        "flutter",
+        "path"
+      ]
+    },
+    {
+      "name": "android_file_picker",
+      "version": "2.4.0",
+      "dependencies": [
+        "cross_file",
+        "file_picker_platform_interface",
+        "flutter",
+        "path"
+      ]
+    },
+    {
       "name": "cli_util",
       "version": "0.4.2",
       "dependencies": [
@@ -496,14 +496,6 @@
       "name": "lints",
       "version": "6.1.0",
       "dependencies": []
-    },
-    {
-      "name": "cross_file",
-      "version": "0.3.5+5",
-      "dependencies": [
-        "meta",
-        "web"
-      ]
     },
     {
       "name": "path_provider_platform_interface",
@@ -581,6 +573,14 @@
         "meta",
         "path",
         "vm_service"
+      ]
+    },
+    {
+      "name": "cross_file",
+      "version": "0.3.5+5",
+      "dependencies": [
+        "meta",
+        "web"
       ]
     },
     {

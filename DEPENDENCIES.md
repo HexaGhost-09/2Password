@@ -25,11 +25,11 @@ This is a best-effort inventory, not legal advice or a substitute for reviewing 
 | fake_async | 1.3.3 | hosted | Apache-2.0 |
 | ffi | 2.2.0 | hosted | BSD-3-Clause |
 | ffi_leak_tracker | 0.1.2 | hosted | BSD-3-Clause |
-| file_picker | 13.6.1 | hosted | MIT |
+| file_picker | 13.6.2 | hosted | MIT |
 | file_picker_darwin | 2.7.0 | hosted | MIT |
 | file_picker_linux | 2.1.0 | hosted | MIT |
 | file_picker_platform_interface | 4.5.0 | hosted | MIT |
-| file_picker_web | 4.3.0 | hosted | MIT |
+| file_picker_web | 4.4.0 | hosted | MIT |
 | fluent_ui | 4.18.1 | hosted | BSD-3-Clause |
 | flutter_autofill_service | 0.23.0 | hosted | AGPL-3.0 |
 | flutter_launcher_icons | 0.14.4 | hosted | MIT |
