@@ -384,6 +384,7 @@ jobs:
         if: matrix.platform == 'windows'
         shell: pwsh
         run: |
+          $env:CL = "/D_SILENCE_EXPERIMENTAL_COROUTINE_DEPRECATION_WARNINGS"
           flutter build windows --release
           $source = "build/windows/x64/runner/Release"
           if (!(Test-Path "$source/app.exe")) { throw "Windows executable was not produced." }
@@ -414,9 +415,14 @@ jobs:
           /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName 2Password" ios/Runner/Info.plist
           /usr/libexec/PlistBuddy -c "Set :CFBundleName 2Password" ios/Runner/Info.plist
           flutter build ipa --release --no-codesign
-          ipa="$(find build/ios/ipa -maxdepth 1 -name '*.ipa' -print -quit)"
-          test -n "$ipa"
-          cp "$ipa" "2Password-v${{ steps.release.outputs.version }}-ios-unsigned.ipa"
+          archive_app="build/ios/archive/Runner.xcarchive/Products/Applications/Runner.app"
+          test -d "$archive_app"
+          temp_ipa="$(mktemp -d)"
+          mkdir -p "$temp_ipa/Payload"
+          cp -R "$archive_app" "$temp_ipa/Payload/2Password.app"
+          (cd "$temp_ipa" && /usr/bin/zip -qry "$GITHUB_WORKSPACE/2Password-v${{ steps.release.outputs.version }}-ios-unsigned.ipa" Payload)
+          rm -rf "$temp_ipa"
+          test -s "2Password-v${{ steps.release.outputs.version }}-ios-unsigned.ipa"
       - name: Build Web
         if: matrix.platform == 'web'
         shell: bash
