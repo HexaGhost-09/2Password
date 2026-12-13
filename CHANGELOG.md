@@ -4,6 +4,11 @@
 
 ## [0.2.1] - 2026-12-13
 
+### Fixed
+- Restore portable authenticator import validation and remove duplicated orphaned vault-service code.
+- Correct Fluent UI package imports and make Android release branding resilient to Flutter-generated manifest labels.
+- Keep dependency lockfiles synchronized with the resolved Flutter packages.
+
 ### Build and CI
 - Stop `flutter create` from regenerating the checked-in iOS Xcode project, preserving native extension targets and entitlements as iOS work is added.
 - Add the iOS App Group encrypted-vault container and shared Keychain bridge; protect the shared 256-bit vault key with user-presence access control and migrate existing encrypted vault data on read.
