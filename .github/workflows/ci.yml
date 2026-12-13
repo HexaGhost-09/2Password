@@ -56,7 +56,7 @@ jobs:
             flutter pub get
           fi
       - name: Generate all platform projects
-        run: flutter create --platforms=android,ios,macos,windows,linux,web --org com.two.password --project-name app .
+        run: flutter create --platforms=android,macos,windows,linux,web --org com.two.password --project-name app .
       - name: Commit generated platform runners
         if: github.ref == 'refs/heads/main' && github.event_name == 'push'
         run: |
@@ -64,7 +64,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -f ios macos windows linux web
           if ! git diff --cached --quiet; then
-            git commit -m "feat: add native Flutter runners for macOS Linux iOS and web"
+            git commit -m "feat: add native Flutter runners for desktop and web"
             git push origin HEAD:main
           fi
       - name: Generate dependency license inventory
