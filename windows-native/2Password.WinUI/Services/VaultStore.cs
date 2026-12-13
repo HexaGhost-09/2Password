@@ -11,7 +11,7 @@ namespace TwoPassword.WinUI.Services;
 public sealed class VaultStore
 {
     private const int MemoryKiB = 19456, Iterations = 2, Parallelism = 1;
-    private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = false };
+    private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = false, PropertyNamingPolicy = JsonNamingPolicy.CamelCase, PropertyNameCaseInsensitive = true };
     private readonly string _path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "2Password", "vault.json");
     private byte[]? _key, _salt;
     private JsonObject _payload = EmptyPayload();
