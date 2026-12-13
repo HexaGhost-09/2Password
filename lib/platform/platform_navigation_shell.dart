@@ -1,5 +1,6 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:fluent_ui' as fluent;
 
 import 'platform_profile.dart';
 
@@ -76,6 +77,62 @@ class PlatformNavigationShell extends StatelessWidget {
   Widget _desktop(BuildContext context, Widget content) {
     final isMac = profile.platform == AppPlatform.macos;
     final isWindows = profile.platform == AppPlatform.windows;
+    if (isWindows) {
+      return fluent.FluentTheme(
+        data: fluent.FluentThemeData(
+          brightness: Brightness.dark,
+          accentColor: fluent.AccentColor.swatch({
+            'darkest': const Color(0xFF5D7F32),
+            'darker': const Color(0xFF789F43),
+            'dark': const Color(0xFF91BC52),
+            'normal': const Color(0xFFB7F36B),
+            'light': const Color(0xFFC8F78C),
+            'lighter': const Color(0xFFD9FAB0),
+            'lightest': const Color(0xFFEBFDD8),
+          }),
+        ),
+        child: fluent.NavigationView(
+          titleBar: const fluent.TitleBar(
+            title: Text('2Password'),
+          ),
+          pane: fluent.NavigationPane(
+            selected: selectedIndex,
+            onChanged: onDestinationSelected,
+            displayMode: fluent.PaneDisplayMode.expanded,
+            header: const Padding(
+              padding: EdgeInsets.fromLTRB(18, 18, 12, 18),
+              child: Row(
+                children: [
+                  Icon(Icons.key_rounded, color: Color(0xFFB7F36B), size: 22),
+                  SizedBox(width: 10),
+                  Text(
+                    '2Password',
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                  ),
+                ],
+              ),
+            ),
+            items: [
+              for (final item in _items)
+                fluent.PaneItem(
+                  icon: Icon(item.icon),
+                  title: Text(item.label),
+                  body: const SizedBox.shrink(),
+                ),
+            ],
+          ),
+          paneBodyBuilder: (item, body) => ColoredBox(
+            color: const Color(0xFF10120F),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 1440),
+                child: content,
+              ),
+            ),
+          ),
+        ),
+      );
+    }
     final width = profile.width >= 1200 ? 248.0 : 204.0;
     final surface = Theme.of(context).colorScheme.surface;
     final divider = Theme.of(context).dividerColor.withValues(alpha: .35);
