@@ -83,6 +83,41 @@ class SecureVaultStorage implements VaultStorage {
   }
 }
 
+abstract interface class UnlockAttemptStorage {
+  Future<String?> read(String key);
+  Future<void> write(String key, String value);
+  Future<void> delete(String key);
+}
+
+class SecureUnlockAttemptStorage implements UnlockAttemptStorage {
+  final FlutterSecureStorage _storage = const FlutterSecureStorage(
+    mOptions: MacOsOptions(usesDataProtectionKeychain: false),
+  );
+
+  @override
+  Future<String?> read(String key) => _storage.read(key: key);
+
+  @override
+  Future<void> write(String key, String value) =>
+      _storage.write(key: key, value: value);
+
+  @override
+  Future<void> delete(String key) => _storage.delete(key: key);
+}
+
+class MemoryUnlockAttemptStorage implements UnlockAttemptStorage {
+  final Map<String, String> values = {};
+
+  @override
+  Future<String?> read(String key) async => values[key];
+
+  @override
+  Future<void> write(String key, String value) async => values[key] = value;
+
+  @override
+  Future<void> delete(String key) async => values.remove(key);
+}
+
 abstract interface class BiometricAuthenticator {
   Future<bool> authenticate({required String reason});
 }
@@ -159,6 +194,8 @@ class VaultService extends ChangeNotifier {
     VaultStorage? storage,
     BiometricKeyStorage? biometricStorage,
     BiometricAuthenticator? biometricAuthenticator,
+    UnlockAttemptStorage? unlockAttemptStorage,
+    DateTime Function()? clock,
     int memoryKiB = _argonMemory,
     int iterations = _argonIterations,
     int backupMemoryKiB = _argonMemory,
@@ -167,6 +204,9 @@ class VaultService extends ChangeNotifier {
        _biometricStorage = biometricStorage ?? SecureBiometricKeyStorage(),
        _biometricAuthenticator =
            biometricAuthenticator ?? LocalBiometricAuthenticator(),
+       _unlockAttemptStorage =
+           unlockAttemptStorage ?? SecureUnlockAttemptStorage(),
+       _clock = clock ?? DateTime.now,
        _memoryKiB = memoryKiB,
        _iterations = iterations,
        _backupMemoryKiB = backupMemoryKiB,
@@ -205,6 +245,12 @@ class VaultService extends ChangeNotifier {
 
   final BiometricKeyStorage _biometricStorage;
   final BiometricAuthenticator _biometricAuthenticator;
+  final UnlockAttemptStorage _unlockAttemptStorage;
+  final DateTime Function() _clock;
+  static const _failedAttemptsKey = '2password.security.failed-unlock-attempts.v1';
+  static const _lockoutUntilKey = '2password.security.unlock-lockout-until.v1';
+  static const maxFailedUnlockAttempts = 10;
+  static const unlockLockoutDuration = Duration(seconds: 30);
   static const _formatVersion = 1;
   static const _argonMemory = 19456;
   static const _argonIterations = 2;
@@ -274,21 +320,67 @@ class VaultService extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<Duration> get unlockLockoutRemaining async {
+    final rawUntil = await _unlockAttemptStorage.read(_lockoutUntilKey);
+    final untilMillis = int.tryParse(rawUntil ?? '');
+    if (untilMillis == null) return Duration.zero;
+    final remaining = DateTime.fromMillisecondsSinceEpoch(
+      untilMillis,
+    ).difference(_clock());
+    if (remaining <= Duration.zero) {
+      await _clearFailedUnlockAttempts();
+      return Duration.zero;
+    }
+    return remaining;
+  }
+
+  Future<int> get failedUnlockAttempts async =>
+      int.tryParse(
+        await _unlockAttemptStorage.read(_failedAttemptsKey) ?? '',
+      ) ??
+      0;
+
+  Future<void> _clearFailedUnlockAttempts() async {
+    await _unlockAttemptStorage.delete(_failedAttemptsKey);
+    await _unlockAttemptStorage.delete(_lockoutUntilKey);
+  }
+
+  Future<void> _recordFailedUnlockAttempt() async {
+    final attempts = (await failedUnlockAttempts) + 1;
+    await _unlockAttemptStorage.write(
+      _failedAttemptsKey,
+      attempts.toString(),
+    );
+    if (attempts >= maxFailedUnlockAttempts) {
+      final until = _clock().add(unlockLockoutDuration).millisecondsSinceEpoch;
+      await _unlockAttemptStorage.write(_lockoutUntilKey, until.toString());
+    }
+  }
+
   Future<bool> unlock(String password) async {
+    if (await unlockLockoutRemaining > Duration.zero) return false;
     final raw = await _storage.read();
     if (raw == null) return false;
+    var unlocked = false;
     try {
       final envelope = jsonDecode(raw) as Map<String, dynamic>;
       _validateEnvelope(envelope);
       final salt = base64Decode(envelope['salt'] as String);
       final key = await _derive(password, salt);
-      return await _restoreWithKey(raw, key);
+      unlocked = await _restoreWithKey(raw, key);
     } catch (_) {
-      return false;
+      unlocked = false;
     }
+    if (unlocked) {
+      await _clearFailedUnlockAttempts();
+    } else {
+      await _recordFailedUnlockAttempt();
+    }
+    return unlocked;
   }
 
   Future<bool> unlockWithBiometrics() async {
+    if (await unlockLockoutRemaining > Duration.zero) return false;
     try {
       final authenticated = await _biometricAuthenticator.authenticate(
         reason: 'Unlock your 2Password vault',
@@ -299,7 +391,9 @@ class VaultService extends ChangeNotifier {
       if (encodedKey == null || raw == null) return false;
       final key = base64Decode(encodedKey);
       if (key.length != 32) return false;
-      return await _restoreWithKey(raw, key);
+      final unlocked = await _restoreWithKey(raw, key);
+      if (unlocked) await _clearFailedUnlockAttempts();
+      return unlocked;
     } catch (_) {
       return false;
     }
@@ -1657,6 +1751,23 @@ class VaultService extends ChangeNotifier {
     recentPasswordNotifications = findings;
     notifyListeners();
     return findings;
+  }
+
+  Future<void> resetVault() async {
+    // Remove the encrypted vault and the separately stored biometric key before
+    // switching the UI back to first-run setup.
+    await _storage.delete();
+    await _biometricStorage.delete();
+    await _clearFailedUnlockAttempts();
+    _key = null;
+    entries = [];
+    deletedEntries = [];
+    authenticatorCodes = [];
+    passkeys = [];
+    recentPasswordNotifications = [];
+    hasVault = false;
+    isUnlocked = false;
+    notifyListeners();
   }
 
   Future<void> lock() async {
