@@ -76,14 +76,26 @@ void main() {
     expect(await service.unlock('incorrect password'), isFalse);
     expect(await service.failedUnlockAttempts, 10);
     expect(await service.unlockLockoutRemaining, VaultService.unlockLockoutDuration);
-    expect(await service.unlock('correct horse battery staple'), isFalse);
-    expect(await service.unlockWithBiometrics(), isFalse);
+    service.dispose();
+
+    // A fresh service instance simulates closing and reopening the app.
+    final restarted = VaultService(
+      storage: storage,
+      biometricStorage: biometric,
+      unlockAttemptStorage: attemptStorage,
+      clock: () => now,
+      memoryKiB: 1024,
+      iterations: 1,
+    );
+    await restarted.initialize();
+    expect(await restarted.unlock('correct horse battery staple'), isFalse);
+    expect(await restarted.unlockWithBiometrics(), isFalse);
 
     now = now.add(const Duration(seconds: 31));
-    expect(await service.unlockLockoutRemaining, Duration.zero);
-    expect(await service.unlock('correct horse battery staple'), isTrue);
-    expect(await service.failedUnlockAttempts, 0);
-    service.dispose();
+    expect(await restarted.unlockLockoutRemaining, Duration.zero);
+    expect(await restarted.unlock('correct horse battery staple'), isTrue);
+    expect(await restarted.failedUnlockAttempts, 0);
+    restarted.dispose();
   });
 
   test('reset deletes encrypted vault and biometric key and clears memory', () async {
