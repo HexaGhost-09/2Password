@@ -379,8 +379,75 @@ class _AccessState extends State<AccessScreen> {
   final pass = TextEditingController(), confirm = TextEditingController();
   bool busy = false, reveal = false;
   String? error;
+  Timer? _lockoutTimer;
+  int _lockoutSeconds = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _refreshLockout();
+    _lockoutTimer = Timer.periodic(
+      const Duration(seconds: 1),
+      (_) => _refreshLockout(),
+    );
+  }
+
+  Future<void> _refreshLockout() async {
+    final remaining = await widget.service.unlockLockoutRemaining;
+    if (!mounted) return;
+    final seconds = remaining.inMilliseconds <= 0
+        ? 0
+        : (remaining.inMilliseconds / 1000).ceil();
+    if (seconds != _lockoutSeconds) {
+      setState(() => _lockoutSeconds = seconds);
+    }
+  }
+
+  Future<void> resetThisDeviceVault() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Reset this device?'),
+        content: const Text(
+          'This permanently deletes the encrypted vault and its biometric unlock key stored on this device. All passwords, notes, passkeys, and authenticator secrets on this device will be lost. This cannot be undone. An encrypted backup can be restored later.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: Colors.redAccent,
+              foregroundColor: Colors.white,
+            ),
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Delete vault'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    setState(() {
+      busy = true;
+      error = null;
+    });
+    try {
+      await widget.service.resetVault();
+      pass.clear();
+      confirm.clear();
+    } catch (_) {
+      if (mounted) {
+        setState(() => error = 'Could not completely reset this device.');
+      }
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
   @override
   void dispose() {
+    _lockoutTimer?.cancel();
     pass.dispose();
     confirm.dispose();
     super.dispose();
@@ -490,8 +557,13 @@ class _AccessState extends State<AccessScreen> {
     });
     try {
       if (widget.service.hasVault) {
-        if (!await widget.service.unlock(pass.text))
-          error = 'Incorrect master password.';
+        if (!await widget.service.unlock(pass.text)) {
+          final remaining = await widget.service.unlockLockoutRemaining;
+          error = remaining > Duration.zero
+              ? 'Too many incorrect attempts. Try again in ${remaining.inSeconds.ceil()} seconds.'
+              : 'Incorrect master password.';
+          await _refreshLockout();
+        }
       } else if (pass.text.length < 12) {
         error = 'Use at least 12 characters.';
       } else if (pass.text != confirm.text) {
@@ -508,6 +580,7 @@ class _AccessState extends State<AccessScreen> {
   @override
   Widget build(BuildContext context) {
     final setup = !widget.service.hasVault;
+    final lockedOut = _lockoutSeconds > 0;
     return Scaffold(
       body: SafeArea(
         child: Center(
@@ -597,7 +670,7 @@ class _AccessState extends State<AccessScreen> {
                   SizedBox(
                     width: double.infinity,
                     child: FilledButton(
-                      onPressed: busy ? null : submit,
+                      onPressed: busy || lockedOut ? null : submit,
                       style: FilledButton.styleFrom(
                         backgroundColor: accent,
                         foregroundColor: const Color(0xFF17200F),
@@ -610,7 +683,11 @@ class _AccessState extends State<AccessScreen> {
                               child: CircularProgressIndicator(strokeWidth: 2),
                             )
                           : Text(
-                              setup ? 'Create encrypted vault' : 'Unlock vault',
+                              setup
+                                  ? 'Create encrypted vault'
+                                  : lockedOut
+                                  ? 'Try again in ${_lockoutSeconds}s'
+                                  : 'Unlock vault',
                             ),
                     ),
                   ),
@@ -623,7 +700,7 @@ class _AccessState extends State<AccessScreen> {
                           ? SizedBox(
                               width: double.infinity,
                               child: OutlinedButton.icon(
-                                onPressed: busy
+                                onPressed: busy || lockedOut
                                     ? null
                                     : () async {
                                         setState(() {
@@ -647,6 +724,18 @@ class _AccessState extends State<AccessScreen> {
                           : const SizedBox.shrink(),
                     ),
                   ],
+                  if (!setup && lockedOut) ...[
+                    const SizedBox(height: 8),
+                    Center(
+                      child: Text(
+                        'Unlock temporarily disabled · ${_lockoutSeconds}s remaining',
+                        style: const TextStyle(
+                          color: Colors.orangeAccent,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: 10),
                   Center(
                     child: TextButton.icon(
@@ -655,6 +744,22 @@ class _AccessState extends State<AccessScreen> {
                       label: const Text('Restore from encrypted backup'),
                     ),
                   ),
+                  if (!setup) ...[
+                    const SizedBox(height: 2),
+                    Center(
+                      child: TextButton(
+                        onPressed: busy ? null : resetThisDeviceVault,
+                        style: TextButton.styleFrom(
+                          foregroundColor: Colors.redAccent,
+                          visualDensity: VisualDensity.compact,
+                        ),
+                        child: const Text(
+                          'Reset vault on this device',
+                          style: TextStyle(fontSize: 12),
+                        ),
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: 22),
                   const Center(
                     child: Text(
