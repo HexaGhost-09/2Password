@@ -2,6 +2,19 @@
 
 ## [Unreleased]
 
+## [0.2.3-beta] - 2026-12-18
+
+### Security
+- Lock master-password and biometric unlock for 30 seconds after 10 consecutive failed master-password attempts.
+- Persist failed-attempt counters and lockout expiry in platform-secure storage so restarting the app does not bypass the delay.
+- Add a confirmed device-reset action on the unlock screen that deletes the encrypted local vault and its biometric unlock key, then returns the app to first-run setup.
+- Clear in-memory vault collections and unlock-attempt state during a device reset.
+
+### Verification
+- Add regression tests for the 10-attempt lockout, lockout persistence/expiry behavior, biometric lockout, and complete local vault reset.
+- CI formatting, static analysis, and automated tests must pass before publishing this beta.
+- Physical-device verification of secure-storage deletion and the unlock countdown remains required.
+
 ## [0.2.2-beta] - 2026-12-13
 
 ### Release
