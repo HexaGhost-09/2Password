@@ -51,6 +51,75 @@ class MemoryBiometricKeyStorage implements BiometricKeyStorage {
 }
 
 void main() {
+  test('ten failed master-password attempts lock all unlock methods for 30 seconds', () async {
+    final storage = MemoryVaultStorage();
+    final attemptStorage = MemoryUnlockAttemptStorage();
+    final biometric = MemoryBiometricKeyStorage();
+    var now = DateTime.utc(2026, 12, 18, 12);
+    final service = VaultService(
+      storage: storage,
+      biometricStorage: biometric,
+      unlockAttemptStorage: attemptStorage,
+      clock: () => now,
+      memoryKiB: 1024,
+      iterations: 1,
+    );
+    await service.initialize();
+    await service.createVault('correct horse battery staple');
+    await service.enableBiometricUnlock();
+    await service.lock();
+
+    for (var i = 0; i < 9; i++) {
+      expect(await service.unlock('incorrect password'), isFalse);
+    }
+    expect(await service.failedUnlockAttempts, 9);
+    expect(await service.unlock('incorrect password'), isFalse);
+    expect(await service.failedUnlockAttempts, 10);
+    expect(await service.unlockLockoutRemaining, VaultService.unlockLockoutDuration);
+    expect(await service.unlock('correct horse battery staple'), isFalse);
+    expect(await service.unlockWithBiometrics(), isFalse);
+
+    now = now.add(const Duration(seconds: 31));
+    expect(await service.unlockLockoutRemaining, Duration.zero);
+    expect(await service.unlock('correct horse battery staple'), isTrue);
+    expect(await service.failedUnlockAttempts, 0);
+    service.dispose();
+  });
+
+  test('reset deletes encrypted vault and biometric key and clears memory', () async {
+    final storage = MemoryVaultStorage();
+    final biometric = MemoryBiometricKeyStorage();
+    final service = VaultService(
+      storage: storage,
+      biometricStorage: biometric,
+      unlockAttemptStorage: MemoryUnlockAttemptStorage(),
+      memoryKiB: 1024,
+      iterations: 1,
+    );
+    await service.initialize();
+    await service.createVault('correct horse battery staple');
+    await service.addEntry(
+      title: 'Private',
+      username: 'user@example.com',
+      password: 'device-only-secret',
+      notes: '',
+    );
+    await service.enableBiometricUnlock();
+    expect(biometric.value, isNotNull);
+
+    await service.resetVault();
+
+    expect(storage.value, isNull);
+    expect(biometric.value, isNull);
+    expect(service.hasVault, isFalse);
+    expect(service.isUnlocked, isFalse);
+    expect(service.entries, isEmpty);
+    expect(service.deletedEntries, isEmpty);
+    expect(service.authenticatorCodes, isEmpty);
+    expect(service.passkeys, isEmpty);
+    service.dispose();
+  });
+
   test(
     'password changes retain the previous password inside the encrypted vault',
     () async {
