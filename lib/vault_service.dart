@@ -205,7 +205,10 @@ class VaultService extends ChangeNotifier {
        _biometricAuthenticator =
            biometricAuthenticator ?? LocalBiometricAuthenticator(),
        _unlockAttemptStorage =
-           unlockAttemptStorage ?? SecureUnlockAttemptStorage(),
+           unlockAttemptStorage ??
+           (storage is MemoryVaultStorage
+               ? MemoryUnlockAttemptStorage()
+               : SecureUnlockAttemptStorage()),
        _clock = clock ?? DateTime.now,
        _memoryKiB = memoryKiB,
        _iterations = iterations,
